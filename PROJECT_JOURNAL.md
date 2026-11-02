@@ -3634,6 +3634,72 @@ pushed until the repository is private.
 
 ---
 
+## 4t. The official stitch, logo and illustration; photos shown whole
+
+2026-11-02. **The stitch, the logo and the illustration come from the
+official BRAC certificate template (stitch, logo) and the official
+social-media template (group-meeting illustration), extracted as vectors
+unchanged** and copied into `assets/` byte for byte, checked by `cmp`:
+`stitch.svg` 2 paths, `brac-logo.svg` 8, `mf-illustration.svg` 83, each
+viewBox as delivered. Every path is `fill="currentColor"`, so CSS sets the
+colour; `svg_html()` reads each file once and adds only a class and an
+accessible name to the root tag. `tests/test_design.py` checks the drawing
+reaches the page byte for byte, with a canary.
+
+**The defect this fixes.** The river and textile photos are 3:2 and were
+shown as about 5.5:1 banners, so some 70% of each was cut away.
+
+**What changed.**
+- **Header, as on the certificate.** The official logo, inline, top left,
+  96px (#EC008C on light, white on dark). The title and subtitle are
+  centred, 420px wide, 96px from the top. The stitch runs behind the whole
+  220px header (1200 × 419px, #333 at .85 on light, #E0E0E0 at .6 on
+  dark). Below 640px: header 200px, stitch 720 × 251px, title box 260px at
+  84px, logo 84px.
+- **Ask anything.** The river photo is gone. Until the first question, a
+  welcome card shows the illustration (#B8006B light, #F48CC6 dark) beside
+  the intro, the sample questions and the input. Once a question is in the
+  input the card is gone, and so are the empty answer card and clause list
+  it used to show.
+- **FAQ.** The photo sits at its own 3:2 beside a heading, the intro and a
+  new search box (every word must appear in the question or the answer,
+  shown or Bengali). Caption: "Photo: BRAC". The file is one constant,
+  `FAQ_PHOTO`; **the textile photo still needs its signed-consent check
+  (BRAND.md 7)**, and if that cannot be confirmed before a deploy the
+  constant becomes `assets/faq-poultry.webp`. Alt text for both photos is in
+  both languages.
+- **Removed:** `brac-river.webp`, `brac-enterprise.webp` (the old FAQ banner,
+  the same textile photo cropped) and the banner CSS. The PNG logos stay:
+  `quiz_app.py`'s standalone page still draws them, and that file is the
+  quiz chat's.
+
+**Measured, in Edge at 1280px and 390px, in all four language and theme
+combinations** (the stitch's own pixels were isolated by screenshotting
+the header with it shown and hidden):
+
+| check | result |
+|---|---|
+| stitch pixels on the title or subtitle (+3px) | 0 in all 8 |
+| nearest stitch pixel to text | desktop 75px; mobile English 8.9px, Bangla 49px |
+| stitch or text inside the logo's clear space (0.4 × its height, BRAND.md 2.3 — wider than the brief's quarter) | none in all 8 |
+| illustration | at its viewBox ratio 1.6526, inside its column |
+| FAQ photo | 1.500 on screen, 1.5 natural: nothing cropped |
+| welcome card after one question | gone in all 8 |
+
+**Changed from the brief, on measurement.** At 390px the Bangla title was
+wider than the gap between the string's ends (about −154px to +109px from
+the centre at the title's height) and touched the right end. Its width is
+capped at 204px there, so it wraps to two lines; the box was not widened,
+and English stays on one line.
+
+**Noted, not changed.** On desktop the stitch's right end meets the top of
+the header just under the Light/Dark switch (clipped about 3px below it,
+touching nothing). The brief mentions example-question chips; there were
+none -- the sample questions are a dropdown, and it moved into the card as
+it is.
+
+---
+
 ## 5. The four conventions, and why they are checks rather than prose
 
 All four exist because they were broken repeatedly — **fifteen times between

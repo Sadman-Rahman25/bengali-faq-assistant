@@ -191,6 +191,8 @@ Line height is 1.4 for body text and 1.0–1.25 for headings.
 
 **File.** The motif is in `Brand motif.indd` (InDesign). Export it as SVG or PNG before using it in slides or 1-pagers. Never redraw it.
 
+**In the web app [Project standard].** `assets/stitch.svg` and `assets/brac-logo.svg` come from the official BRAC certificate template, and `assets/mf-illustration.svg` from the official BRAC social-media template, extracted as vectors unchanged. CSS sets their colour through `currentColor`, and they are only ever scaled uniformly.
+
 **Rules:**
 
 - The stitch has three points and is uneven.

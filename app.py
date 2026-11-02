@@ -129,6 +129,14 @@ THEMES = {
         "focus": PALETTE["magenta"],
         "btn-bg": PALETTE["magenta_text"], "btn-ink": PALETTE["white"],
         "logo": "logo",
+        # THE OFFICIAL VECTORS (svg_html): every path is currentColor, so
+        # these set their colour. The logo is magenta on light (BRAND.md
+        # 2.4). The stitch's grey and opacity and the illustration's tint
+        # are the design brief's values (2026-11-02), not codes from the
+        # table: at 1200px the stitch matches the certificate's weight.
+        "logo-ink": PALETTE["magenta"],
+        "stitch": "#333333", "stitch-op": ".85",
+        "illus": PALETTE["magenta_text"],
     },
     "dark": {
         "bg": PALETTE["ink"], "ink": PALETTE["card"],
@@ -153,6 +161,12 @@ THEMES = {
         "focus": PALETTE["magenta_hi_line"],
         "btn-bg": PALETTE["magenta_hi_line"], "btn-ink": PALETTE["ink"],
         "logo": "logo_white",
+        # White, reversed out, on the dark ground (BRAND.md 2.4). The
+        # stitch and illustration tints are the brief's, like the rest of
+        # this theme unapproved.
+        "logo-ink": PALETTE["white"],
+        "stitch": "#E0E0E0", "stitch-op": ".6",
+        "illus": "#F48CC6",
     },
 }
 DEFAULT_THEME = "light"
@@ -339,66 +353,77 @@ def _data_uri(path, mime):
 
 @st.cache_data(show_spinner=False)
 def assets():
-    """The two logo files, inlined. Streamlit serves no static path to HTML
-    written into a markdown block, so they go in as data URIs.
+    """The PNG lockups, inlined -- for quiz_app's standalone page, which
+    still draws them. This page draws the official vector (svg_html) since
+    2026-11-02.
 
-    MAGENTA ON LIGHT, WHITE ON DARK, never on a tint. brac-logo.png carries
-    an opaque white ground and its own clear space -- the mark sits 32-35px
-    inside a 284x130 canvas -- so it is placed on the white page as it is.
-    brac-logo-white.png is the same lockup reversed out, for the dark ground.
-
-    NEITHER FILE IS CONFIRMED AS THE BRAND BOOK'S EXPORT (BRAND.md 2.1).
-    Measured: the white file is a pixel-exact alpha conversion of the magenta
-    one -- every non-white pixel of one is the opaque pixel of the other --
-    so it was derived from the supplied lockup here, not delivered. It is the
-    same drawing, not a redrawn one, but swap both for the official PNGs
-    when they arrive. Journal 4m.
-
-    THE MOTIF IS NOT HERE. assets/brac-divider.svg was a hand-drawn running
-    stitch, and BRAND.md section 5 says the motif is never redrawn. No
-    official export from Brand motif.indd is in assets/, so the band it
-    occupied is white space. The file itself was deleted in the brand-audit
-    pass: a redrawn motif should not sit in the repo for someone to reuse.
-    """
+    MAGENTA ON LIGHT, WHITE ON DARK, never on a tint. brac-logo-white.png
+    is a pixel-exact alpha conversion of the magenta file, derived here and
+    not delivered (journal 4m)."""
     return {
         "logo": _data_uri(ASSETS / "brac-logo.png", "image/png"),
         "logo_white": _data_uri(ASSETS / "brac-logo-white.png", "image/png"),
     }
 
 
-# PHOTOGRAPHS, by file name. Web versions only -- each is already a single
-# WebP encode, and re-encoding one again is a second lossy pass.
-#   brac-enterprise.webp  FAQ header       textile workshop
-#   brac-river.webp       Ask, welcome     woman rowing on a narrow river
-#   brac-members.webp     Test yourself    members' meeting -- NOT YET SUPPLIED
-PHOTOS = {"enterprise": "brac-enterprise.webp", "river": "brac-river.webp",
-          "members": "brac-members.webp"}
+# THE OFFICIAL VECTORS, UNCHANGED. Extracted as vectors from the official
+# BRAC certificate template (the logo and the "Always a way" stitch) and
+# the social-media template (the group-meeting illustration), and copied
+# into assets/ byte for byte (BRAND.md 2.1, 5). Every path is
+# fill="currentColor", so CSS sets the colour per theme. Never edited, never
+# redrawn, scaled only uniformly: the viewBox keeps the aspect ratio.
+LOGO_SVG = ASSETS / "brac-logo.svg"
+STITCH_SVG = ASSETS / "stitch.svg"
+ILLUSTRATION_SVG = ASSETS / "mf-illustration.svg"
+
+# THE FAQ PHOTO -- one line to swap. The textile photo still needs its
+# signed-consent check (BRAND.md 7); if that cannot be confirmed before a
+# deploy, this becomes "assets/faq-poultry.webp". Both are 1200x800, the
+# 3:2 the page shows them at, so nothing is cropped. The alt text follows
+# the file name: "<stem>_photo_alt" in ui_strings.
+FAQ_PHOTO = "assets/faq-textile.webp"
+
+
+@st.cache_resource(show_spinner=False)
+def svg_markup(path):
+    """An official SVG's markup, read from disk once per process. -> str"""
+    return Path(path).read_text(encoding="utf-8")
+
+
+_SVG_ROOT_A11Y = re.compile(r'\s(?:role|aria-label)="[^"]*"')
+
+
+def svg_html(path, cls, label=None):
+    """The SVG inline, so currentColor follows the theme. Only the root
+    tag changes: a class, and either the label a screen reader reads or,
+    for a decorative drawing, aria-hidden. The drawing is untouched."""
+    markup = svg_markup(str(path))
+    head, rest = markup.split(">", 1)
+    head = _SVG_ROOT_A11Y.sub("", head)
+    a11y = (f' role="img" aria-label="{esc(label)}"' if label
+            else ' aria-hidden="true"')
+    return f'{head} class="{cls}" focusable="false"{a11y}>{rest}'
 
 
 @st.cache_data(show_spinner=False)
 def _photo_uri(path, mtime):
     """Inline one photo. `mtime` is in the cache key on purpose: a photo
-    that is added or replaced is picked up on the next run, not after a
-    restart -- assets()'s cache would keep serving 'absent' forever."""
+    that is replaced is picked up on the next run, not after a restart."""
     return _data_uri(path, "image/webp")
 
 
-def photo(key):
-    """data URI for PHOTOS[key], or None when the file is not there. None
-    means NO <img> at all -- never a broken-image icon in a slot whose
-    photo has not arrived."""
-    p = ASSETS / PHOTOS[key]
-    return _photo_uri(str(p), p.stat().st_mtime) if p.exists() else None
-
-
-def photo_html(key, lang):
-    """The one way a photo reaches the page: same class, same alt-text
-    source. '' when the file is absent."""
-    uri = photo(key)
-    if not uri:
+def faq_photo_html(lang):
+    """The FAQ photo at its own 3:2, with its credit. '' when the file is
+    absent -- never a broken-image icon."""
+    p = Path(FAQ_PHOTO)
+    if not p.exists():
         return ""
-    return (f'<img class="bfa-photo photo-{key}" src="{uri}" '
-            f'alt="{esc(t(f"{key}_photo_alt", lang))}">')
+    uri = _photo_uri(str(p), p.stat().st_mtime)
+    return ('<figure class="bfa-faq-fig">'
+            f'<img class="bfa-faq-photo" src="{uri}" '
+            f'alt="{esc(t(f"{p.stem}_photo_alt", lang))}">'
+            f'<figcaption>{esc(t("photo_credit", lang))}</figcaption>'
+            '</figure>')
 
 
 # --------------------------------------------------------------------- CSS
@@ -621,6 +646,60 @@ details:not([open]) [data-testid="stExpanderDetails"] { display: none; }
            line-height: var(--leading);
            margin-bottom: 18px; }
 
+/* THE MASTHEAD, laid out like the BRAC certificate. The official stitch
+   runs behind the whole header: its left piece ends before the title and
+   its right piece starts after it and sweeps up to the top right, as it
+   runs around COMPLETION on the certificate. overflow:hidden lets the page
+   edges cut its ends, as the certificate's do. Its size is fixed and its
+   aspect ratio the SVG's own: smaller, the line is too thin to see.
+   The logo is the official vector, top left, with clear space of at least
+   the circle in its symbol (BRAND.md 2.3: about 0.4 of its height, 13px at
+   96px wide) -- nothing enters it.
+   (.bfa-header above is quiz_app's standalone page; it is not drawn here.) */
+.bfa-mast { position: relative; height: 220px; overflow: hidden;
+            background: var(--bg); }
+.bfa-stitch { position: absolute; left: 50%; transform: translateX(-50%);
+              top: -40px; width: 1200px; height: 419px; max-width: none;
+              pointer-events: none; color: var(--stitch);
+              opacity: var(--stitch-op); z-index: 0; }
+.bfa-mast-logo { position: absolute; left: 22px; top: 22px; width: 96px;
+                 height: auto; aspect-ratio: 155.91 / 51.79;
+                 color: var(--logo-ink); z-index: 2; }
+.bfa-mast-text { position: absolute; left: 50%; transform: translateX(-50%);
+                 top: 96px; width: 420px; text-align: center; z-index: 1; }
+.bfa-mast-title { font-size: 28px; font-weight: 700; line-height: 1.2;
+                  color: var(--heading); }
+.bfa-mast-sub { font-size: var(--chrome); color: var(--muted);
+                line-height: var(--leading); margin-top: 2px; }
+@media (max-width: 640px) {
+  /* Only the string's two ends show beside the title here, as intended. */
+  .bfa-mast { height: 200px; }
+  .bfa-stitch { width: 720px; height: 251px; top: -14px; }
+  .bfa-mast-text { width: 260px; top: 84px; }
+  /* MEASURED, 390px: at the title's height the string's ends leave a gap
+     from about -154px to +109px around the centre, so a centred title has
+     about 204px. The Bangla title is wider and touched the right end; it
+     wraps to two lines instead, and the box is not widened. */
+  .bfa-mast-title { max-width: 204px; margin: 0 auto; }
+  .bfa-mast-logo { width: 84px; left: 16px; top: 16px; }
+}
+
+/* THE WELCOME CARD (render_ask): the official group-meeting illustration
+   beside the intro and the controls, until the first question; then it
+   goes, and the answer has the space. Whole, at its natural ratio. */
+.st-key-welcome { background: var(--card); border: 1px solid var(--card-line);
+                  border-radius: 10px; padding: 22px;
+                  margin: 12px 22px 18px; width: calc(100% - 44px) !important; }
+.st-key-welcome .st-key-mode, .st-key-welcome .st-key-ask {
+  padding-left: 0; padding-right: 0; }
+.bfa-illus { display: block; width: 100%; height: auto;
+             aspect-ratio: 578.75 / 350.21; color: var(--illus); }
+.bfa-welcome-intro { font-size: 15px; line-height: var(--leading);
+                     color: var(--ink); }
+@media (max-width: 640px) {
+  .bfa-illus { max-width: 340px; margin: 0 auto; }
+}
+
 /* Stat cards. Four across, collapsing to two then one on a narrow
    screen -- an officer's phone should not scroll sideways. */
 .bfa-stats { display: grid; grid-template-columns: repeat(4, 1fr);
@@ -635,27 +714,20 @@ details:not([open]) [data-testid="stExpanderDetails"] { display: none; }
 .bfa-stat .n { font-size: 11px; color: var(--muted); margin-top: 3px;
                overflow-wrap: anywhere; }
 
-/* PHOTOGRAPHS. One per screen, as a header and never inside a list or a
-   citation: a photo beside an answer would read as evidence for it. 16px
-   corners and a soft shadow. Cropped, not squashed, to a header height --
-   object-position keeps the two faces and the hands in frame. */
-.bfa-photo { display: block; width: calc(100% - 44px); margin: 8px 22px 18px;
-             height: 360px; max-width: none !important;
-             /* !important, MEASURED: Streamlit's markdown image rule won
-                and letterboxed the photo inside a correctly sized, rounded,
-                shadowed box -- the corners were on the frame, not the
-                picture. */
-             object-fit: cover !important; object-position: 50% 48% !important;
-             border-radius: 16px;
-             box-shadow: 0 2px 6px rgba(0,0,0,.08), 0 12px 28px rgba(0,0,0,.10); }
-@media (max-width: 700px) { .bfa-photo { height: 220px; } }
-/* THE CROP'S FOCAL POINT IS PER PHOTO. One shared value fitted the
-   textile workers (faces mid-frame) and, measured on the rendered page, cut
-   the rower's head off: her head sits in the top tenth of the frame. */
-.bfa-photo.photo-river { object-position: 50% 10% !important; }
-/* The quiz container already carries the 22px gutter; without this the
-   photo would sit 22px further in than the cards below it. */
-.st-key-quiz .bfa-photo { width: 100%; margin-left: 0; margin-right: 0; }
+/* THE FAQ INTRO PHOTO, AT ITS OWN 3:2. The file is 1200x800, so
+   cover at 3/2 crops nothing -- the banners this replaces showed a 3:2
+   photo at about 5.5:1 and cut away some 70% of it. !important, MEASURED:
+   Streamlit's markdown image rule otherwise wins (journal 4m). */
+.bfa-faq-fig { margin: 0; }
+.bfa-faq-photo { display: block; width: 100% !important;
+                 max-width: 100% !important; height: auto !important;
+                 aspect-ratio: 3 / 2; object-fit: cover !important;
+                 border-radius: 10px; }
+.bfa-faq-fig figcaption { font-size: var(--small); color: var(--muted);
+                          margin-top: 6px; }
+.bfa-faq-head { font-size: 22px; font-weight: 700; line-height: 1.25;
+                color: var(--heading); margin-bottom: 6px; }
+.st-key-faq_intro { margin-bottom: 6px; }
 /* THE FAQ (render_faq). One expander per approved question, in the same
    22px gutter as every other section. The answer keeps its line breaks:
    a figure list is lines, and run together it is a paragraph of numbers. */
@@ -1384,6 +1456,7 @@ def open_in_faq(fid, lang):
     tabs."""
     st.session_state["tabs"] = t("tab_faq", lang)
     st.session_state["faq_open"] = fid
+    st.session_state["faq_q"] = ""      # a search must not hide it
 
 
 def product_rows(question):
@@ -1548,7 +1621,6 @@ def main():
                        layout="wide", initial_sidebar_state="collapsed")
     st.markdown(f"<style>{theme_vars(theme, lang)}{CSS}</style>",
                 unsafe_allow_html=True)
-    a = assets()
 
     render_prefs(lang)
     # The control has run, so read again: on the run a switch is clicked,
@@ -1557,12 +1629,15 @@ def main():
     st.markdown(f"<style>{theme_vars(theme, lang)}</style>",
                 unsafe_allow_html=True)
 
+    # The stitch is drawn first, so it sits behind the logo and the title.
     st.markdown(
-        '<div class="bfa-header">'
-        f'<img src="{a[THEMES[theme]["logo"]]}" alt="{esc(t("logo_alt", lang))}">'
-        f'<div class="bfa-title">{esc(t("title", lang))}</div>'
-        f'<div class="bfa-sub">{esc(t("subtitle", lang))}</div>'
-        '</div>', unsafe_allow_html=True)
+        '<div class="bfa-mast">'
+        + svg_html(STITCH_SVG, "bfa-stitch")
+        + svg_html(LOGO_SVG, "bfa-mast-logo", label=t("logo_alt", lang))
+        + '<div class="bfa-mast-text">'
+        f'<div class="bfa-mast-title">{esc(t("title", lang))}</div>'
+        f'<div class="bfa-mast-sub">{esc(t("subtitle", lang))}</div>'
+        '</div></div>', unsafe_allow_html=True)
 
     # Corpus and evaluation figures: developer information only.
     cards = stat_cards() if DEV else []
@@ -1609,7 +1684,7 @@ def main():
     ask_tab, faq_tab, quiz_tab = st.tabs(labels, key="tabs",
                                          on_change="rerun")
     with ask_tab:
-        render_ask(a, lang)
+        render_ask(lang)
     with faq_tab:
         render_faq(lang)
     with quiz_tab:
@@ -1625,15 +1700,19 @@ def main():
 
 
 
-def render_ask(a, lang):
-    """SURFACE 1. The answer page, unchanged in order and behaviour.
+def _pick_sample(texts):
+    """A sample question chosen: put it in the input. A callback, so it has
+    run before the page is drawn -- and the welcome card is already gone on
+    the run that answers it."""
+    pick = st.session_state.get("gold_pick")
+    if pick:
+        st.session_state["q"] = texts[pick]
 
-    Lifted into a function so it can sit in a tab. The mode control above it
-    only decides what text reaches the same input. `lang` changes the words
-    around the answer, never the answer: that is in the language of the
-    question, as generate.py has always produced it.
-    """
-    gold = gold_menu()
+
+def ask_controls(gold, lang):
+    """The mode switch, the sample questions and the input. Keyed, so they
+    keep their values whether they are drawn inside the welcome card or
+    above the answer."""
     with st.container(key="mode"):
         # The VALUES are fixed keys and the labels come from format_func, so
         # a language switch relabels the control without changing the
@@ -1646,20 +1725,18 @@ def render_ask(a, lang):
         if mode == "browse" and gold:
             texts = {qid: text for qid, text, _m in gold}
             marks = {qid: m for qid, _text, m in gold}
-            pick = st.selectbox(
+            # Set the INPUT, do not bypass it: the chosen question then
+            # travels the same path a typed one does, through the same
+            # guard, so nothing about the answer surface special-cases it.
+            st.selectbox(
                 t("gold_select", lang, n=len(gold)),
                 list(texts), index=None, key="gold_pick",
+                on_change=_pick_sample, args=(texts,),
                 # The question id is an evaluation handle: developer only.
                 format_func=lambda qid: (
                     (f"{qid}  " if DEV else "") + texts[qid]
                     + (f"  {t(marks[qid], lang)}" if marks[qid] else "")),
                 placeholder=t("gold_placeholder", lang))
-            # Set the INPUT, do not bypass it: the chosen question then
-            # travels the same path a typed one does, through the same
-            # guard, so nothing about the answer surface special-cases it.
-            if pick and st.session_state.get("_last_pick") != pick:
-                st.session_state["q"] = texts[pick]
-                st.session_state["_last_pick"] = pick
 
     with st.container(key="ask"):
         # The placeholder is BANGLISH, not Bengali, and not because Bengali
@@ -1675,7 +1752,36 @@ def render_ask(a, lang):
                 t("input_label", lang), key="q",
                 placeholder=t("input_placeholder", lang))
             st.form_submit_button(t("submit", lang), type="primary")
-        question = st.session_state.get("q") or ""
+
+
+def render_ask(lang):
+    """SURFACE 1. The answer page.
+
+    Lifted into a function so it can sit in a tab. The mode control above it
+    only decides what text reaches the same input. `lang` changes the words
+    around the answer, never the answer: that is in the language of the
+    question, as generate.py has always produced it.
+
+    THE WELCOME CARD, UNTIL THE FIRST QUESTION: the official group-meeting
+    illustration beside the intro and the controls. Once a question is in
+    the input the card is gone and the controls sit above the answer.
+    """
+    gold = gold_menu()
+    if st.session_state.get("q"):
+        ask_controls(gold, lang)
+    else:
+        with st.container(key="welcome"):
+            pic, side = st.columns([5, 7], gap="large",
+                                   vertical_alignment="center")
+            with pic:
+                st.markdown(svg_html(ILLUSTRATION_SVG, "bfa-illus"),
+                            unsafe_allow_html=True)
+            with side:
+                st.markdown(f'<div class="bfa-welcome-intro">'
+                            f'{esc(t("empty", lang))}</div>',
+                            unsafe_allow_html=True)
+                ask_controls(gold, lang)
+    question = st.session_state.get("q") or ""
 
     # THE BUDGET, BEFORE ANYTHING IS TYPED. Warned, not enforced here: a
     # demo should say the day is nearly spent while there is still time to
@@ -1702,11 +1808,15 @@ def render_ask(a, lang):
             st.session_state["_result"] = ask(question)
         st.session_state["_asked"] = question
     result = st.session_state.get("_result") if question else None
+    if result is None:
+        # Nothing asked: the welcome card holds the intro, so there is no
+        # empty answer card and no empty clause list under it.
+        if budget_warn:
+            st.markdown(budget_warn, unsafe_allow_html=True)
+        return
 
     body = []
-    if result is None:
-        body.append(f'<div class="bfa-answer-en">{esc(t("empty", lang))}</div>')
-    elif result.get("limit"):
+    if result.get("limit"):
         # A RATE LIMIT -- Groq's, Gemini's, or the day's token budget. One
         # plain sentence, never the provider's text: "429 RESOURCE_EXHAUSTED"
         # is nothing an officer can act on. In BOTH languages, the
@@ -1886,15 +1996,6 @@ def render_ask(a, lang):
                     path=esc(DEMO_META.as_posix()))
                 + '</div>')
 
-    # THE WELCOME PHOTO, AND ONLY ON WELCOME. Shown while nothing has been
-    # asked; gone the moment any card state replaces the empty one -- an
-    # answer, a refusal, an error. The answer area is copy-heavy, and the
-    # brand guidance is to keep images out of it.
-    if result is None:
-        welcome = photo_html("river", lang)
-        if welcome:
-            st.markdown(welcome, unsafe_allow_html=True)
-
     reviewed = (result or {}).get("faq")
     if reviewed:
         # A form the answer refers to, ABOVE the answer, as on the FAQ tab.
@@ -1981,12 +2082,10 @@ def render_faq(lang):
     otherwise the reviewed Bengali with a line saying why -- never an
     unreviewed translation.
 
-    The header photo sits above the list, alone: one photograph per screen,
-    and never inside the FAQ list or a citation.
+    THE INTRO: the photo at its own 3:2 beside the heading, the intro and
+    a search box. One photograph per screen, never inside the list or a
+    citation. Below 640px Streamlit stacks the columns, photo first.
     """
-    header = photo_html("enterprise", lang)
-    if header:
-        st.markdown(header, unsafe_allow_html=True)
     p = faq.PATH
     rows = faq.shown(faq_rows(str(p), p.stat().st_mtime if p.exists() else 0))
     with st.container(key="faq"):
@@ -1994,19 +2093,47 @@ def render_faq(lang):
             st.markdown(f'<div class="bfa-sub">{esc(t("faq_empty", lang))}'
                         '</div>', unsafe_allow_html=True)
             return
-        st.markdown(f'<div class="bfa-sub">'
+        with st.container(key="faq_intro"):
+            pic, side = st.columns([1, 1], gap="large",
+                                   vertical_alignment="center")
+            with pic:
+                st.markdown(faq_photo_html(lang), unsafe_allow_html=True)
+            with side:
+                st.markdown(
+                    f'<div class="bfa-faq-head">{esc(t("faq_heading", lang))}'
+                    f'</div><div class="bfa-sub">'
                     f'{esc(t("faq_intro", lang, n=len(rows)))}</div>',
                     unsafe_allow_html=True)
+                query = st.text_input(
+                    t("faq_search_label", lang), key="faq_q",
+                    placeholder=t("faq_search_placeholder", lang),
+                    label_visibility="collapsed")
         manuals = manifest()[1]
+        views = [(r, faq.view(r, lang, manuals)) for r in rows]
+        if (query or "").strip():
+            views = [(r, v) for r, v in views if faq_matches(r, v, query)]
+            if not views:
+                st.markdown(f'<div class="bfa-sub">'
+                            f'{esc(t("faq_no_match", lang, q=query.strip()))}'
+                            '</div>', unsafe_allow_html=True)
         for cat in faq.CATEGORIES:
-            items = [r for r in rows if r["category"] == cat]
+            items = [v for r, v in views if r["category"] == cat]
             if not items:
                 continue
             st.markdown(f'<div class="bfa-label">'
                         f'{esc(t(f"faq_cat_{cat}", lang))}</div>',
                         unsafe_allow_html=True)
-            for r in items:
-                render_faq_item(faq.view(r, lang, manuals), lang)
+            for v in items:
+                render_faq_item(v, lang)
+
+
+def faq_matches(row, v, query):
+    """Every word of the search is in the question or the answer -- as
+    shown, or in the reviewed Bengali, so a Bengali search finds an answer
+    on the English page too. -> bool"""
+    text = canon(" ".join((row["question_bn"], row["answer_bn"],
+                           v["question"], v["answer"]))).lower()
+    return all(w in text for w in canon(query).lower().split())
 
 
 def render_attachment(v, lang, where):

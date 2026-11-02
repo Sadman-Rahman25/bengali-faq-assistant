@@ -301,26 +301,31 @@ STRINGS = {
     "fused": {"en": "fused {score}", "bn": "স্কোর {score}"},
 
     # ------------------------------------------------------------- the FAQ
-    # PHOTO ALT TEXT, keyed "<PHOTOS key>_photo_alt" (app.photo_html). What
-    # is IN the photo, not what it is meant to say: a screen-reader user
-    # should learn what a sighted reader sees.
-    "enterprise_photo_alt": {
+    # THE FAQ PHOTO'S ALT TEXT, keyed "<file stem>_photo_alt"
+    # (app.faq_photo_html), so swapping app.FAQ_PHOTO swaps its text too.
+    # What is IN the photo, not what it is meant to say: a screen-reader
+    # user should learn what a sighted reader sees.
+    "faq-textile_photo_alt": {
         "en": ("Two people lean across a long table in a textile workshop, "
                "smoothing a length of yellow fabric together. One of them is "
                "smiling."),
         "bn": ("একটি কাপড়ের কারখানায় লম্বা টেবিলের ওপর ঝুঁকে দুজন মানুষ "
                "একসাথে একটি হলুদ কাপড় সমান করছেন। তাঁদের একজন হাসছেন।")},
-    "river_photo_alt": {
-        "en": ("A woman, seen from behind, rows a wooden boat along a narrow "
-               "river between muddy banks."),
-        "bn": ("পেছন থেকে দেখা একজন নারী কাদামাটির পাড়ের মাঝে একটি সরু নদীতে "
-               "কাঠের নৌকা বাইছেন।")},
-    # PLACEHOLDER, for a photo not yet supplied. Rewrite it to describe the
-    # actual picture when brac-members.webp arrives; until then it is never
-    # shown, because the slot draws nothing without the file.
-    "members_photo_alt": {
-        "en": "Members sitting together at a group meeting.",
-        "bn": "একটি দলীয় সভায় সদস্যরা একসাথে বসে আছেন।"},
+    "faq-poultry_photo_alt": {
+        "en": ("Two people dressed in white work in a poultry shed among "
+               "hundreds of white chickens. One pours from a red jug into a "
+               "metal pail; the other stands behind, holding a white cloth."),
+        "bn": ("একটি মুরগির খামারে শত শত সাদা মুরগির মাঝে সাদা পোশাকে দুজন "
+               "মানুষ কাজ করছেন। একজন একটি লাল মগ থেকে ধাতব বালতিতে ঢালছেন; "
+               "পেছনে অন্যজন একটি সাদা কাপড় হাতে দাঁড়িয়ে আছেন।")},
+    "photo_credit": {"en": "Photo: BRAC", "bn": "ছবি: ব্র্যাক"},
+    "faq_heading": {"en": "Common questions", "bn": "সাধারণ প্রশ্ন"},
+    "faq_search_label": {"en": "Search the questions",
+                         "bn": "প্রশ্ন খুঁজুন"},
+    "faq_search_placeholder": {"en": "Search, e.g. service charge",
+                               "bn": "খুঁজুন, যেমন: সার্ভিস চার্জ"},
+    "faq_no_match": {"en": "No question matches “{q}”.",
+                     "bn": "“{q}” মেলে এমন কোনো প্রশ্ন নেই।"},
     # The count is READ from data/faq/answers.csv, never typed: it is the
     # number of answers a person has approved as they now stand.
     "faq_intro": {

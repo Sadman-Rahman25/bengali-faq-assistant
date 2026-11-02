@@ -14,6 +14,7 @@ providers use.
     the developer switch on
 """
 import os
+import re
 import shutil
 import sys
 import tempfile
@@ -134,7 +135,10 @@ def _page(case, lang, dev=False):
         at = AppTest.from_file(str(d / "s.py"), default_timeout=120)
         at.run()
         assert not at.exception, at.exception
-        return " ".join(m.value for m in at.markdown)
+        md = " ".join(m.value for m in at.markdown)
+        # Image data is not text: an inlined photo's base64 or an SVG's
+        # coordinates can hold "429" by chance (the FAQ photo's does).
+        return re.sub(r"<svg\b.*?</svg>|data:[^\"']+", "", md, flags=re.S)
     finally:
         shutil.rmtree(d, ignore_errors=True)
 
