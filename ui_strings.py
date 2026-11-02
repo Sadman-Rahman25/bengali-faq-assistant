@@ -301,17 +301,17 @@ STRINGS = {
     "fused": {"en": "fused {score}", "bn": "স্কোর {score}"},
 
     # ------------------------------------------------------------- the FAQ
-    # THE FAQ PHOTO'S ALT TEXT, keyed "<file stem>_photo_alt"
-    # (app.faq_photo_html), so swapping app.FAQ_PHOTO swaps its text too.
-    # What is IN the photo, not what it is meant to say: a screen-reader
-    # user should learn what a sighted reader sees.
-    "faq-textile_photo_alt": {
+    # THE FAQ PHOTOS' ALT TEXT. Each key is named in app.FAQ_PHOTOS beside
+    # its file, never built from the file name. What is IN the photo, not
+    # what it is meant to say: a screen-reader user should learn what a
+    # sighted reader sees.
+    "faq_photo_alt_textile": {
         "en": ("Two people lean across a long table in a textile workshop, "
                "smoothing a length of yellow fabric together. One of them is "
                "smiling."),
         "bn": ("একটি কাপড়ের কারখানায় লম্বা টেবিলের ওপর ঝুঁকে দুজন মানুষ "
                "একসাথে একটি হলুদ কাপড় সমান করছেন। তাঁদের একজন হাসছেন।")},
-    "faq-poultry_photo_alt": {
+    "faq_photo_alt_poultry": {
         "en": ("Two people dressed in white work in a poultry shed among "
                "hundreds of white chickens. One pours from a red jug into a "
                "metal pail; the other stands behind, holding a white cloth."),

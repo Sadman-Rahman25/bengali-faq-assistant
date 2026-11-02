@@ -3722,6 +3722,15 @@ it is.
   as U+09DF or য + ়), zero-width characters dropped, Bengali digits read
   as ASCII. The FAQ is stored with য + ় throughout (682 times, never
   U+09DF).
+- **The FAQ photo's alt-text key is named, not built from the file name.**
+  Reported: after a restart the FAQ tab raised `KeyError:
+  'faq-textile_photo_alt'`. Not reproduced from the committed code (the
+  key existed; the tab drew in both languages on a fresh server), but a
+  key built from a path is checked by nothing until the page asks for it.
+  `FAQ_PHOTOS` now names each photo's key. The old test built the key the
+  same way the app did, so it could only agree with it; the new one draws
+  the FAQ tab with each photo in both languages through the real `t()`,
+  and its canary is that crash.
 
 ---
 

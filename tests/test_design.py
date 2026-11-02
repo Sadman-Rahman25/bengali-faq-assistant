@@ -6,9 +6,18 @@ already answered from a stub.
 
   - each official SVG reaches the page with its drawing byte for byte as
     in assets/ -- only the root tag gains a class and an accessible name
-  - the FAQ photo is 3:2, the ratio the page shows it at, so nothing is
-    cropped, and it has alt text in both languages; so does the other
-    photo the one-line swap would use
+  - every photo the FAQ may show (app.FAQ_PHOTOS) is 3:2, the ratio the
+    page shows it at, so nothing is cropped; and the FAQ TAB IS RENDERED
+    with each one as FAQ_PHOTO, in both languages, through the real t():
+    the alt text on the page is that photo's, and nothing raises
+
+WHY THE OLD PHOTO TEST MISSED THE CRASH REPORTED ON 2026-11-02 (KeyError
+'faq-textile_photo_alt' in faq_photo_html). It built the key the way the
+app did -- f"{stem}_photo_alt" -- and looked it up in STRINGS itself, so it
+re-ran the app's logic instead of the page: it could only ever agree with
+the app. The one test that drew the page drew it once, with the default
+photo, in English. Now the key is named in FAQ_PHOTOS, the page is drawn
+for every photo in both languages, and the canary is that exact crash.
   - the welcome card (the illustration) is drawn until a question is in
     the input, and not after
 """
@@ -47,16 +56,62 @@ def test_the_vectors_are_inlined_unchanged():
         assert root.count("aria-label=") <= 1
 
 
-def test_the_faq_photo_is_whole_and_described():
+def test_every_faq_photo_is_whole_and_named():
     import app
     import ui_strings
     from PIL import Image
-    for f in (app.FAQ_PHOTO, "assets/faq-poultry.webp"):
+    assert app.FAQ_PHOTO in app.FAQ_PHOTOS
+    for f, key in app.FAQ_PHOTOS.items():
         w, h = Image.open(f).size
         assert w * 2 == h * 3, (f, w, h)
-        key = f"{Path(f).stem}_photo_alt"
         for lang in ui_strings.LANGS:
             assert len(ui_strings.STRINGS[key][lang]) > 40, (key, lang)
+
+
+FAQ_SCRIPT = """
+import os, sys
+sys.path.insert(0, {root!r})
+os.chdir({root!r})
+import app
+app.FAQ_PHOTO = os.environ["DESIGN_TEST_PHOTO"]
+app.render_faq(os.environ["DESIGN_TEST_LANG"])
+"""
+
+
+def _faq_tab(photo, lang):
+    """The FAQ tab, drawn by the app with `photo` as FAQ_PHOTO. -> its
+    markdown, or raises AssertionError if the page raised."""
+    from streamlit.testing.v1 import AppTest
+    d = Path(tempfile.mkdtemp())
+    try:
+        (d / "s.py").write_text(FAQ_SCRIPT.format(root=str(ROOT)),
+                                encoding="utf-8")
+        os.environ.update(DESIGN_TEST_PHOTO=photo, DESIGN_TEST_LANG=lang)
+        at = AppTest.from_file(str(d / "s.py"), default_timeout=120)
+        at.run()
+        assert not at.exception, (photo, lang, at.exception)
+        return " ".join(m.value for m in at.markdown)
+    finally:
+        shutil.rmtree(d, ignore_errors=True)
+
+
+def test_the_faq_tab_draws_each_photo_in_both_languages():
+    import base64
+    import app
+    import ui_strings
+    real_photo = app.FAQ_PHOTO
+    try:
+        for photo, key in app.FAQ_PHOTOS.items():
+            data = base64.b64encode(Path(photo).read_bytes()).decode("ascii")
+            for lang in ui_strings.LANGS:
+                md = _faq_tab(photo, lang)
+                assert f'src="data:image/webp;base64,{data}"' in md, (
+                    photo, lang, "not this photo")
+                assert f'alt="{app.esc(app.t(key, lang))}"' in md, (
+                    photo, lang, "not its alt text")
+                assert app.esc(app.t("photo_credit", lang)) in md
+    finally:
+        app.FAQ_PHOTO = real_photo
 
 
 SCRIPT = """
@@ -101,23 +156,35 @@ def test_the_welcome_card_goes_after_the_first_question():
 
 
 def canary():
-    """Convention 3: if svg_html altered the drawing, the identity test
-    must fail."""
+    """Convention 3, twice. If svg_html altered the drawing, the identity
+    test must fail. And with the alt-text keys built from the file names
+    again -- the crash of 2026-11-02 -- the FAQ-tab test must fail."""
     import app
     real = app.svg_markup
     app.svg_markup = lambda path: real(path).replace("currentColor", "#000",
                                                      1)
     try:
         test_the_vectors_are_inlined_unchanged()
+        vectors = False
     except AssertionError:
-        return True
+        vectors = True
     finally:
         app.svg_markup = real
-    return False
+    named = dict(app.FAQ_PHOTOS)
+    app.FAQ_PHOTOS.update({f: f"{Path(f).stem}_photo_alt" for f in named})
+    try:
+        test_the_faq_tab_draws_each_photo_in_both_languages()
+        photos = False
+    except AssertionError:
+        photos = True
+    finally:
+        app.FAQ_PHOTOS.clear()
+        app.FAQ_PHOTOS.update(named)
+    return vectors and photos
 
 
 def test_canary_fires():
-    assert canary(), "the identity test passes with an altered drawing"
+    assert canary(), "a test passes with what it guards against broken"
 
 
 def main():

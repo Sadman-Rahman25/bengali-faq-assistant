@@ -379,9 +379,13 @@ ILLUSTRATION_SVG = ASSETS / "mf-illustration.svg"
 # THE FAQ PHOTO -- one line to swap. The textile photo still needs its
 # signed-consent check (BRAND.md 7); if that cannot be confirmed before a
 # deploy, this becomes "assets/faq-poultry.webp". Both are 1200x800, the
-# 3:2 the page shows them at, so nothing is cropped. The alt text follows
-# the file name: "<stem>_photo_alt" in ui_strings.
+# 3:2 the page shows them at, so nothing is cropped.
 FAQ_PHOTO = "assets/faq-textile.webp"
+# Each photo the FAQ may show, and the ui_strings key of its alt text.
+# NAMED, never built from the file name: a string key derived from a path
+# is a key nothing checks until the page asks for it.
+FAQ_PHOTOS = {"assets/faq-textile.webp": "faq_photo_alt_textile",
+              "assets/faq-poultry.webp": "faq_photo_alt_poultry"}
 
 
 @st.cache_resource(show_spinner=False)
@@ -413,15 +417,17 @@ def _photo_uri(path, mtime):
 
 
 def faq_photo_html(lang):
-    """The FAQ photo at its own 3:2, with its credit. '' when the file is
-    absent -- never a broken-image icon."""
+    """The FAQ photo at its own 3:2, with its credit and its alt text from
+    FAQ_PHOTOS. '' when the file is absent -- never a broken-image icon.
+    A photo missing from FAQ_PHOTOS raises: tests/test_design.py renders
+    the tab with each one, in both languages."""
     p = Path(FAQ_PHOTO)
     if not p.exists():
         return ""
     uri = _photo_uri(str(p), p.stat().st_mtime)
     return ('<figure class="bfa-faq-fig">'
             f'<img class="bfa-faq-photo" src="{uri}" '
-            f'alt="{esc(t(f"{p.stem}_photo_alt", lang))}">'
+            f'alt="{esc(t(FAQ_PHOTOS[FAQ_PHOTO], lang))}">'
             f'<figcaption>{esc(t("photo_credit", lang))}</figcaption>'
             '</figure>')
 
