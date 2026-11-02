@@ -1,0 +1,186 @@
+"""Choices survive a language switch; the FAQ search ignores how a letter
+was typed.
+
+Runs standalone (python tests/test_ui_state.py) or under pytest. No
+provider call: the page is rendered with nothing asked.
+
+  - STREAMLIT STORES A CHOICE BY ITS LABEL (1.64), so a language switch
+    used to leave the ask-mode radio with no selection and put "Ask your
+    own" back to the samples. Each option of the radio and of the display
+    switch is chosen, the language switched to Bangla and back, and the
+    same option must still be chosen -- and shown, in the new language
+  - the FAQ search matches whether য় was typed as one character (U+09DF)
+    or as য + ় (U+09AF U+09BC), either way round; ignores zero-width
+    characters; and treats ২০ and 20 as the same
+"""
+import os
+import shutil
+import sys
+import tempfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+
+# Written as escapes: the two forms look identical on screen.
+YA_PRE = "য়"            # য়, one character
+YA_DEC = "য়"      # য + ়
+ZWNJ = "‌"
+
+
+def setup_module(_module):
+    # Done here and in main(), not at import (Convention 1).
+    os.chdir(ROOT)
+
+
+SCRIPT = """
+import os, sys
+sys.path.insert(0, {root!r})
+os.chdir({root!r})
+import app
+import streamlit as st
+# The app module is shared between runs: keep the real function, and put
+# it back on every run that is not the canary's.
+real = getattr(app, "_real_keep_choice", app.keep_choice)
+app._real_keep_choice = real
+def disarmed(key, default, options):
+    # the widget is never handed its stored choice again
+    st.session_state.setdefault(key, default)
+    return key + "_w"
+app.keep_choice = disarmed if os.environ.get("UI_TEST_CANARY") else real
+import quiz_app
+quiz_app.render_quiz = lambda lang: None
+app.main()
+"""
+
+
+def _app(d):
+    from streamlit.testing.v1 import AppTest
+    (d / "s.py").write_text(SCRIPT.format(root=str(ROOT)), encoding="utf-8")
+    at = AppTest.from_file(str(d / "s.py"), default_timeout=120)
+    at.run()
+    assert not at.exception, at.exception
+    return at
+
+
+def _switch(at, lang):
+    at.button_group(key="lang").set_value(lang).run()
+    assert not at.exception, at.exception
+
+
+def _choices_survive():
+    import app
+    d = Path(tempfile.mkdtemp())
+    try:
+        for mode in ("own", "browse"):
+            at = _app(d)
+            at.radio(key="ask_mode_w").set_value(mode).run()
+            for lang in ("bn", "en", "bn"):
+                _switch(at, lang)
+                radio = at.radio(key="ask_mode_w")
+                assert radio.value == mode, (mode, lang, radio.value)
+                # and the page shows it: the label sent to the browser
+                # (raw_value) is this language's
+                assert radio.proto.raw_value == app.t(f"mode_{mode}", lang), \
+                    (mode, lang, radio.proto.raw_value)
+        for theme in ("dark", "light"):
+            at = _app(d)
+            at.button_group(key="theme_w").set_value(theme).run()
+            for lang in ("bn", "en"):
+                _switch(at, lang)
+                assert at.button_group(key="theme_w").value == theme, \
+                    (theme, lang)
+                assert at.session_state["theme"] == theme
+    finally:
+        shutil.rmtree(d, ignore_errors=True)
+
+
+def test_choices_survive_a_language_switch():
+    os.environ.pop("UI_TEST_CANARY", None)
+    _choices_survive()
+
+
+def _row(text):
+    return ({"question_bn": text, "answer_bn": ""},
+            {"question": text, "answer": ""})
+
+
+def test_search_ignores_how_ya_was_typed():
+    import app
+    word_pre = "সম" + YA_PRE           # সময়, য় as one character
+    word_dec = "সম" + YA_DEC           # সময়, য + ়
+    assert word_pre != word_dec                  # different code points
+    assert app.faq_matches(*_row(word_pre), word_dec)    # decomposed query
+    assert app.faq_matches(*_row(word_dec), word_pre)    # and the reverse
+    assert not app.faq_matches(*_row(word_pre), "অন্য")
+
+
+def test_search_ignores_zero_width_and_digit_script():
+    import app
+    word = "সম" + YA_DEC
+    assert app.faq_matches(*_row(word), word[:2] + ZWNJ + word[2:])
+    assert app.faq_matches(*_row("২০ হাজার"),
+                           "20")                 # ২০ হাজার, found by 20
+    assert app.faq_matches(*_row("20,000"), "২০০০০")
+
+
+def test_a_real_answer_is_found_either_way():
+    """The FAQ is stored with য + ় throughout; a one-character য় finds it."""
+    import app
+    import faq
+    rows = faq.shown(faq.load())
+    stored = next(r for r in rows if YA_DEC in r["question_bn"])
+    word = next(w for w in stored["question_bn"].split() if YA_DEC in w)
+    typed = word.replace(YA_DEC, YA_PRE)
+    v = faq.view(stored, "bn")
+    assert app.faq_matches(stored, v, typed), word
+
+
+def canary():
+    """Convention 3: with keep_choice disarmed the language test must fail
+    (the original defect), and with search_form reduced to lower() the য়
+    test must fail."""
+    import app
+    os.environ["UI_TEST_CANARY"] = "1"
+    try:
+        _choices_survive()
+        choices = False
+    except AssertionError:
+        choices = True
+    finally:
+        os.environ.pop("UI_TEST_CANARY", None)
+    real = app.search_form
+    app.search_form = lambda s: (s or "").lower()
+    try:
+        test_search_ignores_how_ya_was_typed()
+        search = False
+    except AssertionError:
+        search = True
+    finally:
+        app.search_form = real
+    return choices and search
+
+
+def test_canary_fires():
+    assert canary(), "a test passes with its fix disarmed"
+
+
+def main():
+    setup_module(None)
+    sys.stdout.reconfigure(encoding="utf-8")
+    tests = [v for k, v in sorted(globals().items())
+             if k.startswith("test_") and callable(v)]
+    bad = 0
+    for t in tests:
+        try:
+            t()
+            print(f"  ok    {t.__name__}")
+        except AssertionError as e:
+            bad += 1
+            print(f"  FAIL  {t.__name__}: {e}")
+    print(f"{len(tests) - bad}/{len(tests)} passed")
+    return 1 if bad else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

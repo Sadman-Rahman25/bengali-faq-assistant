@@ -3698,6 +3698,31 @@ touching nothing). The brief mentions example-question chips; there were
 none -- the sample questions are a dropdown, and it moved into the card as
 it is.
 
+### Follow-up, same day
+
+- **The switches moved to the tab row** (below 640px, a row above it).
+  Both, not just Light/Dark: with Light/Dark gone, the language switch slid
+  right into the same place above the stitch's right end. Nothing is above
+  the header now, so that end leaves through the page's top edge; 24px
+  under the header keeps the tab labels clear of the left end. Measured at
+  1280px, all four pairs: stitch to tab labels 28px, to the switches
+  92-96px, to the text 75px.
+- **A translated choice no longer resets on a language switch.** Streamlit
+  1.64 stores a radio's, a selectbox's and a segmented control's value as
+  the DISPLAYED label, not the option, so the radio already had stable keys
+  ("browse", "own") and still lost its selection: after the switch the
+  stored "Ask your own" matched no Bengali label, the radio showed nothing
+  chosen, and the value fell back to the samples. The display switch
+  ("Light"/"লাইট") and the sample dropdown (its translated mark) had the
+  same defect. `keep_choice()` stores the stable key and hands it back to
+  the widget on every run. The language switch's own labels are the same in
+  both languages, so it needs nothing. `tests/test_ui_state.py`: each choice,
+  switched to Bangla and back; canary with the fix disarmed.
+- **FAQ search:** both sides NFC (which writes য় the same way whether typed
+  as U+09DF or য + ়), zero-width characters dropped, Bengali digits read
+  as ASCII. The FAQ is stored with য + ় throughout (682 times, never
+  U+09DF).
+
 ---
 
 ## 5. The four conventions, and why they are checks rather than prose

@@ -629,7 +629,25 @@ details:not([open]) [data-testid="stExpanderDetails"] { display: none; }
 [data-testid="stSpinner"] span { border-top-color: var(--magenta) !important; }
 [data-testid="stSpinner"] p { color: var(--muted); }
 
-.st-key-prefs { padding: 10px 22px 0; }
+/* THE SWITCHES ON THE TAB ROW (render_prefs). Drawn just before the tabs.
+   On a wide screen the strip takes no height and sits on the right end of
+   the tab row, so the tabs and the switches share one row -- and nothing is
+   above the header, where the stitch's right end leaves it. Below 640px it
+   is an ordinary right-aligned row above the tabs, so the tabs never wrap. */
+.st-key-prefs { padding: 8px 16px 0; }
+@media (min-width: 641px) {
+  /* The wrapper Streamlit puts round the strip is what takes the height;
+     collapsed (this page's column gap is 0), the tab row starts where the
+     strip does, and the switches sit centred on the 40px tab row. */
+  [data-testid="stLayoutWrapper"]:has(> .st-key-prefs) {
+      position: relative; z-index: 5; height: 0 !important;
+      min-height: 0 !important; overflow: visible; pointer-events: none; }
+  .st-key-prefs { padding: 4px 22px 0 !important; pointer-events: none; }
+  .st-key-prefs > * { pointer-events: auto; }
+  /* The stitch's left end leaves the header through its bottom edge, just
+     above the tab row; this keeps the tab labels clear of it. */
+  .bfa-mast { margin-bottom: 24px; }
+}
 .st-key-mode { padding: 16px 22px 0; }
 .st-key-ask { padding: 10px 22px 18px; }
 .st-key-chunks { padding: 40px 22px 28px; }
@@ -1554,24 +1572,56 @@ def n(value, lang):
     return ui_strings.num(value) if lang == "bn" else str(value)
 
 
+def keep_choice(key, default, options):
+    """Before a choice widget with TRANSLATED labels is drawn: hand it its
+    stored choice again, in this run's language. -> the widget's key
+
+    STREAMLIT STORES A CHOICE BY ITS LABEL. In 1.64 radio, selectbox and
+    segmented_control all serialise the formatted option, not the option:
+    "Ask your own", not "own". A language switch changes every label, so
+    the stored one matched nothing -- the radio showed no selection and the
+    value fell back to its default, putting an officer who had chosen "Ask
+    your own" back on the samples. Stable option keys alone cannot fix it.
+
+    So the choice lives under `key`, as the option's own stable key; the
+    widget lives under `key + "_w"`, is given that choice on every run (and
+    so shows it in the current language), and hands a change back through
+    choice_changed. Never pass the widget a default as well: Streamlit
+    warns when both are set. A stored choice that is no longer an option
+    (the sample list changed) goes back to the default."""
+    if st.session_state.get(key, default) not in options:
+        st.session_state[key] = default
+    st.session_state.setdefault(key, default)
+    wkey = key + "_w"
+    st.session_state[wkey] = st.session_state[key]
+    return wkey
+
+
+def choice_changed(key):
+    """on_change for a keep_choice widget: the new choice is stored."""
+    st.session_state[key] = st.session_state[key + "_w"]
+
+
 def render_prefs(lang):
-    """The language and display switches, top right, in their own strip
-    above the logo -- so nothing sits beside the logo.
+    """The language and display switches, at the right end of the tab row
+    (below 640px, on their own row above it). Not in the header: there the
+    stitch's right end ran into them.
 
     REMEMBERED FOR THE SESSION, in session_state, and NOT in the URL.
     Streamlit's bind="query-params" was tried and rejected on measurement:
     it writes the option's DISPLAYED label to the URL, and the display
     switch's label is translated -- so after a language switch the URL's
-    ?theme=Dark no longer names an option, and Streamlit silently drops it. A reload starts a new Streamlit session
-    anyway, so session_state is exactly "for the session".
+    ?theme=Dark no longer names an option, and Streamlit silently drops it.
+    A reload starts a new Streamlit session anyway, so session_state is
+    exactly "for the session".
 
-    Seeded with setdefault rather than `default=`, so the value has one
-    owner and never trips Streamlit's "default and Session State both set"
-    warning. persist_state="session" keeps it when the strip is not drawn.
+    THE LANGUAGE SWITCH keeps key="lang": its labels ("English", "বাংলা")
+    are the same in both languages, so its stored label never goes stale.
+    THE DISPLAY SWITCH's labels are translated ("Light", "লাইট"), so its
+    choice is kept by keep_choice -- the same defect as the ask-mode radio.
     required=True, because a segmented control otherwise deselects on a
     second click and leaves the page with no language at all."""
     st.session_state.setdefault("lang", ui_strings.DEFAULT_LANG)
-    st.session_state.setdefault("theme", DEFAULT_THEME)
     with st.container(key="prefs", horizontal=True,
                       horizontal_alignment="right", gap="small"):
         st.segmented_control(
@@ -1582,7 +1632,8 @@ def render_prefs(lang):
         st.segmented_control(
             t("theme_label", lang), tuple(THEMES),
             format_func=lambda v: t(f"theme_{v}", lang),
-            required=True, key="theme", persist_state="session",
+            required=True, key=keep_choice("theme", DEFAULT_THEME, THEMES),
+            on_change=choice_changed, args=("theme",),
             label_visibility="collapsed")
 
 
@@ -1622,12 +1673,6 @@ def main():
     st.markdown(f"<style>{theme_vars(theme, lang)}{CSS}</style>",
                 unsafe_allow_html=True)
 
-    render_prefs(lang)
-    # The control has run, so read again: on the run a switch is clicked,
-    # session_state already holds the new value and the page should use it.
-    lang, theme = current_lang(), current_theme()
-    st.markdown(f"<style>{theme_vars(theme, lang)}</style>",
-                unsafe_allow_html=True)
 
     # The stitch is drawn first, so it sits behind the logo and the title.
     st.markdown(
@@ -1681,6 +1726,11 @@ def main():
         for k in TABS:
             if open_tab in (t(k, other) for other in ui_strings.LANGS):
                 st.session_state["tabs"] = t(k, lang)
+    # THE SWITCHES, drawn just before the tabs so CSS can set them on the
+    # tab row's right end. A click has already reached session_state when
+    # this run starts (a widget value, or choice_changed), so the lang and
+    # theme read at the top of main() are the new ones.
+    render_prefs(lang)
     ask_tab, faq_tab, quiz_tab = st.tabs(labels, key="tabs",
                                          on_change="rerun")
     with ask_tab:
@@ -1701,9 +1751,10 @@ def main():
 
 
 def _pick_sample(texts):
-    """A sample question chosen: put it in the input. A callback, so it has
-    run before the page is drawn -- and the welcome card is already gone on
-    the run that answers it."""
+    """A sample question chosen: store it (keep_choice) and put it in the
+    input. A callback, so it has run before the page is drawn -- and the
+    welcome card is already gone on the run that answers it."""
+    choice_changed("gold_pick")
     pick = st.session_state.get("gold_pick")
     if pick:
         st.session_state["q"] = texts[pick]
@@ -1714,13 +1765,14 @@ def ask_controls(gold, lang):
     keep their values whether they are drawn inside the welcome card or
     above the answer."""
     with st.container(key="mode"):
-        # The VALUES are fixed keys and the labels come from format_func, so
-        # a language switch relabels the control without changing the
-        # selection -- comparing against a label would break on the switch.
+        # The VALUES are fixed keys and the labels come from format_func,
+        # and keep_choice holds the choice across a language switch:
+        # Streamlit itself stores the label, which the switch changes.
         mode = st.radio(
             t("mode_label", lang), ("browse", "own"),
             format_func=lambda v: t(f"mode_{v}", lang),
-            horizontal=True, key="ask_mode",
+            horizontal=True, key=keep_choice("ask_mode", "browse", ("browse", "own")),
+            on_change=choice_changed, args=("ask_mode",),
             label_visibility="collapsed")
         if mode == "browse" and gold:
             texts = {qid: text for qid, text, _m in gold}
@@ -1728,9 +1780,12 @@ def ask_controls(gold, lang):
             # Set the INPUT, do not bypass it: the chosen question then
             # travels the same path a typed one does, through the same
             # guard, so nothing about the answer surface special-cases it.
+            # Its labels carry a translated mark ("[no answer in the
+            # manual]"), so it is kept the same way.
             st.selectbox(
                 t("gold_select", lang, n=len(gold)),
-                list(texts), index=None, key="gold_pick",
+                list(texts), index=None,
+                key=keep_choice("gold_pick", None, [None, *texts]),
                 on_change=_pick_sample, args=(texts,),
                 # The question id is an evaluation handle: developer only.
                 format_func=lambda qid: (
@@ -2127,13 +2182,26 @@ def render_faq(lang):
                 render_faq_item(v, lang)
 
 
+# Zero-width characters: invisible, and typed or not depending on the
+# keyboard -- a ZWNJ or ZWJ between two Bengali letters, a stray BOM.
+_ZERO_WIDTH = re.compile("[\u200b\u200c\u200d\u2060\ufeff\u00ad]")
+
+
+def search_form(s):
+    """Text as the FAQ search compares it. canon() does NFC -- which puts
+    য় (U+09DF) and য + ় in the same form, whichever was typed -- and folds
+    Bengali digits to ASCII, so ২০ finds 20; this also drops zero-width
+    characters and case."""
+    return canon(_ZERO_WIDTH.sub("", s or "")).casefold()
+
+
 def faq_matches(row, v, query):
     """Every word of the search is in the question or the answer -- as
     shown, or in the reviewed Bengali, so a Bengali search finds an answer
-    on the English page too. -> bool"""
-    text = canon(" ".join((row["question_bn"], row["answer_bn"],
-                           v["question"], v["answer"]))).lower()
-    return all(w in text for w in canon(query).lower().split())
+    on the English page too. Both sides in search_form(). -> bool"""
+    text = search_form(" ".join((row["question_bn"], row["answer_bn"],
+                                 v["question"], v["answer"])))
+    return all(w in text for w in search_form(query).split())
 
 
 def render_attachment(v, lang, where):
