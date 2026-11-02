@@ -3730,7 +3730,24 @@ it is.
   `FAQ_PHOTOS` now names each photo's key. The old test built the key the
   same way the app did, so it could only agree with it; the new one draws
   the FAQ tab with each photo in both languages through the real `t()`,
-  and its canary is that crash.
+  and its canary is that crash. (The crash itself was a Streamlit server
+  started before `ui_strings.py` changed: a stale module. docs/UPDATING.md.)
+- **The footer speaks the interface language.** The bar said
+  মাইক্রোফাইন্যান্স কর্মসূচি in English mode too (the BRAND.md 2.6 programme
+  name, kept Bangla on purpose until now); it now reads "Microfinance
+  Programme" in English, in the Latin stack. It also follows the content:
+  the last element took the slack (margin-top: auto), so on a short page the
+  bar sat on the window's bottom edge. Measured in Edge with Windows
+  scrollbars, 1280px and 390px, all four pairs, short and long pages: in
+  flow, 0px after the content, full width to the scrollbar, no horizontal
+  scroll, nothing overlapping it.
+  `tests/test_interface_language.py` draws every tab in English mode and
+  fails on any Bengali in the interface's own words (237 pieces; answers,
+  FAQ questions and answers, sample questions, excerpts and quiz content
+  excluded by their markup). It failed on the old footer, and only on it.
+  In Bangla mode it lists English-only interface text instead of failing:
+  one item, the Banglish input example "progoti loner service charge
+  koto?", which is deliberate.
 
 ---
 

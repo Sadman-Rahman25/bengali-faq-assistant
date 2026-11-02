@@ -446,10 +446,11 @@ STRINGS = {
         "bn": ("উত্তরগুলো অপারেশন ম্যানুয়াল থেকে নেওয়া এবং অসম্পূর্ণ হতে "
                "পারে। কাজ করার আগে ছাপা ম্যানুয়ালের সাথে মিলিয়ে নিন। পণ্যের "
                "অবস্থা ম্যানুয়াল থেকে নয়, মাঠ দলের পণ্য নিবন্ধন থেকে নেওয়া।")},
-    # THE BAR CARRIES THE PROGRAMME NAME, IN BENGALI, IN BOTH MODES. It is
-    # the brand descriptor the footer specifies, not a sentence to translate.
+    # THE BAR CARRIES THE PROGRAMME NAME, in the interface language. It was
+    # Bangla in both modes, as the brand descriptor; changed 2026-11-02 so an
+    # English page is English throughout (tests/test_interface_language.py).
     "footer_bar": {
-        "en": "মাইক্রোফাইন্যান্স কর্মসূচি",
+        "en": "Microfinance Programme",
         "bn": "মাইক্রোফাইন্যান্স কর্মসূচি"},
 }
 

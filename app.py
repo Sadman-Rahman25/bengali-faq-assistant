@@ -473,42 +473,28 @@ html, body, [data-testid="stApp"], [data-testid="stAppViewContainer"],
 [data-testid="stForm"] button,
 [data-testid="stExpander"] summary, [data-testid="stButtonGroup"] button,
 [data-testid="stSpinner"] { font-family: $latin; }
-.bfa-answer, .bfa-flag .bn, .bfa-name, .bfa-footer .name {
+.bfa-answer, .bfa-flag .bn, .bfa-name, .bfa-footer .name.bn {
     font-family: $bengali; }
+.bfa-footer .name.en { font-family: $latin; }
 
 /* The page starts at the logo, so Streamlit's own toolbar and the block
    padding go. This is the app frame, not a widget. */
 header[data-testid="stHeader"] { display: none; }
 .block-container { padding: 0 !important; max-width: 100% !important; }
-/* THE FOOTER SITS AT THE BOTTOM OF A SHORT PAGE, and scrolls normally on
-   a long one. Not fixed, not sticky -- it stays the last element in flow.
-   MEASURED, because Streamlit's wrappers sit between this content and the
-   viewport and only one of them is the scroll container:
+/* THE FOOTER FOLLOWS THE CONTENT: the last element in flow -- not fixed,
+   not sticky, not pushed down. Until 2026-11-02 the last element took the
+   slack (margin-top: auto in a full-height column), so on a short page the
+   bar sat on the window's bottom edge and read as pinned to it.
 
-     stMain                 flex column, overflow-y auto, h = 100vh  <- it
-       stMainBlockContainer block, h = content
-         stVerticalBlock    flex column, holds every section
-           ...  last child is the footer's stElementContainer
-
-   So stMain is already the column flexbox this needs; the two boxes
-   between it and the sections just have to pass the height down, and the
-   last child takes the slack.
-
-   THE -16px FIRST, or the rest overshoots. Streamlit puts
-   margin-bottom: -16px on EVERY stMarkdownContainer to trim the trailing
-   margin of a markdown paragraph. These blocks are not paragraphs -- they
-   are full-bleed bands -- so each one reported itself 16px shorter than it
-   draws. Zeroed for the top-level sections only, so the chunk rows nested
-   inside the expander keep Streamlit's spacing. */
+   THE -16px. Streamlit puts margin-bottom: -16px on EVERY
+   stMarkdownContainer to trim the trailing margin of a markdown paragraph.
+   These blocks are not paragraphs -- they are full-bleed bands -- so each
+   one would draw 16px into the next. Zeroed for the top-level sections
+   only, so the chunk rows nested inside the expander keep Streamlit's
+   spacing. */
 [data-testid="stMainBlockContainer"] > [data-testid="stVerticalBlock"]
   > [data-testid="stElementContainer"] [data-testid="stMarkdownContainer"] {
     margin-bottom: 0; }
-[data-testid="stMainBlockContainer"] { flex: 1; display: flex;
-                                       flex-direction: column; }
-[data-testid="stMainBlockContainer"] > [data-testid="stVerticalBlock"] {
-    flex: 1; }
-[data-testid="stMainBlockContainer"] > [data-testid="stVerticalBlock"]
-  > *:last-child { margin-top: auto; }
 
 /* SCOPED TO THE TOP-LEVEL BLOCK, and the scoping is the whole point.
    A bare `[data-testid="stVerticalBlock"] { gap: 0 }` reached the block
@@ -862,11 +848,15 @@ details:not([open]) [data-testid="stExpanderDetails"] { display: none; }
 .bfa-foot-note { font-size: var(--small); line-height: var(--leading);
                  color: var(--muted); max-width: 820px;
                  padding: 32px 22px 16px; }
-/* THE BAR: the programme name and nothing else, left-aligned, 21px white,
-   in a 52px bar (BRAND.md 11). BOLD 700, not BRAND.md's semibold -- a
-   RECORDED EXCEPTION (journal 4p): white on #EC008C is 4.25:1, a pass only
-   as WCAG large text, and at 21px that needs bold. */
-.bfa-footer { background: var(--magenta); height: 52px;
+/* THE BAR: the programme name and nothing else, left-aligned, 21px white
+   on #EC008C, in a 52px bar (BRAND.md 11), in the interface language --
+   English in the Helvetica/Arial stack, Bangla in the Bengali one. BOLD
+   700, not BRAND.md's semibold -- a RECORDED EXCEPTION (journal 4p): white
+   on #EC008C is 4.25:1, a pass only as WCAG large text, and at 21px that
+   needs bold. Full width as a block: width 100% of its column, padding
+   inside it, never 100vw -- so it ends at the scrollbar and adds no
+   horizontal scroll. */
+.bfa-footer { background: var(--magenta); height: 52px; width: 100%;
                box-sizing: border-box; padding: 0 22px;
                display: flex; align-items: center; }
 .bfa-footer .name { font-size: 21px; font-weight: 700; line-height: 1;
@@ -1751,7 +1741,7 @@ def main():
     # readable; the bar carries the programme name and nothing else.
     st.markdown(
         f'<div class="bfa-foot-note">{esc(t("footer_note", lang))}</div>'
-        '<div class="bfa-footer"><div class="name">'
+        f'<div class="bfa-footer"><div class="name {lang}">'
         f'{esc(t("footer_bar", lang))}</div></div>', unsafe_allow_html=True)
 
 
@@ -1950,8 +1940,14 @@ def render_ask(lang):
         if v["fell_back"]:
             body.append(f'<div class="bfa-flag note">'
                         f'{esc(t("faq_en_pending", lang))}</div>')
+        # The FAQ question it quotes is content, in the answer's language:
+        # marked as such, inside the interface's sentence.
+        quote = "\ue000"   # a private-use mark
         body.append(f'<div class="bfa-flag note">'
-                    f'{esc(t("reviewed_note", lang, q=v["question"]))}</div>')
+                    + esc(t("reviewed_note", lang, q=quote)).replace(
+                        quote, f'<span class="bfa-quote">'
+                               f'{esc(v["question"])}</span>')
+                    + '</div>')
         if DEV:
             body.append(
                 '<div class="bfa-meta">'
