@@ -3574,7 +3574,7 @@ on a fresh checkout and never overwrites; locally it does nothing.
 | withheld numbers | searched for (read from the local corpus, stored nowhere) in all 143 files of the would-be repository: none |
 | the chunk id | named only by `redact.py`, `deploy_data.py`, `deploy/BUNDLE.json` and the manifest row (id, hash, heading — no text) |
 | canary | the real chunk appended back to the bundle: caught |
-| size | bundle 14.1 MB + tracked runtime files 1.9 MB = **16.0 MB** |
+| size | bundle 14.0 MB + tracked runtime files 1.9 MB = **16.0 MB** |
 
 **Retrieval, measured on the 152 cached test questions** (no embedding
 call): the same text at every rank for all 152. In 75, a Dabi/Progoti twin
@@ -3610,13 +3610,18 @@ A whole session then ran on that copy in that venv: three tabs, no
 exception; the seven bundle files installed; **no embedding call at
 startup**; the migration-loan question → reviewed F-07 (1 embedding, 0
 Groq tokens); the deposit question → generated, ৪% / ২% labelled Progoti
-(3,980 tokens). `tests/test_deploy.py`, 7 tests: the bundle, install, keys
+(3,980 tokens). The same session again on a `git clone` of the commits
+themselves, after the fix below: identical. `tests/test_deploy.py`, 7 tests: the bundle, install, keys
 from secrets first, and the rate-limit card in 12 combinations (Groq,
 Gemini, budget × English, Bengali × switch off, on). Canary: with
 detection disarmed, the rate-limit test fails.
 
 **`.gitignore`'s `out/` became `/out/`.** Unanchored, it also ignored
 `deploy/out/` — found when the first clean copy came up without the index.
+**And the bundle is written with LF line endings.** The local chunk files
+are CRLF; the repository stores text as LF (`.gitattributes`), so a
+checkout would not have matched the hashes in `BUNDLE.json`. Every
+committed blob now matches.
 
 ### Not pushed
 
