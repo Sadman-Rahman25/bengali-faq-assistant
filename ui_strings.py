@@ -94,9 +94,12 @@ STRINGS = {
     "gold_mark_partial": {
         "en": "[partly answerable]",
         "bn": "[আংশিক উত্তর আছে]"},
+    # THE ACCEPTED LANGUAGES, the one place the interface lists them. All
+    # three work: an English question too. "Bangla", not "Bengali", in the
+    # English, as everywhere in the interface.
     "input_label": {
-        "en": "Ask a question – Bengali or Banglish",
-        "bn": "প্রশ্ন লিখুন – বাংলায়, বা ইংরেজি হরফে বাংলায়"},
+        "en": "Ask a question in Bangla, English or Banglish",
+        "bn": "প্রশ্ন করুন: বাংলা, ইংরেজি বা বাংলিশে"},
     # Banglish in both languages, and not Bengali: see render_ask().
     "input_placeholder": {
         "en": "progoti loner service charge koto?",
@@ -345,7 +348,7 @@ STRINGS = {
     # English reader is not left wondering.
     "faq_en_pending": {
         "en": ("The English version of this answer is waiting for review, "
-               "so the reviewed Bengali is shown."),
+               "so the reviewed Bangla is shown."),
         "bn": ("এই উত্তরের ইংরেজি অনুবাদ পর্যালোচনার অপেক্ষায়, তাই যাচাই "
                "করা বাংলা উত্তর দেখানো হচ্ছে।")},
     # DOWNLOAD BUTTONS, keyed "faq_dl_<file stem>" by the attachment column,

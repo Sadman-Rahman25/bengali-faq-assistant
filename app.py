@@ -579,6 +579,28 @@ header[data-testid="stHeader"] { display: none; }
 [data-testid="stBaseButton-primaryFormSubmit"]:focus-visible {
     box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--magenta) !important; }
 
+/* SECONDARY BUTTONS: "Open it in the FAQ" under a reviewed answer, and the
+   form download. OUTLINED in the magenta text tint on the page ground, and
+   on hover the magenta highlight fill (BRAND.md 3.3) -- not a magenta fill,
+   which is white on #EC008C at 4.25:1, and not filled like the primary
+   button, which is the page's one main action. Until 2026-11-02 they had no
+   rule: the light base drew them white, and in the dark theme they took
+   the page's near-white ink, 1.11:1. Measured (test_button_contrast.py):
+   light #B8006B on white 6.46, on #FDE6F2 5.47; dark #F6B3D6 on #27281C
+   8.77, on #521F35 7.68.
+   IN stMain ONLY: Streamlit's own "install skills" card -- drawn on a
+   local, non-headless server, never on Streamlit Cloud -- is outside it,
+   has a secondary button of its own, and keeps its own look. */
+[data-testid="stMain"] [data-testid="stBaseButton-secondary"] {
+    background-color: var(--bg) !important; color: var(--accent) !important;
+    border: 1px solid var(--accent) !important; }
+[data-testid="stMain"] [data-testid="stBaseButton-secondary"] p {
+    color: var(--accent) !important; font-size: var(--chrome);
+    font-weight: 600; }
+[data-testid="stMain"] [data-testid="stBaseButton-secondary"]:hover,
+[data-testid="stMain"] [data-testid="stBaseButton-secondary"]:focus-visible {
+    background-color: var(--chip-bg) !important; }
+
 /* The two switches. Segmented controls: the selected half is the button
    colour, the other is the page. */
 [data-testid="stButtonGroup"] button[role="radio"] {
@@ -589,6 +611,19 @@ header[data-testid="stHeader"] { display: none; }
 [data-testid="stButtonGroup"] button[role="radio"][aria-checked="true"] {
     background-color: var(--btn-bg) !important; color: var(--btn-ink) !important;
     border-color: var(--btn-bg) !important; font-weight: 600; }
+
+/* DISABLED, every button. None is disabled today. When one is, it must
+   still read (Streamlit's own was 2.36:1 light, 1.00:1 dark) and must look
+   unavailable: the neutral card, grey text, no magenta. Light #4D4F53 on
+   #F3F3F4 7.40, dark #D9D9DC on #34352A 8.83. After the rules above, which
+   it overrides at equal weight; in stMain, like the secondary buttons. */
+[data-testid="stMain"] [data-testid^="stBaseButton"]:disabled,
+[data-testid="stMain"] [data-testid="stButtonGroup"] button[role="radio"]:disabled {
+    background-color: var(--card) !important; color: var(--muted) !important;
+    border-color: var(--card-line) !important; box-shadow: none !important;
+    cursor: not-allowed; }
+[data-testid="stMain"] [data-testid^="stBaseButton"]:disabled p {
+    color: var(--muted) !important; }
 
 /* Tabs. The underline is 100% magenta; the selected label is small text,
    so it is the text tint -- Streamlit's default puts #EC008C on it, 4.25:1

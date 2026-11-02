@@ -3748,6 +3748,45 @@ it is.
   In Bangla mode it lists English-only interface text instead of failing:
   one item, the Banglish input example "progoti loner service charge
   koto?", which is deliberate.
+- **Secondary buttons have a rule now.** Reported: in the dark theme the
+  button above "Clauses found in the manuals" was white with near-white
+  text. It was "Open it in the FAQ", and the form download button is the
+  same kind: neither had a rule, so the light base drew them white and the
+  label took the dark page's ink, #F3F3F4 on #FFFFFF, 1.11:1. Disabled
+  (no button is, today), Streamlit's own state was 2.36:1 light and 1.00:1
+  dark. Now they are outlined in the magenta text tint on the page ground,
+  with the magenta highlight fill on hover (BRAND.md 3.3; a magenta fill
+  is white on #EC008C, 4.25:1), and a disabled button of any kind is the
+  neutral card with grey text. Scoped to stMain: Streamlit's own "install
+  skills" card, drawn only on a local server that is not headless (never on
+  Streamlit Cloud), has a secondary button of its own.
+  `tests/test_button_contrast.py` runs a real Streamlit with a stubbed
+  reviewed answer and measures it in Edge: every button, link button, tab
+  and expander header, on the Ask, FAQ and quiz tabs, light and dark,
+  1280px and 390px, ordinary, hover and disabled, composited through every
+  background and opacity; under 4.5:1 fails. 468 measurements, lowest
+  5.47:1. Before the fix it found 18 failures, all on those two buttons.
+  Canary: the secondary-button rules taken out, and the dark theme fails
+  on "Open it in the FAQ". Without Playwright it is skipped, never passed.
+- **The accepted languages, said once and right.** The input label said
+  "Bengali or Banglish"; English questions work too. Now "Ask a question in
+  Bangla, English or Banglish" / "প্রশ্ন করুন: বাংলা, ইংরেজি বা বাংলিশে".
+  It is the only place the interface lists them (the welcome intro, the
+  sample-question labels, docs/UPDATING.md list none, and the app has no
+  README). "Bangla", not "Bengali", in the English: faq_en_pending now says
+  "the reviewed Bangla".
+  Checked through the page, real calls, each question in both interface
+  languages; all six were generated (none reached the FAQ threshold). The
+  interface language does not reach the model (`ask(question)` takes none).
+  Bangla and Banglish came back in Bangla both times. The English question
+  came back once in Bangla and once in English with Bangla names, as rule 7
+  asks: the model, not the page.
+- **Found, not fixed: "Progoti loan" matches Goti Loan.** productmatch's
+  Latin alias "goti loan" has no guard against a preceding "Pro", so
+  "What is the service charge on a Progoti loan?" put গতি লোন (suspended)
+  in the status panel, and both answers opened with that status. The
+  Bengali pattern has the guard; this is defect 3 again, in Latin script.
+  Left for a decision: productmatch is Convention 2's one table.
 
 ---
 
