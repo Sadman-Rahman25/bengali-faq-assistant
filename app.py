@@ -45,6 +45,7 @@ import streamlit as st
 
 import generate
 import embed
+import deploy_data
 import faq
 import faqmatch
 import retrieve
@@ -1054,6 +1055,20 @@ def cite_match(citations, chunks):
     return by_chunk, orphans
 
 
+# A PROVIDER'S RATE LIMIT, in the words each one uses. Groq's survives in
+# generate's "every model failed; tried [... 'status': 429 ...]" (the SDK's
+# own text: "Error code: 429 ... rate_limit_exceeded"); Gemini's in the
+# EmbeddingUnavailable text ("429 RESOURCE_EXHAUSTED"). Never a bare 429:
+# an error's detail can carry token counts, and "1,429" is not a limit.
+_RATE_LIMIT = re.compile(r"RESOURCE_EXHAUSTED|rate[ _-]?limit|'status': 429"
+                         r"|code: 429|too many requests", re.I)
+
+
+def rate_limited(exc):
+    """-> bool: did the provider refuse for its rate limit or quota?"""
+    return bool(_RATE_LIMIT.search(str(exc)))
+
+
 def _is_memory_exhaustion(exc):
     """Is this the machine running out of room, rather than a real fault?
 
@@ -1163,6 +1178,7 @@ def ask(question):
                 "question_bn": question, "k": K,
                 "index_dir": str(INDEX_DIR), "answered": False,
                 "infrastructure_failure": "EmbeddingUnavailable",
+                "rate_limited": rate_limited(exc),
                 "failure_detail": str(exc)[:200],
                 "failed_at": "retrieval: embedding the question",
                 "note": "hosted embedder unreachable or daily quota spent",
@@ -1177,7 +1193,13 @@ def ask(question):
         # so this branch rendered the out-of-memory card: a spent quota was
         # reported to the reader as a machine fault, with advice (close
         # applications, raise the page file) that cannot help.
-        return {"id": qid, "chunks": [], "infra": "embedder", "meta": meta}
+        return {"id": qid, "chunks": [], "infra": "embedder", "meta": meta,
+                "limit": meta["rate_limited"]}
+    except generate.MissingKey as exc:
+        # A KEY NOT CONFIGURED: a deployment fault, not the reader's. The
+        # officer gets the plain error card; with BFA_DEV=1 the reason names
+        # the variable (never a value).
+        return {"id": qid, "chunks": [], "error": str(exc).splitlines()[0]}
     except (MemoryError, OSError) as exc:
         if not _is_memory_exhaustion(exc):
             raise               # a real fault: a missing index, a bad path
@@ -1254,7 +1276,7 @@ def ask(question):
             PROVIDER, MODEL, [row], out=notes.append)
         if not ok:
             return {"id": qid, "chunks": chunks, "error": budget_msg,
-                    "budget": budget_msg}
+                    "budget": budget_msg, "limit": True}
     else:
         budget_msg = (f"no provider call: top fused {top:.4f} is below the "
                       f"floor of {FLOOR}, so nothing counts against today's "
@@ -1264,7 +1286,8 @@ def ask(question):
     try:
         answer, meta = generate.answer_one(row, FLOOR, glossary=GLOSSARY)
     except generate.ProviderError as e:
-        return {"id": qid, "chunks": chunks, "error": str(e)}
+        return {"id": qid, "chunks": chunks, "error": str(e),
+                "limit": rate_limited(e)}
 
     gold = gold_by_text().get(canon(question).strip())
     if POST_FILTER and gold is not None:
@@ -1490,7 +1513,36 @@ def render_prefs(lang):
             label_visibility="collapsed")
 
 
+# The provider keys, by the names generate.load_key reads.
+SECRET_KEYS = (generate.KEY_ENV["groq"], generate.KEY_ENV["gemini"])
+
+
+def load_secrets():
+    """The keys from st.secrets -- Streamlit Cloud's Secrets box, or a local
+    .streamlit/secrets.toml -- and from the environment (.env) where a key
+    is not there. -> [names taken from st.secrets]
+
+    generate.load_key reads os.environ, so a secret is copied into it; its
+    load_dotenv never overrides a variable already set, so a secret wins.
+    No secrets file is not an error: load_if_toml_exists says so quietly,
+    where reading st.secrets would print a warning on the page."""
+    try:
+        if not st.secrets.load_if_toml_exists():
+            return []
+        found = [k for k in SECRET_KEYS if st.secrets.get(k)]
+    except Exception:              # noqa: BLE001 -- a malformed secrets.toml:
+        return []                  # the environment still works
+    for k in found:
+        os.environ[k] = str(st.secrets[k])
+    return found
+
+
 def main():
+    # DEPLOYMENT, and a no-op on a machine that has built the corpus and
+    # keeps its keys in .env. The app's paths are relative to its folder.
+    os.chdir(Path(__file__).resolve().parent)
+    load_secrets()
+    deploy_data.install()
     lang, theme = current_lang(), current_theme()
     st.set_page_config(page_title=t("page_title", lang),
                        layout="wide", initial_sidebar_state="collapsed")
@@ -1654,6 +1706,18 @@ def render_ask(a, lang):
     body = []
     if result is None:
         body.append(f'<div class="bfa-answer-en">{esc(t("empty", lang))}</div>')
+    elif result.get("limit"):
+        # A RATE LIMIT -- Groq's, Gemini's, or the day's token budget. One
+        # plain sentence, never the provider's text: "429 RESOURCE_EXHAUSTED"
+        # is nothing an officer can act on. In BOTH languages, the
+        # interface's first, because whoever hits the limit may be reading
+        # the other one. Not an abstention: nothing was decided about the
+        # question.
+        other = "bn" if lang == "en" else "en"
+        body.append(
+            f'<div class="bfa-answer-en"><b>{esc(t("limit_reached", lang))}'
+            f'</b></div><div class="bfa-answer-en">'
+            f'{esc(t("limit_reached", other))}</div>')
     elif result.get("infra") == "embedder":
         # THE HOSTED EMBEDDER IS DOWN OR THE DAY'S QUOTA IS SPENT. One
         # sentence the reader can act on -- "try again in a while" -- and the

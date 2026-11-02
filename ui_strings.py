@@ -207,6 +207,13 @@ STRINGS = {
     # Shown when the hosted embedder cannot be reached or the day's quota is
     # spent. It says what the reader can do: "try again later" is
     # actionable; a 429 is not. Formerly EMBEDDER_DOWN_BN.
+    # A PROVIDER'S RATE LIMIT (app.rate_limited) or the day's token budget.
+    # Shown in both languages at once, never with the provider's text.
+    "limit_reached": {
+        "en": ("No answer. The service has reached its daily limit. Please "
+               "try again later."),
+        "bn": ("উত্তর নেই। সেবাটি আজকের সীমায় পৌঁছে গেছে। পরে আবার চেষ্টা "
+               "করুন।")},
     "embedder_down": {
         "en": ("The service cannot be used at the moment. Please try again "
                "in a little while."),

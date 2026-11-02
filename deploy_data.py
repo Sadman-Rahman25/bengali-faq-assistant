@@ -1,0 +1,302 @@
+"""The deploy bundle: the runtime data git otherwise ignores, without the
+chunks redact.py withholds.
+
+    python deploy_data.py --build    # deploy/ from the local artefacts
+    python deploy_data.py --check    # the bundle, and every tracked file
+
+WHAT IS IN IT. The three manuals' final chunk files (the registry reads them
+at question time), the live index (out/index_gemini_v2), and the FAQ
+questions' vectors (out/faq_match), so a deployed app embeds nothing at
+startup -- only each officer's question. Everything else the app reads is
+tracked already: the manifest, the registry, the FAQ, the quiz bank, gold,
+the assets.
+
+WHY A BUNDLE, NOT THE FILES THEMSELVES. The local corpus keeps
+livestock_grow_2026_0032 on purpose -- redact.py excludes it from retrieval
+rather than deleting it, so chunk counts, twins and gold refs stay put, and
+its canary reads the real chunk. A deployed file must not hold it at all:
+two staff members' personal mobile numbers. So the deployed copies are a
+build product, scrubbed, at their own paths under deploy/, and the local
+pipeline is untouched -- rerunning it cannot put the numbers back into a
+tracked file.
+
+HOW THE APP GETS THEM. install() copies each group of bundle files to its
+usual path when NONE of that group is there -- on Streamlit Cloud, a fresh
+checkout. Locally the paths are full and it does nothing. Never overwrites.
+
+THE INDEX LOSES ONE ROW AND NOTHING ELSE. Every kept vector is copied, not
+re-embedded, and --build checks each is identical to the local one. What
+that does to retrieval is measured, not assumed, on the 152 cached test
+questions (data/faq/match_tests.csv). Measured 2026-11-02: the same text at
+every rank for all 152, but in 75 a Dabi/Progoti twin -- byte-identical
+body, its own manual's heading -- is cited from the other manual. Twins
+score identically, and retrieve.search ranks with numpy's default argsort,
+which does not keep ties in a fixed order: which twin comes first depends
+on the array, and the array is one row shorter. Not a change in what is
+found; a change in which copy is cited, in either direction (local 219
+Progoti / 153 Dabi citations across those 75, bundle 215 / 157). --check
+fails if any question's retrieved TEXT differs.
+"""
+import argparse
+import hashlib
+import json
+import shutil
+import subprocess
+import sys
+from datetime import date
+from pathlib import Path
+
+import redact
+
+BUNDLE = Path("deploy")
+MANIFEST = BUNDLE / "BUNDLE.json"
+# The app's default index (app.INDEX_DIR). Named here, not imported:
+# importing app imports streamlit. tests/test_deploy.py checks they agree.
+INDEX = "out/index_gemini_v2"
+CHUNKS = ["data/processed/chunks_dabi_2025_final.jsonl",
+          "data/processed/chunks_progoti_final.jsonl",
+          "data/processed/chunks_livestock_grow_2026_final.jsonl"]
+FAQ_VECTORS = "out/faq_match/faq_questions.gemini-embedding-001.npz"
+# Installed together or not at all: an index whose meta and vectors came
+# from two different builds would cite the wrong chunk for every score.
+GROUPS = {"chunks": CHUNKS,
+          "index": [f"{INDEX}/meta.jsonl", f"{INDEX}/dense.faiss",
+                    f"{INDEX}/model.json"],
+          "faq": [FAQ_VECTORS]}
+TEXT_SUFFIXES = {".py", ".md", ".csv", ".json", ".jsonl", ".yaml", ".yml",
+                 ".toml", ".txt", ".sh", ".html", ".example"}
+
+
+def _sha(path):
+    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
+
+def files():
+    return [p for g in GROUPS.values() for p in g]
+
+
+# --------------------------------------------------------------- install
+def install(root="."):
+    """Copy each bundle group into place where none of it exists.
+    -> [installed path]. Called by app.main(); a no-op on a machine that
+    has built the corpus."""
+    root = Path(root)
+    done = []
+    for group in GROUPS.values():
+        if any((root / p).exists() for p in group):
+            continue
+        if not all((root / BUNDLE / p).exists() for p in group):
+            continue
+        for p in group:
+            (root / p).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(root / BUNDLE / p, root / p)
+            done.append(p)
+    return done
+
+
+# ----------------------------------------------------------------- build
+def _scrub_jsonl(src, dst):
+    """Copy a JSONL file line for line, dropping withheld chunks. Kept lines
+    are copied as bytes, never re-serialised. -> (kept, dropped ids)"""
+    kept, dropped, out = [], [], []
+    for line in Path(src).read_bytes().splitlines(keepends=True):
+        if not line.strip():
+            continue
+        cid = json.loads(line)["chunk_id"]
+        if redact.is_excluded(cid):
+            dropped.append(cid)
+        else:
+            kept.append(cid)
+            out.append(line)
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    dst.write_bytes(b"".join(out))
+    return kept, dropped
+
+
+def build():
+    import faiss
+    import numpy as np
+    report = {"built": date.today().isoformat(), "files": {},
+              "excluded": sorted(redact.EXCLUDED_CHUNKS)}
+    for p in CHUNKS:
+        kept, dropped = _scrub_jsonl(p, BUNDLE / p)
+        report["files"][p] = {"rows": len(kept), "dropped": dropped}
+    # the index: meta rows and vectors, the same rows dropped from both
+    keep_ids, dropped = _scrub_jsonl(f"{INDEX}/meta.jsonl",
+                                     BUNDLE / INDEX / "meta.jsonl")
+    src = faiss.read_index(f"{INDEX}/dense.faiss")
+    D = src.reconstruct_n(0, src.ntotal)
+    ids = [json.loads(l)["chunk_id"] for l in
+           Path(f"{INDEX}/meta.jsonl").read_text(encoding="utf-8").splitlines()
+           if l.strip()]
+    assert len(ids) == src.ntotal, "local index: meta and vectors disagree"
+    rows = [i for i, c in enumerate(ids) if not redact.is_excluded(c)]
+    K = np.ascontiguousarray(D[rows])
+    ix = faiss.IndexFlatIP(src.d)
+    ix.add(K)
+    faiss.write_index(ix, str(BUNDLE / INDEX / "dense.faiss"))
+    back = ix.reconstruct_n(0, ix.ntotal)
+    assert np.array_equal(back, D[rows]), "a kept vector changed"
+    shutil.copyfile(f"{INDEX}/model.json", BUNDLE / INDEX / "model.json")
+    report["files"][f"{INDEX}/meta.jsonl"] = {"rows": len(keep_ids),
+                                              "dropped": dropped}
+    report["files"][f"{INDEX}/dense.faiss"] = {"rows": int(ix.ntotal),
+                                               "vectors_identical": True}
+    (BUNDLE / FAQ_VECTORS).parent.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(FAQ_VECTORS, BUNDLE / FAQ_VECTORS)
+    for p in files():
+        report["files"].setdefault(p, {})
+        report["files"][p].update({"sha256": _sha(BUNDLE / p),
+                                   "bytes": (BUNDLE / p).stat().st_size,
+                                   "source_sha256": _sha(p)})
+    report["retrieval"] = retrieval_effect()
+    MANIFEST.write_text(json.dumps(report, ensure_ascii=False, indent=1)
+                        + "\n", encoding="utf-8", newline="\n")
+    return report
+
+
+def retrieval_effect(k=5):
+    """Top-k on the local index vs the bundle's, for the 152 test questions
+    whose query vectors are cached (faqmatch). No embedding call: each
+    search is given its vector. -> {"questions", "same_top_k", "differ"}"""
+    import csv
+    import io
+    import faqmatch
+    import retrieve
+    tests = [r["query"] for r in csv.DictReader(
+        io.open(faqmatch.TESTS, encoding="utf-8"))]
+    try:
+        V = faqmatch.encode(None, tests, "match_tests")
+    except Exception as e:                       # noqa: BLE001 -- uncached
+        return {"skipped": f"no cached query vectors ({type(e).__name__})"}
+    a, b = retrieve.Index(Path(INDEX)), retrieve.Index(BUNDLE / INDEX)
+    # a twin is its dup_group: same body, so the same text retrieved
+    text = {m["chunk_id"]: m.get("dup_group") or m["chunk_id"]
+            for m in a.meta}
+    differ = []
+    for q, v in zip(tests, V):
+        ta = [h["chunk_id"] for h in a.search(q, k=k, qv=v)]
+        tb = [h["chunk_id"] for h in b.search(q, k=k, qv=v)]
+        if ta != tb:
+            differ.append({"query": q, "local": ta, "bundle": tb,
+                           "same_text": ([text[c] for c in ta]
+                                         == [text[c] for c in tb])})
+    return {"questions": len(tests), "k": k,
+            "same_top_k": len(tests) - len(differ),
+            "twin_cited_instead": sum(d["same_text"] for d in differ),
+            "text_differs": sum(not d["same_text"] for d in differ),
+            "differ": differ}
+
+
+# ----------------------------------------------------------------- check
+def _tracked():
+    out = subprocess.run(["git", "ls-files"], capture_output=True,
+                         text=True, check=True).stdout.splitlines()
+    return [p for p in out if Path(p).suffix in TEXT_SUFFIXES
+            and Path(p).exists()]
+
+
+def problems(bundle=BUNDLE, spans=None, tracked=None):
+    """Everything wrong with the bundle and the tracked files. -> [str]
+
+    `spans` are the withheld number strings, read from the LOCAL corpus
+    (redact.personal_spans); none are stored anywhere. Without a local
+    corpus only the id checks run, and the result says so."""
+    import faiss
+    bad = []
+    spans = redact.personal_spans() if spans is None else spans
+    if not spans:
+        bad.append("no local corpus: the withheld numbers could not be "
+                   "searched for (the id checks still ran)")
+    m = json.loads((bundle / "BUNDLE.json").read_text(encoding="utf-8"))
+    for p in files():
+        f = bundle / p
+        if not f.exists():
+            bad.append(f"{p}: missing from the bundle")
+            continue
+        if _sha(f) != m["files"][p]["sha256"]:
+            bad.append(f"{p}: does not match BUNDLE.json")
+        if f.suffix == ".jsonl":
+            text = f.read_text(encoding="utf-8")
+            for cid in redact.EXCLUDED_CHUNKS:
+                if cid in text:
+                    bad.append(f"{p}: holds {cid}")
+            if any(s in text for s in spans):
+                bad.append(f"{p}: holds a withheld number")
+    if m.get("retrieval", {}).get("text_differs"):
+        bad.append(f"retrieval: {m['retrieval']['text_differs']} test "
+                   f"question(s) retrieve different text from the bundle")
+    meta = bundle / INDEX / "meta.jsonl"
+    if meta.exists() and (bundle / INDEX / "dense.faiss").exists():
+        n = sum(1 for l in meta.read_text(encoding="utf-8").splitlines()
+                if l.strip())
+        ix = faiss.read_index(str(bundle / INDEX / "dense.faiss"))
+        if ix.ntotal != n:
+            bad.append(f"index: {n} meta rows but {ix.ntotal} vectors")
+    for p in (tracked if tracked is not None else _tracked()):
+        text = Path(p).read_text(encoding="utf-8", errors="replace")
+        if any(s in text for s in spans):
+            bad.append(f"{p} (tracked): holds a withheld number")
+    return bad
+
+
+def canary():
+    """Convention 3: the check must catch the withheld chunk if it is put
+    back. Copies the bundle, appends the REAL chunk row from the local
+    corpus, and expects problems() to name it. -> True if caught."""
+    import tempfile
+    src = Path(redact.PROCESSED) / "chunks_livestock_grow_2026_final.jsonl"
+    if not src.exists():
+        print("  canary deploy_scrub        SKIPPED -- no local corpus")
+        return True
+    row = next(l for l in src.read_text(encoding="utf-8").splitlines()
+               if '"livestock_grow_2026_0032"' in l)
+    tmp = Path(tempfile.mkdtemp())
+    try:
+        shutil.copytree(BUNDLE, tmp / "deploy")
+        f = tmp / "deploy" / CHUNKS[2]
+        f.write_text(f.read_text(encoding="utf-8") + row + "\n",
+                     encoding="utf-8")
+        found = problems(tmp / "deploy", tracked=[])
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    caught = (any("holds livestock_grow_2026_0032" in b for b in found)
+              and any("withheld number" in b for b in found))
+    print(f"  canary deploy_scrub        the withheld chunk, put back: "
+          f"{'CAUGHT' if caught else 'MISSED'}")
+    return caught
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--build", action="store_true")
+    ap.add_argument("--check", action="store_true")
+    args = ap.parse_args(argv)
+    sys.stdout.reconfigure(encoding="utf-8")
+    if args.build:
+        rep = build()
+        for p, r in rep["files"].items():
+            print(f"  {p}: {r.get('rows', '-')} rows, {r['bytes']:,} bytes"
+                  + (f", dropped {r['dropped']}" if r.get("dropped") else ""))
+        e = rep["retrieval"]
+        print(f"  retrieval: {e}" if "skipped" in e else
+              f"  retrieval, top-{e['k']} on {e['questions']} questions: "
+              f"{e['same_top_k']} identical; {e['twin_cited_instead']} cite "
+              f"an identical twin from the other manual; "
+              f"{e['text_differs']} retrieve different text")
+    if args.check or args.build:
+        if not canary():
+            return 1
+        bad = problems()
+        for b in bad:
+            print("  PROBLEM", b)
+        total = sum((BUNDLE / p).stat().st_size for p in files())
+        print(f"bundle: {len(files())} files, {total / 1e6:.1f} MB; "
+              f"{'clean' if not bad else f'{len(bad)} problem(s)'}")
+        return 1 if bad else 0
+    ap.print_help()
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

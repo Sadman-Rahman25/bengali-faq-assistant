@@ -1,4 +1,7 @@
 .env
+# Streamlit's own key file: the deployed app reads its keys from it (or from
+# the Cloud's Secrets box). secrets.toml.example is the tracked template.
+.streamlit/secrets.toml
 .venv/
 __pycache__/
 ocr_gold/runs/
@@ -18,7 +21,8 @@ data/processed/*
 # not tracked, so without this a clone cannot verify a single source_ref.
 # It carries ids, shas and headings only -- no body, so the manuals stay out.
 !data/processed/chunk_manifest.json
-out/
+# the root's out/ only: deploy/out/ is the deploy bundle (deploy_data.py)
+/out/
 check_*.html
 headings_*.md
 audit_*.csv

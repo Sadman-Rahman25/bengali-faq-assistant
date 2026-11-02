@@ -3536,6 +3536,99 @@ not pursued: no further tokens are spent on it.
 
 ---
 
+## 4s. Prepared for Streamlit Community Cloud
+
+2026-11-02. A private prototype for field testing; the deployment steps are
+in `DEPLOY.md`.
+
+### What the deployed app needs, measured
+
+The page (all three tabs) and two questions — one reviewed FAQ answer, one
+generated — were run with an audit hook on every file opened and a list of
+every package imported. **Packages:** streamlit, numpy, faiss-cpu,
+google-genai, groq, PyYAML; everything else imported was one of their own
+dependencies. `requirements.txt` pins those six and nothing more — no
+torch, sentence-transformers or LaBSE: the live index is
+gemini-embedding-001, embedded by Google's API. Python 3.11, the version the
+project has always run on, is chosen in Cloud's deploy settings; Community
+Cloud reads no runtime file, and changing it later means redeploying.
+
+**Files:** the tracked ones (manifest, registry, FAQ, validated quiz bank,
+gold, assets, theme), plus four groups git ignores: the three final chunk
+files (the registry's ordinary-word check reads them at question time),
+the index, and the FAQ questions' vectors.
+
+### The deploy bundle (`deploy_data.py`)
+
+**`livestock_grow_2026_0032` is in no deployed file** — two staff members'
+personal mobile numbers. The local corpus keeps it on purpose (`redact.py`:
+an exclusion, not a deletion), so the deployed copies are a build product:
+`deploy/`, scrubbed, at its own paths. Rerunning the pipeline cannot put the
+numbers back into a tracked file. `install()` copies each group into place
+on a fresh checkout and never overwrites; locally it does nothing.
+
+| | result |
+|---|---|
+| rows | chunks 403 + 434 + 35; index 872 (873 − the withheld chunk) |
+| vectors | copied, not re-embedded; every kept vector identical to the local one |
+| withheld numbers | searched for (read from the local corpus, stored nowhere) in all 143 files of the would-be repository: none |
+| the chunk id | named only by `redact.py`, `deploy_data.py`, `deploy/BUNDLE.json` and the manifest row (id, hash, heading — no text) |
+| canary | the real chunk appended back to the bundle: caught |
+| size | bundle 14.1 MB + tracked runtime files 1.9 MB = **16.0 MB** |
+
+**Retrieval, measured on the 152 cached test questions** (no embedding
+call): the same text at every rank for all 152. In 75, a Dabi/Progoti twin
+— byte-identical body, its own manual's heading — is cited from the other
+manual. Twins score identically, and `retrieve.search` sorts with numpy's
+default argsort, which keeps no fixed order among ties: the array is one
+row shorter, so the order of tied twins comes out differently. It changes
+which copy is cited, not what is found, and not in one direction (local 219
+Progoti / 153 Dabi citations across those 75, bundle 215 / 157). Not
+changed here: a fixed tie order would move the local app's citations too,
+on deployment day. `--check` fails if any question retrieves different text.
+
+### Keys, limits, switch
+
+- **Keys** from `st.secrets` (Cloud's Secrets box, or a local
+  `.streamlit/secrets.toml`, now gitignored; `secrets.toml.example` is the
+  template), falling back to the environment and `.env`.
+- **Rate limits.** A Groq 429, a Gemini `RESOURCE_EXHAUSTED`, or the day's
+  token budget shows one sentence in both languages — "the service has
+  reached its daily limit, try again later" — and never the provider's
+  text, with the developer switch on or off. A missing key is the plain
+  error card, not a traceback.
+- **Developer switch** off unless `BFA_DEV=1`; the index is
+  `out/index_gemini_v2` unless `BFA_INDEX_DIR` says otherwise.
+
+### Proved, not assumed
+
+A copy of exactly what the repository would hold (`git ls-files`, plus the
+new files; no `.env`), a fresh Python 3.11 venv with `requirements.txt`
+only (57 packages, no torch), keys only in `.streamlit/secrets.toml`, none
+in the environment. `streamlit run app.py` started (health `ok`, page 200).
+A whole session then ran on that copy in that venv: three tabs, no
+exception; the seven bundle files installed; **no embedding call at
+startup**; the migration-loan question → reviewed F-07 (1 embedding, 0
+Groq tokens); the deposit question → generated, ৪% / ২% labelled Progoti
+(3,980 tokens). `tests/test_deploy.py`, 7 tests: the bundle, install, keys
+from secrets first, and the rate-limit card in 12 combinations (Groq,
+Gemini, budget × English, Bengali × switch off, on). Canary: with
+detection disarmed, the rate-limit test fails.
+
+**`.gitignore`'s `out/` became `/out/`.** Unanchored, it also ignored
+`deploy/out/` — found when the first clean copy came up without the index.
+
+### Not pushed
+
+**The repository is public** (GitHub API, unauthenticated: `"visibility":
+"public"`). `deploy/` holds the manuals' text, which `.gitignore` has kept
+out of git so far, with the data-protection decision pending. A private
+*app* can be deployed from a public repository, but the repository itself
+stays readable by anyone. So the bundle is committed locally and not
+pushed until the repository is private.
+
+---
+
 ## 5. The four conventions, and why they are checks rather than prose
 
 All four exist because they were broken repeatedly — **fifteen times between
@@ -3984,6 +4077,10 @@ python generate.py --retrieved out/synthetic_retrieved.jsonl \
 # Reviewed answers first: re-measure the threshold after an FAQ question
 # changes (also warms out/faq_match/ for the app). See 4r.
 python faqmatch.py --measure
+# The deploy bundle (deploy/): rebuild after the corpus, the index or an FAQ
+# question changes; --check proves the withheld chunk is in no deployed file.
+python deploy_data.py --build
+python deploy_data.py --check
 
 # Reading a chunk by eye
 python show_chunk.py progoti_0062 dabi_2025_0033
