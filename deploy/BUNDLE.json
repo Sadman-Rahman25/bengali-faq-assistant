@@ -1,0 +1,1416 @@
+{
+ "built": "2026-11-02",
+ "files": {
+  "data/processed/chunks_dabi_2025_final.jsonl": {
+   "rows": 403,
+   "dropped": [],
+   "sha256": "f23e3917f07a189483a95b203d0dfab9b4cc2f171485228cfde453e083ea8daf",
+   "bytes": 2172135,
+   "source_sha256": "738ef30f7fc023f2a6df50c8cd0c142b17cc14d4b9e3b39228e556201c353ca8"
+  },
+  "data/processed/chunks_progoti_final.jsonl": {
+   "rows": 434,
+   "dropped": [],
+   "sha256": "61d0163e781d92c4737c0a94387fe209202974bf3ad64c2f1654726b1cbbdf9e",
+   "bytes": 2380082,
+   "source_sha256": "161b9ea50ced2b5186bb57b95fa15e70600b393b2795885b029e26ba028b085c"
+  },
+  "data/processed/chunks_livestock_grow_2026_final.jsonl": {
+   "rows": 35,
+   "dropped": [
+    "livestock_grow_2026_0032"
+   ],
+   "sha256": "1757009502c516502e2efc3d6e11f2b05819301ea4b476268a0a7b6ae0774825",
+   "bytes": 194160,
+   "source_sha256": "105c9a8386ef1d54d4e9225f993b099a5e7571a6a853cccd41f3480b37b5c6a0"
+  },
+  "out/index_gemini_v2/meta.jsonl": {
+   "rows": 872,
+   "dropped": [
+    "livestock_grow_2026_0032"
+   ],
+   "sha256": "955e7869c90a6d4f264a4bf52392e8269f3c4c4f5968c96aa93f2aa5f4b41bbd",
+   "bytes": 6292752,
+   "source_sha256": "ea06e0a2ed368f47f9779f9989f99afe20c377c714fcf8d89ba712e948d824fa"
+  },
+  "out/index_gemini_v2/dense.faiss": {
+   "rows": 872,
+   "vectors_identical": true,
+   "sha256": "9eead670eeab8d982f1a70db82eb791218d21d92bf09c0f42a42553d2a0509c2",
+   "bytes": 2678829,
+   "source_sha256": "fc91367478a86e564d07ed5740544a8390c5eb43d90be6dfef56d6ca251c89a5"
+  },
+  "out/index_gemini_v2/model.json": {
+   "sha256": "26b42860e694239edb18821d2ec836f6562c5667a86733353bedb50a566cccbe",
+   "bytes": 140,
+   "source_sha256": "26b42860e694239edb18821d2ec836f6562c5667a86733353bedb50a566cccbe"
+  },
+  "out/faq_match/faq_questions.gemini-embedding-001.npz": {
+   "sha256": "1d41e2427423c5a7bfab0500c72cdb77a0abf1e84f6278e5f6e79da979ba8f44",
+   "bytes": 301558,
+   "source_sha256": "1d41e2427423c5a7bfab0500c72cdb77a0abf1e84f6278e5f6e79da979ba8f44"
+  }
+ },
+ "excluded": [
+  "livestock_grow_2026_0032"
+ ],
+ "retrieval": {
+  "questions": 152,
+  "k": 5,
+  "same_top_k": 77,
+  "twin_cited_instead": 75,
+  "text_differs": 0,
+  "differ": [
+   {
+    "query": "দাবি+ লোনের পরিমাণ ও মেয়াদ কত?",
+    "local": [
+     "progoti_0011",
+     "dabi_2025_0012",
+     "progoti_0013_p2",
+     "progoti_0022_p1",
+     "dabi_2025_0013_p1"
+    ],
+    "bundle": [
+     "dabi_2025_0011",
+     "dabi_2025_0012",
+     "dabi_2025_0013_p2",
+     "progoti_0022_p1",
+     "progoti_0013_p1"
+    ],
+    "same_text": true
+   },
+   {
+    "query": "স্বাধীন লোন কি এখনও দেওয়া হচ্ছে?",
+    "local": [
+     "progoti_0013_p1",
+     "dabi_2025_0366_p1",
+     "progoti_0016_p3",
+     "progoti_0015",
+     "progoti_0014"
+    ],
+    "bundle": [
+     "progoti_0013_p1",
+     "progoti_0391_p1",
+     "progoti_0016_p3",
+     "progoti_0015",
+     "progoti_0014"
+    ],
+    "same_text": true
+   },
+   {
+    "query": "স্বাধীন লোন সম্পর্কে জানতে চাই",
+    "local": [
+     "progoti_0013_p1",
+     "progoti_0016_p3",
+     "progoti_0015",
+     "dabi_2025_0366_p1",
+     "progoti_0017"
+    ],
+    "bundle": [
+     "dabi_2025_0013_p1",
+     "progoti_0016_p3",
+     "progoti_0015",
+     "progoti_0391_p1",
+     "progoti_0017"
+    ],
+    "same_text": true
+   },
+   {
+    "query": "১৮ মাসের লোন কারা নিতে পারে?",
+    "local": [
+     "dabi_2025_0012",
+     "progoti_0022_p1",
+     "progoti_0013_p2",
+     "progoti_0013_p1",
+     "dabi_2025_0011"
+    ],
+    "bundle": [
+     "progoti_0012",
+     "progoti_0022_p1",
+     "progoti_0013_p2",
+     "dabi_2025_0013_p1",
+     "progoti_0011"
+    ],
+    "same_text": true
+   },
+   {
+    "query": "১৮ মাস মেয়াদি লোনে কত টাকা দেওয়া হয়?",
+    "local": [
+     "progoti_0022_p1",
+     "progoti_0013_p2",
+     "dabi_2025_0012",
+     "progoti_0013_p1",
+     "dabi_2025_0011"
+    ],
+    "bundle": [
+     "progoti_0022_p1",
+     "progoti_0013_p2",
+     "progoti_0012",
+     "dabi_2025_0013_p1",
+     "progoti_0011"
+    ],
+    "same_text": true
+   },
+   {
+    "query": "ওয়াশ লোন কাদের দেওয়া হয়?",
+    "local": [
+     "dabi_2025_0012",
+     "dabi_2025_0013_p2",
+     "progoti_0015",
+     "dabi_2025_0014",
+     "progoti_0014"
+    ],
+    "bundle": [
+     "progoti_0012",
+     "progoti_0013_p2",
+     "progoti_0015",
+     "dabi_2025_0014",
+     "progoti_0014"
+    ],
+    "same_text": true
+   },
+   {
+    "query": "স্যানিটেশনের জন্য ওয়াশ লোন কত টাকা পাওয়া যায়?",
+    "local": [
+     "progoti_0013_p2",
+     "dabi_2025_0012",
+     "progoti_0020",
+     "progoti_0016_p2",
+     "progoti_0011"
+    ],
+    "bundle": [
+     "dabi_2025_0013_p2",
+     "progoti_0012",
+     "progoti_0020",
+     "progoti_0016_p2",
+     "dabi_2025_0011"
+    ],
+    "same_text": true
+   },
+   {
+    "query": "প্রযুক্তি লোনে কত টাকা পাওয়া যায়?",
+    "local": [
+     "progoti_0013_p2",
+     "dabi_2025_0012",
+     "progoti_0062",
+     "progoti_0020",
+     "progoti_0018"
+    ],
+    "bundle": [
+     "dabi_2025_0013_p2",
+     "progoti_0012",
+     "progoti_0062",
+     "progoti_0020",
+     "progoti_0018"
+    ],
+    "same_text": true
+   },
+   {
+    "query": "ডিভাইস কেনার জন্য প্রযুক্তি লোন কী?",
+    "local": [
+     "progoti_0012",
+     "progoti_0172",
+     "dabi_2025_0156",
+     "progoti_0169",
+     "dabi_2025_0013_p2"
+    ],
+    "bundle": [
+     "progoti_0012",
+     "progoti_0172",
+     "dabi_2025_0156",
+     "dabi_2025_0153",
+     "dabi_2025_0013_p2"
+    ],
+    "same_text": true
+   },
+   {
+    "query": "এগ্রিবিজনেস লোন কাদের জন্য?",
+    "local": [
+     "progoti_0015",
+     "progoti_0016_p3",
+     "dabi_2025_0010",
+     "progoti_0014",
+     "dabi_2025_0012"
+    ],
+    "bundle": [
+     "progoti_0015",
+     "progoti_0016_p3",
+     "dabi_2025_0010",
+     "progoti_0014",
+     "progoti_0012"
+    ],
+    "same_text": true
+   },
+   {
+    "query": "কৃষিভিত্তিক ব্যবসার জন্য এগ্রিবিজনেস লোন কী?",
+    "local": [
+     "progoti_0015",
+     "progoti_0016_p3",
+     "dabi_2025_0010",
+     "progoti_0014",
+     "progoti_0011"
+    ],
+    "bundle": [
+     "progoti_0015",
+     "progoti_0016_p3",
+     "progoti_0010",
+     "progoti_0014",
+     "progoti_0011"
+    ],
+    "same_text": true
+   },
+   {
+    "query": "নির্ভরতা লোনের মেয়াদ কত?",
+    "local": [
+     "progoti_0016_p3",
+     "progoti_0013_p1",
+     "progoti_0022_p1",
+     "dabi_2025_0011",
+     "progoti_0012"
+    ],
+    "bundle": [
+     "progoti_0016_p3",
+     "progoti_0013_p1",
+     "progoti_0022_p1",
+     "dabi_2025_0011",
+     "dabi_2025_0012"
+    ],
+    "same_text": true
+   },
+   {
+    "query": "চাকরিজীবীদের জন্য নির্ভরতা লোন কী?",
+    "local": [
+     "progoti_0015",
+     "progoti_0016_p3",
+     "progoti_0022_p1",
+     "dabi_2025_0013_p1",
+     "progoti_0012"
+    ],
+    "bundle": [
+     "progoti_0015",
+     "progoti_0016_p3",
+     "progoti_0022_p1",
+     "progoti_0013_p1",
+     "dabi_2025_0012"
+    ],
+    "same_text": true
+   },
+   {
+    "query": "প্রত্যাশা লোন কারা পায়?",
+    "local": [
+     "progoti_0021",
+     "dabi_2025_0015_p1",
+     "progoti_0015",
+     "dabi_2025_0012",
+     "progoti_0062"
+    ],
+    "bundle": [
+     "progoti_0021",
+     "dabi_2025_0015_p1",
+     "progoti_0015",
+     "progoti_0012",
+     "progoti_0062"
+    ],
+    "same_text": true
+   },
+   {
+    "query": "রিফাইন্যান্স লোন কাদের দেওয়া হয়?",
+    "local": [
+     "progoti_0021",
+     "progoti_0022_p1",
+     "progoti_0015",
+     "progoti_0016_p2",
+     "dabi_2025_0012"
+    ],
+    "bundle": [
+     "progoti_0021",
+     "progoti_0022_p1",
+     "progoti_0015",
+     "progoti_0016_p2",
+     "progoti_0012"
+    ],
+    "same_text": true
+   },
+   {
+    "query": "রি-ফাইন্যান্স লোনে কত টাকা পাওয়া যায়?",
+    "local": [
+     "progoti_0022_p1",
+     "progoti_0016_p2",
+     "dabi_2025_0194",
+     "progoti_0021",
+     "progoti_0013_p1"
+    ],
+    "bundle": [
+     "progoti_0022_p1",
+     "progoti_0016_p2",
+     "progoti_0221",
+     "progoti_0021",
+     "progoti_0013_p1"
+    ],
+    "same_text": true
+   },
+   {
+    "query": "রি-সিডিউলড লোন কী?",
+    "local": [
+     "progoti_0021",
+     "progoti_0022_p2",
+     "dabi_2025_0194",
+     "dabi_2025_0015_p1",
+     "dabi_2025_0366_p2"
+    ],
+    "bundle": [
+     "progoti_0021",
+     "progoti_0022_p2",
+     "progoti_0221",
+     "dabi_2025_0015_p1",
+     "progoti_0391_p2"
+    ],
+    "same_text": true
+   },
+   {
+    "query": "চিকিৎসার জন্য আরোগ্য ঋণ কী?",
+    "local": [
+     "progoti_0213",
+     "progoti_0062",
+     "progoti_0014",
+     "progoti_0017",
+     "progoti_0012"
+    ],
+    "bundle": [
+     "progoti_0213",
+     "progoti_0062",
+     "progoti_0014",
+     "progoti_0017",
+     "dabi_2025_0012"
+    ],
+    "same_text": true
+   },
+   {
+    "query": "সাধারণ সঞ্চয়ে মুনাফা কত দেওয়া হয়?",
+    "local": [
+     "progoti_0024",
+     "dabi_2025_0025",
+     "progoti_0030",
+     "dabi_2025_0031",
+     "progoti_0039"
+    ],
+    "bundle": [
+     "dabi_2025_0017",
+     "progoti_0032",
+     "dabi_2025_0023",
+     "progoti_0038",
+     "progoti_0039"
+    ],
+    "same_text": true
+   },
+   {
+    "query": "ডিপিএস কত টাকা দিয়ে খোলা যায়?",
+    "local": [
+     "progoti_0026",
+     "progoti_0025",
+     "dabi_2025_0226",
+     "dabi_2025_0224",
+     "progoti_0255"
+    ],
+    "bundle": [
+     "dabi_2025_0019",
+     "progoti_0025",
+     "progoti_0254",
+     "dabi_2025_0224",
+     "progoti_0255"
+    ],
+    "same_text": true
+   },
+   {
+    "query": "মাসিক জমা প্রকল্পের মেয়াদ শেষে কত টাকা পাওয়া যায়?",
+    "local": [
+     "progoti_0026",
+     "progoti_0029",
+     "dabi_2025_0018",
+     "progoti_0030",
+     "progoti_0028"
+    ],
+    "bundle": [
+     "progoti_0026",
+     "progoti_0029",
+     "dabi_2025_0018",
+     "dabi_2025_0023",
+     "dabi_2025_0021"
+    ],
+    "same_text": true
+   },
+   {
+    "query": "মাসিক মুনাফা সঞ্চয় প্রকল্পে মাসে কত মুনাফা দেয়?",
+    "local": [
+     "progoti_0030",
+     "progoti_0029",
+     "progoti_0032",
+     "progoti_0026",
+     "progoti_0039"
+    ],
+    "bundle": [
+     "dabi_2025_0023",
+     "progoti_0029",
+     "progoti_0032",
+     "dabi_2025_0019",
+     "progoti_0039"
+    ],
+    "same_text": true
+   },
+   {
+    "query": "মাসিক মুনাফাভিত্তিক সঞ্চয়ে সর্বনিম্ন কত টাকা রাখতে হয়?",
+    "local": [
+     "progoti_0029",
+     "progoti_0030",
+     "progoti_0037",
+     "dabi_2025_0032",
+     "progoti_0026"
+    ],
+    "bundle": [
+     "dabi_2025_0022",
+     "progoti_0030",
+     "progoti_0037",
+     "dabi_2025_0032",
+     "progoti_0026"
+    ],
+    "same_text": true
+   },
+   {
+    "query": "দ্বিগুণ মুনাফা প্রকল্পে কত বছরে টাকা ডাবল হয়?",
+    "local": [
+     "progoti_0033",
+     "dabi_2025_0027",
+     "progoti_0035",
+     "dabi_2025_0029",
+     "progoti_0026"
+    ],
+    "bundle": [
+     "progoti_0033",
+     "dabi_2025_0027",
+     "progoti_0035",
+     "dabi_2025_0029",
+     "dabi_2025_0019"
+    ],
+    "same_text": true
+   },
+   {
+    "query": "দ্বিগুণ মুনাফাভিত্তিক সঞ্চয় প্রকল্পে কত টাকা জমা রাখা যায়?",
+    "local": [
+     "progoti_0033",
+     "progoti_0035",
+     "dabi_2025_0027",
+     "dabi_2025_0022",
+     "dabi_2025_0030"
+    ],
+    "bundle": [
+     "dabi_2025_0026",
+     "progoti_0035",
+     "dabi_2025_0027",
+     "progoti_0029",
+     "dabi_2025_0030"
+    ],
+    "same_text": true
+   },
+   {
+    "query": "দেড়গুণ মুনাফা প্রকল্পে কত বছরে টাকা দেড়গুণ হয়?",
+    "local": [
+     "progoti_0035",
+     "dabi_2025_0026",
+     "progoti_0036",
+     "dabi_2025_0027",
+     "dabi_2025_0023"
+    ],
+    "bundle": [
+     "progoti_0035",
+     "dabi_2025_0026",
+     "dabi_2025_0029",
+     "progoti_0034",
+     "progoti_0030"
+    ],
+    "same_text": true
+   },
+   {
+    "query": "দেড়গুণ সঞ্চয় প্রকল্পে কত টাকা রাখা যায়?",
+    "local": [
+     "progoti_0035",
+     "progoti_0033",
+     "dabi_2025_0027",
+     "progoti_0036",
+     "progoti_0029"
+    ],
+    "bundle": [
+     "dabi_2025_0028",
+     "progoti_0033",
+     "dabi_2025_0027",
+     "progoti_0036",
+     "progoti_0029"
+    ],
+    "same_text": true
+   },
+   {
+    "query": "মানি প্লান্ট সঞ্চয় প্রকল্প কী?",
+    "local": [
+     "dabi_2025_0030",
+     "progoti_0038",
+     "dabi_2025_0023",
+     "progoti_0029",
+     "dabi_2025_0028"
+    ],
+    "bundle": [
+     "dabi_2025_0030",
+     "dabi_2025_0031",
+     "dabi_2025_0023",
+     "progoti_0029",
+     "dabi_2025_0028"
+    ],
+    "same_text": true
+   },
+   {
+    "query": "মানি-প্লান্ট প্রকল্পে সর্বোচ্চ কত টাকা রাখা যায়?",
+    "local": [
+     "progoti_0037",
+     "dabi_2025_0031",
+     "dabi_2025_0022",
+     "progoti_0035",
+     "dabi_2025_0026"
+    ],
+    "bundle": [
+     "progoti_0037",
+     "progoti_0038",
+     "dabi_2025_0022",
+     "dabi_2025_0028",
+     "dabi_2025_0026"
+    ],
+    "same_text": true
+   },
+   {
+    "query": "এককালীন স্থায়ী সঞ্চয় প্রকল্প কি এখন খোলা যায়?",
+    "local": [
+     "dabi_2025_0032",
+     "progoti_0025",
+     "progoti_0037",
+     "dabi_2025_0022",
+     "dabi_2025_0026"
+    ],
+    "bundle": [
+     "progoti_0039",
+     "progoti_0025",
+     "progoti_0037",
+     "dabi_2025_0022",
+     "progoti_0033"
+    ],
+    "same_text": true
+   },
+   {
+    "query": "এককালীন সঞ্চয় প্রকল্প সম্পর্কে জানতে চাই",
+    "local": [
+     "progoti_0039",
+     "dabi_2025_0028",
+     "dabi_2025_0018",
+     "progoti_0033",
+     "dabi_2025_0030"
+    ],
+    "bundle": [
+     "progoti_0039",
+     "dabi_2025_0028",
+     "progoti_0025",
+     "dabi_2025_0026",
+     "progoti_0037"
+    ],
+    "same_text": true
+   },
+   {
+    "query": "ঋণ নিরাপত্তা বিমার আওতায় কারা আসে?",
+    "local": [
+     "dabi_2025_0185",
+     "dabi_2025_0186",
+     "progoti_0211",
+     "dabi_2025_0191",
+     "dabi_2025_0183"
+    ],
+    "bundle": [
+     "progoti_0212",
+     "dabi_2025_0186",
+     "progoti_0211",
+     "dabi_2025_0191",
+     "dabi_2025_0183"
+    ],
+    "same_text": true
+   },
+   {
+    "query": "ছায়া সঞ্চয় বিমার প্রিমিয়াম কত?",
+    "local": [
+     "progoti_0254",
+     "dabi_2025_0222",
+     "progoti_0252",
+     "dabi_2025_0223",
+     "progoti_0262"
+    ],
+    "bundle": [
+     "progoti_0254",
+     "dabi_2025_0222",
+     "progoti_0252",
+     "dabi_2025_0223",
+     "dabi_2025_0234"
+    ],
+    "same_text": true
+   },
+   {
+    "query": "ছায়া-সঞ্চয় নিরাপত্তা বিমা কী?",
+    "local": [
+     "progoti_0250",
+     "dabi_2025_0223",
+     "dabi_2025_0226",
+     "progoti_0253",
+     "dabi_2025_0224"
+    ],
+    "bundle": [
+     "progoti_0250",
+     "dabi_2025_0223",
+     "progoti_0254",
+     "dabi_2025_0225",
+     "progoti_0252"
+    ],
+    "same_text": true
+   },
+   {
+    "query": "শস্য নিরাপত্তা বিমা কারা পায়?",
+    "local": [
+     "progoti_0265",
+     "dabi_2025_0241",
+     "dabi_2025_0235",
+     "progoti_0264",
+     "dabi_2025_0242"
+    ],
+    "bundle": [
+     "progoti_0265",
+     "dabi_2025_0241",
+     "progoti_0263",
+     "dabi_2025_0236",
+     "dabi_2025_0242"
+    ],
+    "same_text": true
+   },
+   {
+    "query": "ঋণ নিতে কোন কোন ডকুমেন্ট লাগে?",
+    "local": [
+     "dabi_2025_0059_p6",
+     "progoti_0069_p7",
+     "dabi_2025_0059_p3",
+     "progoti_0069_p9",
+     "dabi_2025_0059_p8"
+    ],
+    "bundle": [
+     "dabi_2025_0059_p6",
+     "dabi_2025_0059_p7",
+     "progoti_0069_p3",
+     "progoti_0069_p9",
+     "dabi_2025_0059_p8"
+    ],
+    "same_text": true
+   },
+   {
+    "query": "গ্রুপ ঋণ কে অনুমোদন করেন?",
+    "local": [
+     "dabi_2025_0049",
+     "dabi_2025_0048_p2",
+     "progoti_0055_p2",
+     "progoti_0062",
+     "progoti_0054"
+    ],
+    "bundle": [
+     "dabi_2025_0049",
+     "dabi_2025_0048_p2",
+     "progoti_0055_p2",
+     "progoti_0062",
+     "dabi_2025_0047"
+    ],
+    "same_text": true
+   },
+   {
+    "query": "শস্য বিমার দাবি কীভাবে করা হয়?",
+    "local": [
+     "progoti_0269",
+     "dabi_2025_0240",
+     "dabi_2025_0242",
+     "progoti_0270",
+     "livestock_grow_2026_0031"
+    ],
+    "bundle": [
+     "progoti_0269",
+     "progoti_0268",
+     "dabi_2025_0242",
+     "progoti_0270",
+     "livestock_grow_2026_0031"
+    ],
+    "same_text": true
+   },
+   {
+    "query": "কিস্তি খেলাপি হলে ঋণের শ্রেণি কী হয়?",
+    "local": [
+     "progoti_0059",
+     "dabi_2025_0056",
+     "dabi_2025_0051",
+     "progoti_0063",
+     "dabi_2025_0053"
+    ],
+    "bundle": [
+     "dabi_2025_0052",
+     "progoti_0064",
+     "progoti_0058",
+     "progoti_0063",
+     "dabi_2025_0053"
+    ],
+    "same_text": true
+   },
+   {
+    "query": "লেট-১ লেট-২ এনআইবিএল কী?",
+    "local": [
+     "progoti_0064",
+     "dabi_2025_0052",
+     "progoti_0063",
+     "progoti_0058",
+     "progoti_0055_p3"
+    ],
+    "bundle": [
+     "dabi_2025_0056",
+     "progoti_0059",
+     "dabi_2025_0055",
+     "progoti_0058",
+     "progoti_0055_p3"
+    ],
+    "same_text": true
+   },
+   {
+    "query": "গ্রাহকের সাথে কর্মীর আচরণ কেমন হবে?",
+    "local": [
+     "dabi_2025_0064",
+     "progoti_0077",
+     "dabi_2025_0063",
+     "progoti_0072",
+     "dabi_2025_0066"
+    ],
+    "bundle": [
+     "dabi_2025_0064",
+     "dabi_2025_0067",
+     "progoti_0073",
+     "dabi_2025_0062",
+     "progoti_0076"
+    ],
+    "same_text": true
+   },
+   {
+    "query": "সেফগার্ডিং নীতিমালায় কী বলা আছে?",
+    "local": [
+     "progoti_0363",
+     "dabi_2025_0061",
+     "progoti_0391_p4",
+     "progoti_0246",
+     "dabi_2025_0274_p2"
+    ],
+    "bundle": [
+     "dabi_2025_0338",
+     "progoti_0071",
+     "dabi_2025_0366_p4",
+     "dabi_2025_0218",
+     "dabi_2025_0274_p2"
+    ],
+    "same_text": true
+   },
+   {
+    "query": "সুরক্ষা চ্যাম্পিয়ন কী?",
+    "local": [
+     "progoti_0363",
+     "dabi_2025_0222",
+     "dabi_2025_0366_p4",
+     "dabi_2025_0097",
+     "progoti_0174"
+    ],
+    "bundle": [
+     "dabi_2025_0338",
+     "dabi_2025_0222",
+     "dabi_2025_0366_p4",
+     "progoti_0109",
+     "progoti_0174"
+    ],
+    "same_text": true
+   },
+   {
+    "query": "শাস্তির সিদ্ধান্তে আপত্তি থাকলে কর্মী কী করবে?",
+    "local": [
+     "dabi_2025_0357",
+     "dabi_2025_0131",
+     "dabi_2025_0122",
+     "progoti_0134",
+     "progoti_0133"
+    ],
+    "bundle": [
+     "dabi_2025_0357",
+     "progoti_0147",
+     "dabi_2025_0122",
+     "progoti_0134",
+     "progoti_0133"
+    ],
+    "same_text": true
+   },
+   {
+    "query": "শাস্তিমূলক ব্যবস্থার বিরুদ্ধে আপিল করা যায় কি?",
+    "local": [
+     "progoti_0147",
+     "progoti_0382",
+     "dabi_2025_0207",
+     "progoti_0249",
+     "progoti_0145"
+    ],
+    "bundle": [
+     "dabi_2025_0131",
+     "dabi_2025_0357",
+     "progoti_0235",
+     "progoti_0249",
+     "progoti_0145"
+    ],
+    "same_text": true
+   },
+   {
+    "query": "ভ্রমণ বিল কীভাবে পূরণ করব?",
+    "local": [
+     "progoti_0154",
+     "dabi_2025_0105",
+     "dabi_2025_0144",
+     "progoti_0116",
+     "dabi_2025_0107"
+    ],
+    "bundle": [
+     "progoti_0154",
+     "dabi_2025_0105",
+     "dabi_2025_0144",
+     "progoti_0116",
+     "progoti_0119"
+    ],
+    "same_text": true
+   },
+   {
+    "query": "How do I fill in a travelling bill?",
+    "local": [
+     "progoti_0154",
+     "progoti_0117",
+     "livestock_grow_2026_0036",
+     "dabi_2025_0144",
+     "dabi_2025_0263"
+    ],
+    "bundle": [
+     "progoti_0154",
+     "dabi_2025_0105",
+     "livestock_grow_2026_0036",
+     "progoti_0160",
+     "dabi_2025_0263"
+    ],
+    "same_text": true
+   },
+   {
+    "query": "What documents are needed for a loan?",
+    "local": [
+     "dabi_2025_0059_p7",
+     "progoti_0069_p6",
+     "progoti_0069_p3",
+     "dabi_2025_0059_p4",
+     "progoti_0069_p5"
+    ],
+    "bundle": [
+     "dabi_2025_0059_p7",
+     "dabi_2025_0059_p6",
+     "progoti_0069_p3",
+     "progoti_0069_p4",
+     "dabi_2025_0059_p5"
+    ],
+    "same_text": true
+   },
+   {
+    "query": "How much profit does general savings pay?",
+    "local": [
+     "dabi_2025_0025",
+     "dabi_2025_0017",
+     "progoti_0030",
+     "dabi_2025_0021",
+     "dabi_2025_0027"
+    ],
+    "bundle": [
+     "dabi_2025_0025",
+     "progoti_0024",
+     "progoti_0030",
+     "dabi_2025_0021",
+     "dabi_2025_0027"
+    ],
+    "same_text": true
+   },
+   {
+    "query": "Who approves group loans?",
+    "local": [
+     "progoti_0062",
+     "progoti_0056",
+     "progoti_0054",
+     "dabi_2025_0050",
+     "dabi_2025_0048_p2"
+    ],
+    "bundle": [
+     "progoti_0062",
+     "progoti_0056",
+     "dabi_2025_0047",
+     "progoti_0057",
+     "dabi_2025_0048_p2"
+    ],
+    "same_text": true
+   },
+   {
+    "query": "What happens to a loan when instalments are overdue?",
+    "local": [
+     "progoti_0060",
+     "dabi_2025_0056",
+     "progoti_0059",
+     "progoti_0061_p3",
+     "dabi_2025_0054_p3"
+    ],
+    "bundle": [
+     "dabi_2025_0053",
+     "progoti_0064",
+     "dabi_2025_0052",
+     "progoti_0061_p3",
+     "dabi_2025_0054_p3"
+    ],
+    "same_text": true
+   },
+   {
+    "query": "Is the Goti loan available now?",
+    "local": [
+     "progoti_0018",
+     "progoti_0017",
+     "dabi_2025_0012",
+     "progoti_0011",
+     "progoti_0391_p1"
+    ],
+    "bundle": [
+     "progoti_0018",
+     "progoti_0017",
+     "progoti_0012",
+     "dabi_2025_0011",
+     "dabi_2025_0366_p1"
+    ],
+    "same_text": true
+   },
+   {
+    "query": "loan nite ki ki kagoj lage?",
+    "local": [
+     "dabi_2025_0059_p7",
+     "progoti_0069_p6",
+     "dabi_2025_0059_p3",
+     "progoti_0069_p4",
+     "dabi_2025_0059_p9"
+    ],
+    "bundle": [
+     "progoti_0069_p7",
+     "dabi_2025_0059_p6",
+     "dabi_2025_0059_p3",
+     "dabi_2025_0059_p4",
+     "progoti_0069_p9"
+    ],
+    "same_text": true
+   },
+   {
+    "query": "DPS koto taka diye khola jay?",
+    "local": [
+     "dabi_2025_0019",
+     "progoti_0025",
+     "dabi_2025_0226",
+     "progoti_0028",
+     "progoti_0252"
+    ],
+    "bundle": [
+     "progoti_0026",
+     "dabi_2025_0018",
+     "dabi_2025_0226",
+     "dabi_2025_0021",
+     "progoti_0252"
+    ],
+    "same_text": true
+   },
+   {
+    "query": "goti loan ki ekhon pawa jay?",
+    "local": [
+     "progoti_0018",
+     "progoti_0017",
+     "progoti_0012",
+     "progoti_0391_p1",
+     "dabi_2025_0011"
+    ],
+    "bundle": [
+     "progoti_0018",
+     "progoti_0017",
+     "progoti_0012",
+     "dabi_2025_0366_p1",
+     "progoti_0011"
+    ],
+    "same_text": true
+   },
+   {
+    "query": "প্রত্যাশা লোনের সার্ভিস চার্জ কত?",
+    "local": [
+     "progoti_0022_p1",
+     "dabi_2025_0011",
+     "progoti_0018",
+     "progoti_0016_p2",
+     "progoti_0016_p1"
+    ],
+    "bundle": [
+     "progoti_0022_p1",
+     "progoti_0011",
+     "progoti_0018",
+     "progoti_0016_p2",
+     "progoti_0016_p1"
+    ],
+    "same_text": true
+   },
+   {
+    "query": "মাইগ্রেশন লোনের ঋণসীমা কত?",
+    "local": [
+     "progoti_0016_p2",
+     "progoti_0014",
+     "progoti_0018",
+     "progoti_0016_p1",
+     "progoti_0011"
+    ],
+    "bundle": [
+     "progoti_0016_p2",
+     "progoti_0014",
+     "progoti_0018",
+     "progoti_0016_p1",
+     "dabi_2025_0011"
+    ],
+    "same_text": true
+   },
+   {
+    "query": "এগ্রিবিজনেস লোনের ঋণসীমা কত?",
+    "local": [
+     "progoti_0016_p3",
+     "progoti_0011",
+     "progoti_0015",
+     "progoti_0062",
+     "progoti_0013_p2"
+    ],
+    "bundle": [
+     "progoti_0016_p3",
+     "progoti_0011",
+     "progoti_0015",
+     "progoti_0062",
+     "dabi_2025_0013_p2"
+    ],
+    "same_text": true
+   },
+   {
+    "query": "নির্ভরতা লোনের ঋণসীমা কত?",
+    "local": [
+     "progoti_0013_p1",
+     "progoti_0062",
+     "progoti_0016_p3",
+     "dabi_2025_0191",
+     "dabi_2025_0011"
+    ],
+    "bundle": [
+     "progoti_0013_p1",
+     "progoti_0062",
+     "progoti_0016_p3",
+     "dabi_2025_0191",
+     "progoti_0011"
+    ],
+    "same_text": true
+   },
+   {
+    "query": "দাবি কর্মসূচিতে শাখা ব্যবস্থাপক কত টাকা পর্যন্ত নতুন ঋণ অনুমোদন করেন?",
+    "local": [
+     "progoti_0062",
+     "dabi_2025_0049",
+     "dabi_2025_0050",
+     "progoti_0011",
+     "progoti_0055_p2"
+    ],
+    "bundle": [
+     "progoti_0062",
+     "dabi_2025_0049",
+     "dabi_2025_0050",
+     "dabi_2025_0011",
+     "progoti_0055_p2"
+    ],
+    "same_text": true
+   },
+   {
+    "query": "ট্রাভেলিং বিল কত দিনের মধ্যে জমা দিতে হয়?",
+    "local": [
+     "progoti_0154",
+     "dabi_2025_0107",
+     "dabi_2025_0144",
+     "dabi_2025_0136",
+     "progoti_0152"
+    ],
+    "bundle": [
+     "progoti_0154",
+     "progoti_0119",
+     "dabi_2025_0144",
+     "dabi_2025_0136",
+     "progoti_0152"
+    ],
+    "same_text": true
+   },
+   {
+    "query": "ডিপিএস হিসাব অন্য শাখায় স্থানান্তর করা যায় কি?",
+    "local": [
+     "dabi_2025_0320",
+     "progoti_0025",
+     "dabi_2025_0228",
+     "progoti_0252",
+     "progoti_0026"
+    ],
+    "bundle": [
+     "dabi_2025_0320",
+     "dabi_2025_0018",
+     "progoti_0256",
+     "dabi_2025_0224",
+     "progoti_0026"
+    ],
+    "same_text": true
+   },
+   {
+    "query": "মানি-প্লান্ট প্রকল্পে কিস্তি দিতে দেরি হলে জরিমানা কত?",
+    "local": [
+     "dabi_2025_0030",
+     "progoti_0038",
+     "dabi_2025_0048_p3",
+     "dabi_2025_0029",
+     "dabi_2025_0021"
+    ],
+    "bundle": [
+     "progoti_0037",
+     "dabi_2025_0031",
+     "progoti_0055_p3",
+     "dabi_2025_0029",
+     "dabi_2025_0021"
+    ],
+    "same_text": true
+   },
+   {
+    "query": "সেইফগার্ডিং বিষয়ে কর্মীদের কী প্রশিক্ষণ দেওয়া হয়?",
+    "local": [
+     "dabi_2025_0274_p2",
+     "progoti_0298_p2",
+     "dabi_2025_0338",
+     "progoti_0296",
+     "dabi_2025_0273"
+    ],
+    "bundle": [
+     "dabi_2025_0274_p2",
+     "progoti_0298_p2",
+     "dabi_2025_0338",
+     "dabi_2025_0272",
+     "dabi_2025_0273"
+    ],
+    "same_text": true
+   },
+   {
+    "query": "ঋণ অবলোপন কে অনুমোদন করেন?",
+    "local": [
+     "progoti_0307_p7",
+     "dabi_2025_0283_p6",
+     "progoti_0062",
+     "progoti_0151",
+     "dabi_2025_0207"
+    ],
+    "bundle": [
+     "progoti_0307_p7",
+     "dabi_2025_0283_p6",
+     "progoti_0062",
+     "dabi_2025_0135",
+     "dabi_2025_0207"
+    ],
+    "same_text": true
+   },
+   {
+    "query": "সদস্য মারা গেলে সঞ্চয়ের টাকা কে পাবে?",
+    "local": [
+     "progoti_0251",
+     "progoti_0065",
+     "dabi_2025_0057",
+     "progoti_0253",
+     "dabi_2025_0058"
+    ],
+    "bundle": [
+     "progoti_0251",
+     "progoti_0065",
+     "dabi_2025_0057",
+     "dabi_2025_0225",
+     "dabi_2025_0058"
+    ],
+    "same_text": true
+   },
+   {
+    "query": "ছায়া-সঞ্চয় বিমা নিতে বয়সসীমা কত?",
+    "local": [
+     "progoti_0252",
+     "progoti_0250",
+     "dabi_2025_0226",
+     "progoti_0262",
+     "dabi_2025_0223"
+    ],
+    "bundle": [
+     "progoti_0252",
+     "dabi_2025_0222",
+     "progoti_0254",
+     "dabi_2025_0234",
+     "progoti_0251"
+    ],
+    "same_text": true
+   },
+   {
+    "query": "একাধিক ডিপিএসের উপর বিমা করা যায় কি?",
+    "local": [
+     "progoti_0252",
+     "dabi_2025_0225",
+     "progoti_0251",
+     "progoti_0256",
+     "dabi_2025_0226"
+    ],
+    "bundle": [
+     "progoti_0252",
+     "dabi_2025_0225",
+     "progoti_0251",
+     "dabi_2025_0228",
+     "progoti_0254"
+    ],
+    "same_text": true
+   },
+   {
+    "query": "লোনের কাগজপত্র কত দিন সংরক্ষণ করতে হয়?",
+    "local": [
+     "progoti_0128",
+     "dabi_2025_0116",
+     "progoti_0129",
+     "dabi_2025_0059_p7",
+     "progoti_0069_p3"
+    ],
+    "bundle": [
+     "progoti_0128",
+     "dabi_2025_0116",
+     "progoti_0129",
+     "dabi_2025_0059_p7",
+     "dabi_2025_0059_p3"
+    ],
+    "same_text": true
+   },
+   {
+    "query": "বন্ধ হয়ে যাওয়া প্রোডাক্টগুলো কবে থেকে বন্ধ?",
+    "local": [
+     "dabi_2025_0024",
+     "progoti_0393",
+     "dabi_2025_0366_p1",
+     "progoti_0027",
+     "dabi_2025_0019"
+    ],
+    "bundle": [
+     "progoti_0031",
+     "progoti_0393",
+     "progoti_0391_p1",
+     "dabi_2025_0020",
+     "progoti_0026"
+    ],
+    "same_text": true
+   },
+   {
+    "query": "বছরে কত দিন অর্জিত ছুটি পাওয়া যায়?",
+    "local": [
+     "progoti_0092",
+     "dabi_2025_0100",
+     "progoti_0112",
+     "dabi_2025_0273",
+     "progoti_0390_p3"
+    ],
+    "bundle": [
+     "dabi_2025_0081",
+     "dabi_2025_0100",
+     "progoti_0112",
+     "progoti_0297",
+     "dabi_2025_0365_p3"
+    ],
+    "same_text": true
+   },
+   {
+    "query": "ডাইনিং রুম ব্যবহারের নিয়ম কী?",
+    "local": [
+     "progoti_0122",
+     "dabi_2025_0111",
+     "progoti_0120",
+     "progoti_0121",
+     "dabi_2025_0061"
+    ],
+    "bundle": [
+     "dabi_2025_0110",
+     "progoti_0123",
+     "dabi_2025_0108",
+     "progoti_0121",
+     "dabi_2025_0061"
+    ],
+    "same_text": true
+   },
+   {
+    "query": "নিয়োগ ও পদোন্নতির নিয়ম কী?",
+    "local": [
+     "progoti_0303",
+     "progoti_0301",
+     "dabi_2025_0113",
+     "progoti_0296",
+     "dabi_2025_0275"
+    ],
+    "bundle": [
+     "progoti_0303",
+     "dabi_2025_0277",
+     "dabi_2025_0113",
+     "dabi_2025_0272",
+     "progoti_0299"
+    ],
+    "same_text": true
+   },
+   {
+    "query": "ব্র্যাক কবে প্রতিষ্ঠিত হয়?",
+    "local": [
+     "progoti_0002",
+     "dabi_2025_0005",
+     "dabi_2025_0007",
+     "progoti_0003",
+     "dabi_2025_0006"
+    ],
+    "bundle": [
+     "dabi_2025_0002",
+     "dabi_2025_0005",
+     "dabi_2025_0007",
+     "progoti_0003",
+     "progoti_0006"
+    ],
+    "same_text": true
+   },
+   {
+    "query": "আজ ঢাকার আবহাওয়া কেমন?",
+    "local": [
+     "dabi_2025_0006",
+     "dabi_2025_0237",
+     "progoti_0263",
+     "dabi_2025_0240",
+     "livestock_grow_2026_0002"
+    ],
+    "bundle": [
+     "progoti_0006",
+     "progoti_0265",
+     "dabi_2025_0235",
+     "dabi_2025_0240",
+     "livestock_grow_2026_0002"
+    ],
+    "same_text": true
+   }
+  ]
+ }
+}

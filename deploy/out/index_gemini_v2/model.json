@@ -1,0 +1,1 @@
+{"model": "gemini-embedding-001", "dim": 768, "normaliser": "display_norm", "digit_twin": true, "w_dense_topic": 1.0, "w_dense_figure": 1.0}
