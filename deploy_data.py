@@ -97,7 +97,10 @@ def install(root="."):
 # ----------------------------------------------------------------- build
 def _scrub_jsonl(src, dst):
     """Copy a JSONL file line for line, dropping withheld chunks. Kept lines
-    are copied as bytes, never re-serialised. -> (kept, dropped ids)"""
+    are copied as bytes, never re-serialised, each ended with LF: the
+    repository stores text as LF (.gitattributes), so a CRLF file written
+    on Windows would come out of a checkout with other bytes than the ones
+    BUNDLE.json hashed. -> (kept, dropped ids)"""
     kept, dropped, out = [], [], []
     for line in Path(src).read_bytes().splitlines(keepends=True):
         if not line.strip():
@@ -107,7 +110,7 @@ def _scrub_jsonl(src, dst):
             dropped.append(cid)
         else:
             kept.append(cid)
-            out.append(line)
+            out.append(line.rstrip(b"\r\n") + b"\n")
     dst.parent.mkdir(parents=True, exist_ok=True)
     dst.write_bytes(b"".join(out))
     return kept, dropped
