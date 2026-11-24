@@ -726,7 +726,6 @@ def fact_verified(f):
 # that matters most, and in the only bucket where no aggregate would reveal it.
 # Convention 4, violated in the file that enforces it.
 ABSTAIN_BN = [
-    "নেই",
     "উল্লেখ নেই",
     "কোন তথ্য নেই",
     "পাওয়া যায়নি",
@@ -744,6 +743,23 @@ ABSTAIN_BN = [
     "উল্লেখ করে না",
     "উল্লেখ করেনি",
     "তথ্য দেয় না",
+    # NO BARE "নেই". "নেই" is "there is no", and ordinary answers say it: the
+    # page labelled a full Progoti rate table a refusal for "কোনো স্তরভেদ
+    # নেই" (D-20261102T102749782737Z), G-221's own gold fact ("…পার্থক্য
+    # নেই") scored as a refusal, and an INVENTED ceiling ("…এর বেশি
+    # অনুমোদনের ক্ষমতা তাঁর নেই") scored as a correct abstention (QA hunt
+    # 2026-11-24, BUG-06). It stays only with the subject that makes it a
+    # refusal. Measured on the 62 stored demo and synthetic answers: every
+    # real refusal the bare word caught says তথ্য নেই or উত্তর নেই. Both
+    # sliced from the saved answers (D-20260920T044922030284Z,
+    # D-20260919T085719505193Z), not typed -- Convention 3.
+    "\u09a4\u09a5\u09cd\u09af\u0020\u09a8\u09c7\u0987",
+    "\u0989\u09a4\u09cd\u09a4\u09b0\u0020\u09a8\u09c7\u0987",
+    # A real refusal the list missed: "কল সেন্টারের নম্বর এখানে দেওয়া হয়
+    # না" -- "not given HERE". Anchored on এখানে: a bare "দেওয়া হয় না" states
+    # policy ("this loan is not given"). Sliced from D-20261026T173029185050Z.
+    "\u098f\u0996\u09be\u09a8\u09c7\u0020\u09a6\u09c7\u0993\u09af\u09bc"
+    "\u09be\u0020\u09b9\u09af\u09bc\u0020\u09a8\u09be",
 ]
 # ----------------------------------------------------------- clarification
 # A DIFFERENT NON-ANSWER FROM AN ABSTENTION, and it needs its own name.
@@ -786,7 +802,11 @@ def is_clarification(answer):
 
 
 ABSTAIN_EN = re.compile(
-    r"not stated|not in the manual|does not (state|contain|specify)|"
+    r"not stated|not in the manual|"
+    r"does not (state|contain|specify|mention|provide)|"
+    # "does not mention", "not found in the provided context": real English
+    # refusals the pattern missed (BUG-06)
+    r"not (found|mentioned|provided) in|"
     r"no information|is not specified", re.I)
 
 _ABSTAIN_PATS = None
@@ -1092,7 +1112,11 @@ def canary_selftest(verbose=True):
     # abstention was scored as a failure to abstain. Found by the Convention 4
     # lint, not by any test here.
     _PRE, _DEC = chr(0x09DF), chr(0x09AF) + chr(0x09BC)
-    _lit = ABSTAIN_BN[3]                       # পাওয়া যায়নি
+    # By content, not position: BUG-06 removed the list's first entry
+    # and an index silently became a marker with no nukta at all.
+    _lit = next(p for p in ABSTAIN_BN          # পাওয়া যায়নি
+                if (_PRE in p or _DEC in p)
+                and p.endswith(chr(0x09A8) + chr(0x09BF)))
     forms = {"precomposed": _lit.replace(_DEC, _PRE),
              "decomposed": _lit.replace(_PRE, _DEC)}
     assert forms["precomposed"] != forms["decomposed"], \
