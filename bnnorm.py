@@ -78,9 +78,17 @@ def nfc(s: str) -> str:
     return unicodedata.normalize("NFC", s or "")
 
 
+# ZWSP, ZWNJ, ZWJ, word joiner, BOM, soft hyphen. Invisible, so a question
+# carrying one (pasted, or typed with a keyboard that inserts ZWNJ) looked
+# like the product or gold question it names and matched neither: the
+# suspended-product guard and the gold lookup missed it silently (QA hunt
+# 2026-11-24, BUG-16). The corpus side (display_norm) already drops them.
+_ZERO_WIDTH = re.compile("[​‌‍⁠﻿­]")
+
+
 def canon(s: str) -> str:
     """The canonical form for TEXT: documents and queries."""
-    return strip_groups(fold_digits(nfc(s)))
+    return strip_groups(fold_digits(_ZERO_WIDTH.sub("", nfc(s))))
 
 
 def canon_pattern(p: str) -> str:

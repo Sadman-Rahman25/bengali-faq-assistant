@@ -62,7 +62,7 @@ DANDA = "।"           # ।
 DANDA_ALT = "৷"       # ৷  -- ex.py folds this onto DANDA
 HASANT = "্"          # virama
 NUKTA = "়"
-ZERO_WIDTH = "​‌‍﻿­"
+ZERO_WIDTH = "​‌‍﻿­⁠"
 NBSP = " "
 
 # A character class matching any run of zero-width characters. re.escape so
