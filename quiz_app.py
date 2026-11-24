@@ -252,6 +252,12 @@ def citation(q):
     return f"{name} §{disp}" if disp else name
 
 
+def _quiz_submitted(ids):
+    """The submit button's callback: the picks as they were submitted."""
+    st.session_state["quiz_submitted"] = {
+        qid: st.session_state.get(f"pick_{qid}") for qid in ids}
+
+
 def render_quiz(lang=None):
     """SURFACE 3. The quiz, with no page chrome of its own.
 
@@ -329,20 +335,27 @@ def render_quiz(lang=None):
         # point of the quiz is the explanation and the citation, and those
         # are more useful side by side than one at a time.
         with st.form("quiz", border=False):
-            picks = {}
             for i, q in enumerate(chosen, 1):
                 st.markdown(
                     f'<div class="qz-card"><div class="qz-num">'
                     f'{esc(t("quiz_question", lang, i=i))}'
                     f'</div><div class="qz-q">{esc(q["question_bn"])}</div>'
                     '</div>', unsafe_allow_html=True)
-                picks[q["id"]] = st.radio(
+                st.radio(
                     t("quiz_question", lang, i=i), q["options"], index=None,
                     key=f"pick_{q['id']}", label_visibility="collapsed")
-            submitted = st.form_submit_button(t("quiz_submit", lang),
-                                              type="primary")
+            st.form_submit_button(t("quiz_submit", lang), type="primary",
+                                  on_click=_quiz_submitted,
+                                  args=([q["id"] for q in chosen],))
 
-    if not submitted:
+    # THE RESULTS STAY UNTIL THE NEXT SUBMIT. They were drawn only on the run
+    # the submit click started -- form_submit_button is True on that run
+    # alone -- so any later click (a tab, the language, the theme) wiped the
+    # score and the explanations, which are the point of the quiz (QA hunt
+    # 2026-11-24, BUG-26). The picks as submitted are kept in session state
+    # and the results drawn from them on every run.
+    picks = st.session_state.get("quiz_submitted")
+    if not picks:
         return
 
     score = sum(1 for q in chosen if picks.get(q["id"]) == q["correct"])
