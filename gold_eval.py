@@ -332,8 +332,9 @@ def answer_violations(q, answer, forbidden_numbers=None):
     a filter miss is also a metric miss and shows up as a non-zero count.
     """
     out = []
+    a = canon(answer)
     for lit in q.get("must_not_contain_literals", []) or []:
-        if canon_pattern(lit).search(canon(answer)):
+        if any(canon_pattern(f).search(a) for f in role_forms(lit)):
             out.append(("literal", lit))
     for clause in q.get("forbidden_numbers_from_clause", []) or []:
         for pair in forbidden_violations(clause, answer, forbidden_numbers):
@@ -343,6 +344,23 @@ def answer_violations(q, answer, forbidden_numbers=None):
                                               forbidden_numbers):
             out.append(("clause_role", f"{clause}:{role}"))
     return out
+
+
+def role_forms(lit):
+    """Every spelling of the role `lit` names (roles.ROLES), else [lit].
+
+    A FORBIDDEN ROLE BY ITS ACRONYM IS STILL THE ROLE (QA hunt 2026-11-24,
+    BUG-10): G-212 forbids এলাকা ব্যবস্থাপক and G-213 শাখা ব্যবস্থাপক, and
+    an answer naming এএম or বিএম passed metric 4 and the post-filter. A role
+    the two manuals name differently (সিডিও / পিও) is not merged -- roles.py
+    says the name tells which manual the officer works under."""
+    import roles
+    c = canon(lit)
+    for r in roles.ROLES:
+        names = [n for n in (r[1], r[2], r[3]) if n and "/" not in n]
+        if any(canon(n) == c for n in names):
+            return [lit] if canon(r[1]) != canon(r[2]) else sorted(set(names))
+    return [lit]
 
 
 def forbidden_role_violations(clause, q, answer, forbidden):
