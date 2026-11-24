@@ -96,16 +96,52 @@ def query_text(q):
     return embed.query_text(embed.expand_banglish(q or ""))
 
 
+def _load_cache(path, dim=None):
+    """{key: vector} from a cache file, or {} when there is none -- or when it
+    cannot be read whole: half-written, truncated, not an npz, or vectors of
+    another dimension. A bad cache is a cache miss, never an error: the app
+    reads this file on every question, and an exception here used to crash
+    every question until someone deleted it (QA hunt 2026-11-24, BUG-14)."""
+    import time
+    import zipfile
+    import numpy as np
+    if not path.exists():
+        return {}
+    for _ in range(100):
+        try:
+            with np.load(path) as data:
+                keys, vecs = data["keys"].tolist(), np.array(data["vecs"])
+            break
+        except PermissionError:
+            # Windows refuses the open for the instant another session's
+            # atomic replace swaps the file in; a miss here would re-embed
+            # every FAQ question, so wait it out
+            time.sleep(0.01)
+        except (OSError, EOFError, ValueError, KeyError, zipfile.BadZipFile):
+            return {}
+    else:
+        return {}
+    if vecs.ndim != 2 or len(keys) != len(vecs) or (
+            dim is not None and vecs.shape[1] != dim):
+        return {}
+    return dict(zip(keys, vecs))
+
+
 def encode(model, texts, name, model_name=MODEL):
     """Unit vectors for `texts`, cached by content under out/faq_match/.
-    -> np.ndarray (len(texts), dim)"""
+    -> np.ndarray (len(texts), dim)
+
+    THE CACHE IS SHARED by every session of the app, so it is rewritten
+    under shared_files.locked, merged with whatever another session wrote
+    meanwhile, and swapped in atomically -- np.savez in place used to let a
+    concurrent reader load half a file (BUG-14)."""
+    import io
     import numpy as np
     import embed
+    import shared_files
     path = CACHE / f"{name}.{model_name}.npz"
-    have = {}
-    if path.exists():
-        data = np.load(path)
-        have = dict(zip(data["keys"].tolist(), data["vecs"]))
+    dim = getattr(model, "dim", None)
+    have = _load_cache(path, dim)
     qts = [query_text(t) for t in texts]
     keys = [_sha(t) for t in qts]
     todo, seen = [], set()          # each new text once, in order
@@ -113,15 +149,21 @@ def encode(model, texts, name, model_name=MODEL):
         if k not in have and k not in seen:
             todo.append(i)
             seen.add(k)
+    new = {}
     for s in range(0, len(todo), 50):  # the API takes at most 100 a request
         part = todo[s:s + 50]
         V = embed._encode(model, [qts[i] for i in part], "query")
         for i, v in zip(part, V):
-            have[keys[i]] = v
-    if todo:
-        CACHE.mkdir(parents=True, exist_ok=True)
-        np.savez(path, keys=np.array(list(have)),
-                 vecs=np.stack(list(have.values())))
+            new[keys[i]] = v
+    if new:
+        with shared_files.locked(path):
+            merged = _load_cache(path, dim)
+            merged.update(new)
+            buf = io.BytesIO()
+            np.savez(buf, keys=np.array(list(merged)),
+                     vecs=np.stack(list(merged.values())))
+            shared_files.atomic_write_bytes(path, buf.getvalue())
+        have.update(new)
     return np.stack([have[k] for k in keys])
 
 
@@ -167,6 +209,8 @@ def best(qv, model, rows=None):
     if not qs:
         return None
     M = encode(model, [t for _i, _l, t in qs], "faq_questions")
+    if qv is None or M.ndim != 2 or M.shape[1] != getattr(qv, "shape", (0,))[-1]:
+        return None             # vectors from two embedders: no comparison
     sims = M @ qv
     j = int(sims.argmax())
     return qs[j][0], float(sims[j]), qs[j][1]

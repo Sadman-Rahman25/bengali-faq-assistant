@@ -85,20 +85,38 @@ def files():
 
 # --------------------------------------------------------------- install
 def install(root="."):
-    """Copy each bundle group into place where none of it exists.
+    """Copy each bundle group into place where it is not there already.
     -> [installed path]. Called by app.main(); a no-op on a machine that
-    has built the corpus."""
+    has built the corpus.
+
+    ONE INSTALL AT A TIME, EACH FILE WHOLE. On a fresh container every
+    session's first run calls this. It used to copy file by file into place,
+    unlocked, and skip a group as soon as any one of its files existed: a
+    second session starting mid-copy returned while dense.faiss and
+    model.json were still missing, and that partial group was never
+    completed (QA hunt 2026-11-24, BUG-14). Now it runs under
+    shared_files.locked, every file is written atomically, and a group an
+    interrupted install left partial -- every present file byte-identical to
+    the bundle's -- is completed. A group holding any other file is a local
+    build: still never overwritten, never mixed with the bundle."""
+    import shared_files
     root = Path(root)
     done = []
-    for group in GROUPS.values():
-        if any((root / p).exists() for p in group):
-            continue
-        if not all((root / BUNDLE / p).exists() for p in group):
-            continue
-        for p in group:
-            (root / p).parent.mkdir(parents=True, exist_ok=True)
-            shutil.copyfile(root / BUNDLE / p, root / p)
-            done.append(p)
+    with shared_files.locked(root / "out" / "deploy_install"):
+        for group in GROUPS.values():
+            present = [p for p in group if (root / p).exists()]
+            if len(present) == len(group):
+                continue
+            if not all((root / BUNDLE / p).exists() for p in group):
+                continue
+            if any(_sha(root / p) != _sha(root / BUNDLE / p) for p in present):
+                continue
+            for p in group:
+                if (root / p).exists():
+                    continue
+                shared_files.atomic_write_bytes(
+                    root / p, (root / BUNDLE / p).read_bytes())
+                done.append(p)
     return done
 
 

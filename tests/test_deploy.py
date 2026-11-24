@@ -73,9 +73,14 @@ def test_install_fills_an_empty_checkout_and_never_overwrites():
         mine.write_text("local\n", encoding="utf-8")
         assert deploy_data.install(tmp) == []
         assert mine.read_text(encoding="utf-8") == "local\n"
-        # a group with ANY file present is left whole
-        (tmp / deploy_data.INDEX / "dense.faiss").unlink()
+        # a group holding a local file is left whole: another chunk file
+        # removed is NOT copied back next to "local"
+        (tmp / deploy_data.CHUNKS[1]).unlink()
         assert deploy_data.install(tmp) == []
+        # a group an interrupted install left partial -- what is there is
+        # the bundle's -- is completed (BUG-14), not left half-copied
+        (tmp / deploy_data.INDEX / "dense.faiss").unlink()
+        assert deploy_data.install(tmp) == [f"{deploy_data.INDEX}/dense.faiss"]
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 

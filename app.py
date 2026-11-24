@@ -1497,6 +1497,26 @@ def ask(question):
             "gold_id": (gold or {}).get("id")}
 
 
+def crashed(question, exc):
+    """The render dict for an exception ask() raised, and its meta row.
+    Not an abstention and not an answer: answered=False, with the failure
+    named, like the other infrastructure rows."""
+    qid = "D-" + _ts()
+    detail = "%s: %s" % (type(exc).__name__, str(exc)[:200])
+    meta = {"id": qid, "run_id": qid, "source": "demo",
+            "question_bn": question, "answered": False,
+            "infrastructure_failure": "exception",
+            "failure_detail": detail, "pinned_model": MODEL,
+            "index_dir": str(INDEX_DIR)}
+    try:
+        OUT.mkdir(parents=True, exist_ok=True)
+        with DEMO_META.open("a", encoding="utf-8", newline="\n") as fh:
+            fh.write(json.dumps(meta, ensure_ascii=False) + "\n")
+    except OSError:
+        pass                    # the card matters more than the log row
+    return {"id": qid, "chunks": [], "error": detail, "meta": meta}
+
+
 def faq_match(question, qv, ix):
     """REVIEWED ANSWERS FIRST. The approved FAQ answer this question asks
     for, or None. -> (hit or None, why)
@@ -1521,6 +1541,12 @@ def faq_match(question, qv, ix):
     except embed.EmbeddingUnavailable as exc:
         return None, {"faq_skipped": "embedding the FAQ questions: "
                                      + str(exc)[:160]}
+    except Exception as exc:                             # noqa: BLE001
+        # ANY failure here costs a match, never the answer: the docstring's
+        # promise, which a corrupt or half-written vector cache used to break
+        # with a traceback on every question (BUG-14).
+        return None, {"faq_skipped": "%s: %s" % (type(exc).__name__,
+                                                 str(exc)[:160])}
     if hit:
         # The officer's language, and the answer as approved in it --
         # faq.view falls back to the reviewed Bengali, and says so, when
@@ -1946,7 +1972,16 @@ def render_ask(lang):
     # second time on the same question.
     if question and st.session_state.get("_asked") != question:
         with st.spinner(t("spinner", lang)):
-            st.session_state["_result"] = ask(question)
+            try:
+                st.session_state["_result"] = ask(question)
+            except Exception as exc:                     # noqa: BLE001
+                # NEVER A TRACEBACK ON THE PAGE. Anything ask() did not turn
+                # into a card itself -- a missing index, a broken file, a
+                # fault after the provider call -- becomes the plain error
+                # card, and is recorded as asked, so a theme or tab click does
+                # not run it (and pay for it) again (QA hunt 2026-11-24,
+                # BUG-14). The reason is logged, and shown with BFA_DEV=1.
+                st.session_state["_result"] = crashed(question, exc)
         st.session_state["_asked"] = question
     result = st.session_state.get("_result") if question else None
     if result is None:
