@@ -454,6 +454,12 @@ meta:
     date: '2026-11-24'
     reason: সুদ -> মুনাফা, the clause's word ("... ৬% হারে মুনাফা পাবে"); Bangla review voided; awaiting
       review
+  - id: Q-036
+    action: reworded
+    date: '2026-11-24'
+    reason: 'the system''s current name from the registry (term_updates: Complaint Management System (CMS)
+      -> CRM), with the old name in brackets, in both languages; the explanation quotes the manual and
+      keeps CMS; Bangla review voided; awaiting review'
   review_state:
     note: checked = an automated or Claude check; reviewed = a person read it and ticked it correct. Only
       reviewed counts for shipping. Each record holds the question's fingerprint at that time, including
@@ -1557,9 +1563,8 @@ questions:
     as possible and, for an adjustment, clearly explain how much is left, if anything, after the adjustment.
 - id: Q-036
   kind: role
-  question_bn: নবম অধ্যায়ের ৯.১.২ কমপ্লেইণ্ট ম্যানেজমেন্ট সিস্টেম (সিএমএস) পরিচালনার দায়িত্বে কে?
-  question_en: Under 9.1.2 (Chapter 9), who is responsible for running the Complaint Management System
-    (CMS)?
+  question_bn: নবম অধ্যায়ের ৯.১.২ সিআরএম সিস্টেম (আগের নাম সিএমএস) পরিচালনার দায়িত্বে কে?
+  question_en: Under 9.1.2 (Chapter 9), who is responsible for running the CRM system (formerly CMS)?
   chunk_id: dabi_2025_0299
   manual_id: dabi_2025
   clause: 9.1.2
