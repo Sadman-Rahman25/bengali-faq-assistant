@@ -872,9 +872,11 @@ def _pace_from_headers(state, need_tokens, budget_left=None):
 
 def _daily_limit(exc):
     """A 429 for the DAY's tokens or requests. Retrying it cannot succeed
-    before tomorrow, so it is not retried (Groq says "per day (TPD)")."""
+    before tomorrow, so it is not retried. Groq says "per day (TPD)";
+    Gemini names the quota, e.g. "...RequestsPerDayPerProjectPerModel"."""
     t = str(exc).lower()
-    return "per day" in t or "(tpd)" in t or "(rpd)" in t
+    return ("per day" in t or "perday" in t or "(tpd)" in t
+            or "(rpd)" in t)
 
 
 def _sleep_for(attempt):

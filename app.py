@@ -226,12 +226,12 @@ PROVIDER = "groq"
 # rather than quietly answering as a different model.
 MODEL = "openai/gpt-oss-120b"
 K = 5
-# A FIELD OFFICER DOES NOT WAIT MINUTES. Each request to an outside
-# service (Groq, the Gemini embedder) gets about this long; a rate limit
-# is waited out only while it fits in the budget, then the page says
-# "limit reached" in the interface language (QA hunt 2026-11-24, BUG-12,
-# BUG-13). Before, one 429 could keep the spinner up for 12 minutes and
-# a stalled connection for ever.
+# A FIELD OFFICER DOES NOT WAIT MINUTES. Each request to Groq gets this
+# long (the Gemini embedder has its own 15 s, embed.GeminiEmbedder); a
+# rate limit is waited out only while it fits in the budget, then the page
+# says "limit reached" in the interface language (QA hunt 2026-11-24,
+# BUG-12, BUG-13). Before, one 429 could keep the spinner up for 12
+# minutes and a stalled connection for ever.
 EXTERNAL_TIMEOUT_S = 20
 RATE_LIMIT_WAIT_S = 10
 # GEMINI, dim 768, hosted. Switched 2026-10-18; see the journal (4l) for

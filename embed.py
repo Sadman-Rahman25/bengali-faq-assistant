@@ -979,16 +979,38 @@ class GeminiEmbedder:
     # was already decided. Interactive callers fail fast; build() opts in.
     ATTEMPTS_INTERACTIVE = 2
     ATTEMPTS_BATCH = 6
+    # AND EVERY REQUEST HAS A TIMEOUT. google-genai builds its HTTP client
+    # with none, so a connection the server accepted and never answered held
+    # the officer's page for ever, with nothing logged (QA hunt 2026-11-24,
+    # BUG-12). A question's embedding is small: 15 s, then the page's plain
+    # "cannot be used just now" card. A build's batches are large and it can
+    # wait. Set on the client and again on each request, so a caller that
+    # replaces the client's http_options cannot remove it.
+    TIMEOUT_INTERACTIVE_S = 15
+    TIMEOUT_BATCH_S = 120
 
     def __init__(self, name=GEMINI_EMBED_MODEL, dim=GEMINI_DIM, key=None,
                  max_attempts=None):
-        from google.genai import Client
+        from google.genai import Client, types
         from generate import load_key
         self._bfa_name = name
         self.name, self.dim = name, dim
-        self.client = Client(api_key=key or load_key("gemini"))
+        # timeout= is applied per request by google-genai; client_args puts
+        # it on the httpx client itself too, for any call that bypasses that
+        self.client = Client(
+            api_key=key or load_key("gemini"),
+            http_options=types.HttpOptions(
+                timeout=int(self.TIMEOUT_INTERACTIVE_S * 1000),
+                client_args={"timeout": float(self.TIMEOUT_INTERACTIVE_S)}))
         self.requests = 0
         self.max_attempts = max_attempts or self.ATTEMPTS_INTERACTIVE
+
+    def timeout_ms(self):
+        """This embedder's per-request timeout: a batch job's, once
+        build() has raised max_attempts to ATTEMPTS_BATCH."""
+        batch = self.max_attempts >= self.ATTEMPTS_BATCH
+        return int((self.TIMEOUT_BATCH_S if batch
+                    else self.TIMEOUT_INTERACTIVE_S) * 1000)
 
     def _batches(self, texts):
         cur, n = [], 0
@@ -1003,8 +1025,9 @@ class GeminiEmbedder:
 
     def _one(self, batch, task):
         from google.genai import types
-        cfg = types.EmbedContentConfig(task_type=task,
-                                       output_dimensionality=self.dim)
+        cfg = types.EmbedContentConfig(
+            task_type=task, output_dimensionality=self.dim,
+            http_options=types.HttpOptions(timeout=self.timeout_ms()))
         # Free-tier 429s are per-minute, so the first wait has to be a
         # minute-scale wait. 2s was optimistic and just burned attempts.
         delay = 20.0
@@ -1019,10 +1042,11 @@ class GeminiEmbedder:
                 # generate._status_of owns "where does this provider put the
                 # status code"; providers disagree and a second copy would
                 # drift from it.
-                from generate import _status_of
+                from generate import _daily_limit, _status_of
                 status = _status_of(exc)
                 last = attempt == self.max_attempts - 1
-                if status != 429 or last:
+                # a DAILY quota will not recover inside any wait: say so now
+                if status != 429 or last or _daily_limit(exc):
                     raise EmbeddingUnavailable(
                         f"{self.name}: {type(exc).__name__}: "
                         f"{str(exc)[:200]}") from exc
