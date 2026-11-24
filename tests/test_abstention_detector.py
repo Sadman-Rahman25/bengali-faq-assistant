@@ -93,6 +93,77 @@ def test_the_page_uses_the_same_detector():
         [ge.is_abstention(t) for t in texts]
 
 
+# ------------------------------------------------ metric 3 (evaluation side)
+CLARIFICATIONS = {"out/demo_answers.jsonl": ["D-20261026T172419433108Z",
+                                             "D-20261112T033504122707Z"],
+                  "out/answers_synth.jsonl": ["S-003"]}
+
+
+def _gold_q(path, qid):
+    g = yaml.safe_load((ROOT / path).read_text(encoding="utf-8"))
+    return next(q for q in g["questions"] if q["id"] == qid)
+
+
+def test_stored_clarification_requests_are_recognised():
+    missed = []
+    for f, ids in CLARIFICATIONS.items():
+        p = ROOT / f
+        if not p.exists():
+            print("    (skipped: no %s)" % f)
+            continue
+        ans = {json.loads(l)["id"]: json.loads(l)["answer"]
+               for l in p.read_text(encoding="utf-8").splitlines() if l.strip()}
+        missed += [i for i in ids if not ge.is_clarification(ans[i])]
+    assert not missed, missed
+
+
+def test_no_gold_fact_reads_as_a_clarification():
+    hits = []
+    for name in ("bootstrap.yaml", "bootstrap_livestock_grow.yaml",
+                 "synthetic.yaml"):
+        g = yaml.safe_load((ROOT / "gold" / name).read_text(encoding="utf-8"))
+        for q in g["questions"]:
+            hits += [q["id"] for f in q.get("gold_facts") or []
+                     if ge.is_clarification(ge.fact_text(f))]
+    assert not hits, hits
+
+
+def _s004_ideal():
+    q = _gold_q("gold/synthetic.yaml", "S-004")
+    figure, gap = (ge.fact_text(f) for f in q["gold_facts"])
+    return q, figure + "। " + gap + "।"
+
+
+def test_a_partial_answer_that_gives_the_fact_is_answered():
+    q, ideal = _s004_ideal()
+    row = ge.score_one(q, {"id": q["id"], "answer": ideal, "citations": []},
+                       {})
+    assert row["answered_correctly"] is True, row
+
+
+def test_a_pure_refusal_of_an_answerable_question_is_not_answered():
+    q, _ideal = _s004_ideal()
+    refusal = q["gold_facts"][1]["text"] if isinstance(
+        q["gold_facts"][1], dict) else str(q["gold_facts"][1])
+    row = ge.score_one(q, {"id": q["id"], "answer": refusal + "।",
+                           "citations": []}, {})
+    assert row["answered_correctly"] is False, row
+
+
+def canary_partial():
+    """The old rule: any refusal marker made it a non-answer."""
+    _q, ideal = _s004_ideal()
+    old_non_answer = ge.is_abstention(ideal) or ge.is_clarification(ideal)
+    print("  canary partial_as_refusal  old rule calls S-004's ideal answer "
+          "a non-answer: %s  [%s]" % (old_non_answer,
+                                      "DETECTED" if old_non_answer else "MISSED"))
+    return old_non_answer
+
+
+def test_canary_partial_fires():
+    assert canary_partial()
+
+
 def canary():
     from bn_shared import canon, canon_pattern
     bare = canon_pattern("নেই")           # নেই, by codepoint

@@ -850,6 +850,15 @@ ABSTAIN_BN = [
 # scratchpad/m3_split.py. Not hand-typed -- see Convention 3, instance 13.
 CLARIFY_BN = [
     "\u099c\u09be\u09a8\u09a4\u09c7 \u099a\u09be\u09a8",
+    # THREE MORE, all real (QA hunt 2026-11-24, BUG-06): 3 of the 9 stored
+    # clarification requests were missed and scored as answers. Each is
+    # sliced from its saved answer; measured: they fire on exactly those
+    # three stored answers, on no gold fact and on no manual chunk -- so
+    # an answer quoting a manual's instruction is not taken for one.
+    # স্পষ্ট করুন is the imperative, not the G-215 gold fact স্পষ্ট নয়.
+    "\u09b8\u09cd\u09aa\u09b7\u09cd\u099f\u0020\u0995\u09b0\u09c1\u09a8",          # D-20261026T172419433108Z
+    "\u09a8\u09bf\u09b0\u09cd\u09a6\u09bf\u09b7\u09cd\u099f\u0020\u0995\u09b0\u09c1\u09a8",          # D-20261112T033504122707Z
+    "\u099c\u09be\u09a8\u09a4\u09c7\u0020\u099a\u09be\u0987\u099b\u09c7\u09a8",          # S-003
 ]
 
 _CLARIFY_PATS = None
@@ -1013,7 +1022,11 @@ def score_one(q, ans, forbidden_numbers=None, judge=None,
     # BUG-24). "", whitespace or a bare newline -- which generate.py did let
     # through -- scored answered_correctly and language ok on G-202.
     blank = not (answer or "").strip()
-    non_answer = abstained or clarified or blank
+    # AN ANSWER THAT GIVES GOLD FACTS IS NOT A NON-ANSWER, even if it also
+    # names what the manual does not say or asks for detail: S-004's
+    # ideal answer -- the ceiling, and that the term is not given --
+    # scored as a refusal (BUG-06). A non-answer delivers no fact.
+    non_answer = (abstained or clarified or blank) and not hit
     abstained_correctly = abstained if answerable == "no" else None
     answered_correctly = (None if answerable == "no" else not non_answer)
 
