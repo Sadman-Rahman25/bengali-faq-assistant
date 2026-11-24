@@ -841,9 +841,17 @@ def _parse_reset(v):
 TPM_HEADROOM = 1.15        # ask for 15% more than the last call actually used
 
 
-def _pace_from_headers(state, need_tokens):
+def _pace_from_headers(state, need_tokens, budget_left=None):
     """Sleep only if the remaining token budget cannot cover `need_tokens`.
-    -> seconds slept."""
+    -> seconds slept.
+
+    ONLY FRESH HEADERS FROM A SUCCESSFUL CALL. They are stamped when saved and
+    ignored once older than their own reset window: the bucket has refilled.
+    Unstamped, a process whose last call saw a low budget made the next
+    question -- from any session, however much later -- sleep a full window
+    first (QA hunt 2026-11-24, BUG-13). With `budget_left` (the web path's
+    wait budget) a nap that does not fit is skipped: the call goes ahead and
+    a 429, if it comes, is handled -- quickly -- by the caller."""
     h = state.get("headers") or {}
     rem = h.get("x-ratelimit-remaining-tokens")
     reset = _parse_reset(h.get("x-ratelimit-reset-tokens"))
@@ -853,9 +861,20 @@ def _pace_from_headers(state, need_tokens):
         return 0.0
     if rem >= need_tokens or reset is None:
         return 0.0
+    if time.monotonic() - state.get("headers_at", 0.0) >= reset:
+        return 0.0                    # stale: the window has passed
     nap = min(reset + 0.25, 65.0)     # never sleep longer than one TPM window
+    if budget_left is not None and nap > budget_left:
+        return 0.0
     time.sleep(nap)
     return nap
+
+
+def _daily_limit(exc):
+    """A 429 for the DAY's tokens or requests. Retrying it cannot succeed
+    before tomorrow, so it is not retried (Groq says "per day (TPD)")."""
+    t = str(exc).lower()
+    return "per day" in t or "(tpd)" in t or "(rpd)" in t
 
 
 def _sleep_for(attempt):
@@ -1019,29 +1038,43 @@ def _groq_complete(system, user, cache_system, key, state,
     if client is None:
         client = Groq(api_key=key)
         state["client"] = client
+    # THIS LOOP OWNS EVERY RETRY. The SDK's own (max_retries=2 by default)
+    # retried each 429 inside one attempt, so one question made up to 15
+    # requests and slept 720 s before the officer saw anything (BUG-13).
+    # Off per request, whatever client is cached; timeout from configure().
+    timeout = _STATE.get("timeout_s")
+    budget = _STATE.get("wait_budget_s")
+    req = client.with_options(max_retries=0,
+                              **({"timeout": timeout} if timeout else {}))
 
     pin = _STATE.get("pin")
     models = [pin] if pin else list(GROQ_PREFERENCE)
 
-    retries, paced, tried = 0, 0.0, []
+    retries, paced, tried, napped = 0, 0.0, [], False
     for model in models:
         for attempt in range(MAX_ATTEMPTS):
             try:
                 # Pace BEFORE the call, using what the last call reported
                 # left. need = the last observed total, with headroom; on the
                 # first call there is nothing to go on, so it does not sleep.
-                need = int(state.get("last_total", 0) * TPM_HEADROOM)
-                paced += _pace_from_headers(state, need)
+                # Not right after a reset nap: that nap already waited out
+                # the window, and pacing again on it slept twice (BUG-13).
+                if not napped:
+                    need = int(state.get("last_total", 0) * TPM_HEADROOM)
+                    left = None if budget is None else max(budget - paced, 0.0)
+                    paced += _pace_from_headers(state, need, left)
+                napped = False
                 extra = {}
                 if reasoning_effort:
                     extra["reasoning_effort"] = reasoning_effort
-                raw = client.chat.completions.with_raw_response.create(
+                raw = req.chat.completions.with_raw_response.create(
                     model=model, temperature=0.0, max_tokens=max_tokens,
                     messages=[{"role": "system", "content": system},
                               {"role": "user", "content": user}],
                     **extra)
                 state["headers"] = {k.lower(): v
                                     for k, v in raw.headers.items()}
+                state["headers_at"] = time.monotonic()
                 r = raw.parse()
                 u = getattr(r, "usage", None)
                 pt = getattr(u, "prompt_tokens", None)
@@ -1089,19 +1122,32 @@ def _groq_complete(system, user, cache_system, key, state,
             except Exception as e:                           # noqa: BLE001
                 st = _status_of(e)
                 hdrs = getattr(getattr(e, "response", None), "headers", None)
-                if hdrs:
-                    state["headers"] = {k.lower(): v for k, v in hdrs.items()}
-                if _retryable(e, st) and attempt < MAX_ATTEMPTS - 1:
-                    retries += 1
+                eh = {k.lower(): v for k, v in hdrs.items()} if hdrs else {}
+                # An error's headers time THIS retry only. Kept for pacing,
+                # an old 429's "0 remaining" delayed every later question.
+                state.pop("headers", None)
+                if (_retryable(e, st) and not _daily_limit(e)
+                        and attempt < MAX_ATTEMPTS - 1):
                     # A 429 here is usually TPM, not the daily cap. Prefer the
                     # server's own reset window over exponential backoff.
-                    reset = _parse_reset(
-                        (state.get("headers") or {}).get(
-                            "x-ratelimit-reset-tokens"))
+                    reset = _parse_reset(eh.get("x-ratelimit-reset-tokens"))
                     nap = (min(reset + 0.25, 65.0) if reset is not None
                            else _sleep_for(attempt))
+                    if budget is not None and paced + nap > budget:
+                        # the web path does not wait minutes: give up now,
+                        # with the provider's words, so the page can say
+                        # "limit reached" (app.rate_limited) at once
+                        tried.append({"model": model, "status": st,
+                                      "error": type(e).__name__,
+                                      "detail": ("would wait %.0fs, over the "
+                                                 "%.0fs budget: %s" % (
+                                                     nap, budget,
+                                                     str(e)[:120]))})
+                        break
+                    retries += 1
                     time.sleep(nap)
                     paced += nap
+                    napped = True
                     continue
                 tried.append({"model": model, "status": st,
                               "error": type(e).__name__,
@@ -1174,7 +1220,7 @@ def _account(provider, meta):
     return meta
 
 
-def configure(provider, pin_model=None):
+def configure(provider, pin_model=None, timeout_s=None, wait_budget_s=None):
     """Set the provider, and optionally PIN one model.
 
     A pinned model disables the preference order AND the fallthrough: if it
@@ -1182,12 +1228,19 @@ def configure(provider, pin_model=None):
     experiment comparing two models cannot have one of them silently answered
     by the other, which is exactly what happened on the first synthetic run.
     Transient retries still apply; only the fallthrough is suppressed.
+
+    timeout_s bounds each request; wait_budget_s bounds the seconds one call
+    may spend waiting out rate limits. Both None for a batch run, which can
+    afford to wait; the app sets both, because a field officer cannot
+    (BUG-13). Groq honours them; other backends ignore them.
     """
     if provider not in _BACKENDS:
         raise ProviderError(f"unknown provider {provider!r}; "
                             f"choose from {sorted(_BACKENDS)}")
     _STATE["provider"] = provider
     _STATE["pin"] = pin_model
+    _STATE["timeout_s"] = timeout_s
+    _STATE["wait_budget_s"] = wait_budget_s
     _STATE["cache"].setdefault(provider, {})
     return provider
 

@@ -226,6 +226,14 @@ PROVIDER = "groq"
 # rather than quietly answering as a different model.
 MODEL = "openai/gpt-oss-120b"
 K = 5
+# A FIELD OFFICER DOES NOT WAIT MINUTES. Each request to an outside
+# service (Groq, the Gemini embedder) gets about this long; a rate limit
+# is waited out only while it fits in the budget, then the page says
+# "limit reached" in the interface language (QA hunt 2026-11-24, BUG-12,
+# BUG-13). Before, one 429 could keep the spinner up for 12 minutes and
+# a stalled connection for ever.
+EXTERNAL_TIMEOUT_S = 20
+RATE_LIMIT_WAIT_S = 10
 # GEMINI, dim 768, hosted. Switched 2026-10-18; see the journal (4l) for
 # why on an incomplete comparison. BFA_INDEX_DIR still overrides, so
 # `BFA_INDEX_DIR=out/index streamlit run app.py` puts LaBSE back on a
@@ -1450,7 +1458,8 @@ def ask(question):
                       f"floor of {FLOOR}, so nothing counts against today's "
                       f"budget")
 
-    generate.configure(PROVIDER, MODEL)
+    generate.configure(PROVIDER, MODEL, timeout_s=EXTERNAL_TIMEOUT_S,
+                       wait_budget_s=RATE_LIMIT_WAIT_S)
     try:
         answer, meta = generate.answer_one(row, FLOOR, glossary=GLOSSARY)
     except generate.ProviderError as e:
