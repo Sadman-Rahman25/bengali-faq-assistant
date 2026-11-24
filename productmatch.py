@@ -49,9 +49,13 @@ PROGRAMME_PATTERNS = [
     ("scdp",    r"এসসিডিপি"),
     # সিডিপি only when not the tail of এনসিডিপি / এসসিডিপি
     ("cdp",     r"(?<![নস])সিডিপি"),
-    # দাবি only when not an insurance/death claim compound, joined or spaced
+    # দাবি only when not an insurance/death claim compound, joined, spaced,
+    # hyphenated or in the genitive, and not "দাবি নিষ্পত্তি" -- claim
+    # settlement, dabi_2025_0248 (QA hunt 2026-11-24, BUG-37)
     ("dabi",    r"(?<!বিমা)(?<!বীমা)(?<!বিম)(?<!মৃত্যু)"
-                r"(?<!বিমা )(?<!বীমা )(?<!মৃত্যু )দাবি"),
+                r"(?<!বিমা )(?<!বীমা )(?<!মৃত্যু )"
+                r"(?<!বিমার )(?<!বীমার )(?<!মৃত্যুর )"
+                r"(?<!বিমা-)(?<!বীমা-)দাবি(?!\s*নিষ্পত্তি)"),
     # গতি only as a product: a product word must follow, and প্রগতি/অগ্রগতি/
     # সংগতি must not be what we are looking at. The lookahead keeps it off the
     # common nouns (গতিশীল, গতিধারা, গতানুগতিক) without enumerating them.
