@@ -204,10 +204,18 @@ header[data-testid="stHeader"] { display: none; }
     min-width: 112px; }
 .st-key-qcard [data-testid="stBaseButton-primaryFormSubmit"] p {
     font-size: 18px !important; }
-.bfa-chips-label { font-size: var(--small) !important; color: var(--muted);
+.bfa-chips-label { font-size: 14px !important; color: var(--muted);
     margin: 10px 0 0 !important; }
 .st-key-chips { gap: 8px !important; }
-.st-key-chips > [class*="st-key-sample_"] { flex: 1 1 auto; width: auto !important; }
+/* Chips keep their own width and start at the left (four, then "Show all"). */
+.st-key-chips > [class*="st-key-sample_"] { flex: 0 1 auto; width: auto !important; }
+/* Streamlit centres a button's text in an inner wrapper, over the button's
+   own alignment: chips and quiz options read from the left, before and
+   after an answer alike. */
+[data-testid="stMain"] :is(.st-key-chips, .st-key-qz_tiles) [data-testid="stBaseButton-secondary"] > div,
+[data-testid="stMain"] :is(.st-key-chips, .st-key-qz_tiles) [data-testid="stBaseButton-secondary"] [data-testid="stMarkdownContainer"] {
+    justify-content: flex-start !important; text-align: left !important;
+    width: 100%; }
 [data-testid="stMain"] .st-key-chips [data-testid="stBaseButton-secondary"] {
     width: 100%; min-height: 44px; justify-content: flex-start;
     background: var(--surface-2) !important; color: var(--ink) !important;
@@ -295,6 +303,19 @@ header[data-testid="stHeader"] { display: none; }
     background: var(--tint); color: var(--accent);
     font: 700 18px/38px var(--font-head); text-align: center; }
 .bfa-steps.bn li::before { content: counter(step, bengali); }
+/* FACTS: a bulleted list (ui_parts.answer_html), not steps. A line that
+   reads "label: value" is a row -- label bold, value beside it, a hairline
+   between rows; one column on phones. */
+.bfa-facts { list-style: none; padding: 0 !important; margin: 6px 0 14px !important; }
+.bfa-facts li { position: relative; padding-left: 22px; margin: 0 0 8px !important;
+    font-size: inherit !important; line-height: inherit; }
+.bfa-facts li::before { content: ""; position: absolute; left: 4px; top: .68em;
+    width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
+.bfa-facts li.kv { display: grid; grid-template-columns: minmax(7em, 13em) 1fr;
+    column-gap: 18px; padding: 8px 0 0; border-top: 1px solid var(--line); }
+.bfa-facts li.kv::before { content: none; }
+.bfa-facts .k { font-weight: 700; }
+@media (max-width: 640px) { .bfa-facts li.kv { grid-template-columns: 1fr; } }
 .bfa-chips { margin-top: 14px; display: flex; flex-wrap: wrap; gap: 6px; }
 .bfa-chip { display: inline-block; background: var(--tint); color: var(--accent);
     font-size: var(--small); font-weight: 600; line-height: 1.5;
@@ -466,7 +487,7 @@ header[data-testid="stHeader"] { display: none; }
     border-radius: 18px; border: 2px solid var(--line);
     background: var(--surface-2); color: var(--ink); }
 .qz-opt { font-size: 21px; font-weight: 600; line-height: 1.4; }
-.qz-tile .tag { font-size: var(--small); font-weight: 700;
+.qz-tile .tag { font-size: 14px; font-weight: 700;
     display: inline-flex; align-items: center; gap: 6px; }
 .qz-tile .tick { font-size: 18px; line-height: 1; }
 .qz-tile.wrong { background: var(--wrong); color: var(--wrong-ink);
@@ -485,14 +506,16 @@ header[data-testid="stHeader"] { display: none; }
 .qz-exp .bfa-steps li { padding-left: 44px; min-height: 30px; }
 .qz-exp .bfa-steps li::before { width: 30px; height: 30px;
     font-size: 15px; line-height: 30px; background: var(--card); }
-.qz-cite { font-size: var(--small) !important; color: var(--accent);
+.qz-cite { font-size: 14px !important; color: var(--accent);
     font-weight: 600; margin: 10px 0 0 !important; }
-.qz-clause summary { font-size: var(--small); }
+.qz-clause summary { font-size: 14px; }
+/* "Read Progoti §3.3.3" says what it does: no "+" in front. */
+.bfa-whole.qz-clause summary::before { content: none; }
 .st-key-qz_next [data-testid^="stBaseButton"] {
     min-height: 52px; padding: 0 28px !important;
-    background: var(--inverse) !important; color: var(--inverse-ink) !important;
-    border: 1px solid var(--inverse-line) !important; border-radius: 14px !important; }
-.st-key-qz_next [data-testid^="stBaseButton"] p { color: var(--inverse-ink) !important;
+    background: var(--next) !important; color: var(--next-ink) !important;
+    border: 1px solid var(--next) !important; border-radius: 14px !important; }
+.st-key-qz_next [data-testid^="stBaseButton"] p { color: var(--next-ink) !important;
     font-size: 17px !important; font-weight: 700 !important; }
 .st-key-qz_next [data-testid^="stBaseButton"]:hover,
 .st-key-qz_next [data-testid^="stBaseButton"]:focus-visible {

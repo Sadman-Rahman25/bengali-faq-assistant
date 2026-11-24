@@ -23,7 +23,7 @@ from urllib.parse import quote, urlsplit
 import streamlit as st
 
 # How many sample questions the question card shows before "Show all".
-N_CHIPS = 8
+N_CHIPS = 4
 # How much of a clause the manual panel shows before "Open the whole clause".
 EXCERPT_CHARS = 420
 # The programme each manual belongs to, for the programme marks. Manual ids
@@ -125,8 +125,12 @@ def footer_html(lang):
             f'<p class="name">{esc(t("footer_bar", lang))}</p></div>')
 
 
-_LIST_ITEM = re.compile(
-    r"^\s*(?:[-•*·▪●]|\(?[0-9০-৯]{1,2}[.)।:]|\(?[a-zক-হ][.)])\s+")
+# A line the SOURCE numbers ("1.", "১.", "2)"), and a bulleted line. Only
+# the first become numbered circles: a list of facts is not a procedure.
+_NUMBERED = re.compile(r"^\s*\(?[0-9০-৯]{1,2}[.)।:]\s+")
+_BULLET = re.compile(r"^\s*[-•*·▪●]\s+")
+# "label: value" on a bullet (the label may be **bold**): a row.
+_KV = re.compile(r"^\*{0,2}([^:*]{1,40}?):\*{0,2}\s+(\S.*)$")
 _BOLD = re.compile(r"\*\*(.+?)\*\*")
 
 
@@ -138,44 +142,69 @@ def _inline(s):
 
 
 def answer_html(text, cls="bfa-answer"):
-    """An answer as paragraphs, and as numbered steps where it is a list
-    (two or more lines that start with a number or a bullet). -> html
+    """An answer as paragraphs, numbered steps and bullet lists. -> html
+
+    NUMBERED CIRCLES ONLY WHERE THE SOURCE NUMBERS ITS LINES (two or more
+    "1." / "১." lines): a procedure. Bulleted lines are a plain list -- a
+    line that reads "label: value" a row, label in bold -- because a list
+    of facts (ceiling, term, charge) is not a sequence of steps. Lettered
+    lines ("a.", "ক.") stay as written. The text itself is unchanged: only
+    a bullet glyph or a number is replaced by its drawn mark.
 
     Steps are drawn by CSS counters in the ANSWER's numerals: Bengali when
     the answer is in Bengali, whatever the interface language."""
     lines = (text or "").replace("\r", "").split("\n")
-    items = sum(1 for ln in lines if _LIST_ITEM.match(ln))
+    kinds = {"steps": _NUMBERED, "facts": _BULLET}
+    counts = {k: sum(1 for ln in lines if rx.match(ln))
+              for k, rx in kinds.items()}
     # The answer's own script decides the numerals: an English answer that
     # quotes one Bengali term still counts 1, 2, 3.
     bengali = (len(re.findall("[ঀ-৿]", text or ""))
                > len(re.findall("[A-Za-z]", text or "")))
-    out, para, steps = [], [], []
+    out, para, items, kind = [], [], [], None
 
     def flush_para():
         if para:
             out.append("<p>" + "<br>".join(_inline(x) for x in para) + "</p>")
             para.clear()
 
-    def flush_steps():
-        if steps:
-            out.append(f'<ol class="bfa-steps{" bn" if bengali else ""}">'
-                       + "".join(f"<li>{s}</li>" for s in steps) + "</ol>")
-            steps.clear()
+    def flush_list():
+        nonlocal kind
+        if items:
+            tag, cl = (("ol", "bfa-steps" + (" bn" if bengali else ""))
+                       if kind == "steps" else ("ul", "bfa-facts"))
+            out.append(f'<{tag} class="{cl}">' + "".join(items)
+                       + f"</{tag}>")
+            items.clear()
+        kind = None
+
+    def item(k, body):
+        m = _KV.match(body) if k == "facts" else None
+        if m:
+            return (f'<li class="kv"><span class="k">{_inline(m.group(1))}:'
+                    f'</span> <span class="v">{_inline(m.group(2))}</span>')
+        return f"<li>{_inline(body)}"
 
     for ln in lines:
-        if items >= 2 and _LIST_ITEM.match(ln):
+        k = next((k for k, rx in kinds.items()
+                  if counts[k] >= 2 and rx.match(ln)), None)
+        if k:
             flush_para()
-            steps.append(_inline(_LIST_ITEM.sub("", ln, count=1)))
+            if k != kind:
+                flush_list()
+                kind = k
+            items.append(item(k, kinds[k].sub("", ln, count=1)) + "</li>")
         elif not ln.strip():
             flush_para()
-            flush_steps()
-        elif steps and ln.startswith((" ", "\t")):
-            steps[-1] += "<br>" + _inline(ln.strip())   # a step's 2nd line
+            flush_list()
+        elif items and ln.startswith((" ", "\t")):
+            # an item's 2nd line
+            items[-1] = items[-1][:-5] + "<br>" + _inline(ln.strip()) + "</li>"
         else:
-            flush_steps()
+            flush_list()
             para.append(ln)
     flush_para()
-    flush_steps()
+    flush_list()
     return f'<div class="{cls}">' + "".join(out) + "</div>"
 
 
@@ -725,8 +754,9 @@ def _quiz_restart():
 def _tile_html(option, state, lang):
     """One answered tile. The state is in WORDS as well as colour: the
     words are what a reader without the colour reads. -> html"""
+    # A right pick: one tag, "✓ Right answer" (the verdict says it was yours).
     tag = {"right": "quiz_right_answer", "wrong": "quiz_your_answer",
-           "both": "quiz_your_right_answer"}.get(state)
+           "both": "quiz_right_answer"}.get(state)
     tick = ('<span class="tick" aria-hidden="true">✓</span>'
             if state in ("right", "both") else "")
     word = f'<span class="tag">{tick}{esc(t(tag, lang))}</span>' if tag else ""
@@ -798,11 +828,17 @@ def _quiz_question(q, pos, total, answers, lang):
     correct = f'<span class="bn" lang="bn">{esc(q["correct"])}</span>'
     verdict = _mark("x", correct, "quiz_got_it" if ok else "quiz_not_this_time",
                     lang)
-    # The clause it comes from, in the INTERFACE language (as the FAQ shows
-    # citations), opening on the clause's text.
+    # The clause it comes from, in the INTERFACE language, opening on the
+    # clause's text: "Read Progoti §3.3.3". The programme stays in the name:
+    # both manuals number their clauses alike.
     import faq
-    cite = (faq.cite_text(f'{q["manual_id"]} §{q["clause"]}', lang)
-            if q.get("clause") else _manual_name(q["manual_id"], lang))
+    prog = MANUAL_PROGRAMME.get(q["manual_id"])
+    if prog and q.get("clause"):
+        cite = t("quiz_read_clause", lang, prog=t(f"prog_{prog}", lang),
+                 clause=_app().n(q["clause"], lang))
+    else:
+        cite = (faq.cite_text(f'{q["manual_id"]} §{q["clause"]}', lang)
+                if q.get("clause") else _manual_name(q["manual_id"], lang))
     text = chunk_texts().get(q.get("chunk_id"), ([], ""))[1]
     clause = (f'<details class="bfa-whole qz-clause"><summary>'
               f'{esc(cite)}</summary>'
@@ -822,7 +858,7 @@ def _quiz_question(q, pos, total, answers, lang):
 def _quiz_side(chosen, qs, marks, right, done, lang, quiz_app):
     app = _app()
     score = (t("quiz_so_far", lang, score=right, n=done) if done
-             else t("quiz_none_yet", lang))
+             else f"{app.n(0, lang)} / {app.n(len(chosen), lang)}")
     dots = "".join(
         f'<li class="qz-mark {m}" title="{esc(t(f"quiz_mark_{m}", lang, i=i + 1))}">'
         f'<span class="vh">{esc(t(f"quiz_mark_{m}", lang, i=i + 1))}</span></li>'

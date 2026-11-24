@@ -13,7 +13,8 @@ Run it with dummy keys set (python-dotenv never overrides a variable that
 is already set), so no real key can reach the process.
 
 FOR EACH SCREEN -- Ask before and after a question, the FAQ with one item
-open, the quiz after a wrong answer; English and Bangla; light and dark;
+open, the quiz before an answer and after a wrong one; English and Bangla;
+light and dark;
 1280px, 390px and 360px -- a full-page screenshot, and these checks:
 
   contrast   every run of text in the page body, composited through every
@@ -61,6 +62,7 @@ STATES = {
     "ask_answer": {"kind": "manual"},
     "faq_open": {},
     "quiz_wrong": {},
+    "quiz_start": {},     # the same round, before its first answer
 }
 EXTRA = {   # 1280px, light, English and Bangla: the other answer kinds
     "ask_checked": {"kind": "checked"},
@@ -150,13 +152,15 @@ def stub_ask(kind):
     return ask
 
 
-def quiz_state(st):
+def quiz_state(st, answered=True):
     """A fixed round, three questions in: one right, then two wrong, the
-    third just answered."""
+    third just answered. answered=False: the same round, nothing answered."""
     import quiz_app
     qs, _meta = quiz_app.bank()
     chosen = quiz_app.draw(qs, rng=random.Random(7))
     st.session_state.setdefault("quiz_ids", [q["id"] for q in chosen])
+    if not answered:
+        return
     wrong = lambda q: next(o for o in q["options"] if o != q["correct"])
     st.session_state.setdefault("quiz_answers", {
         chosen[0]["id"]: chosen[0]["correct"],
@@ -183,9 +187,9 @@ if state.startswith("ask_") and state != "ask_start":
 elif state == "faq_open":
     st.session_state.setdefault("tabs", app.t("tab_faq", lang))
     st.session_state.setdefault("faq_open", ds.CHECKED_FAQ)
-elif state == "quiz_wrong":
+elif state.startswith("quiz_"):
     st.session_state.setdefault("tabs", app.t("tab_quiz", lang))
-    ds.quiz_state(st)
+    ds.quiz_state(st, answered=state == "quiz_wrong")
 app.main()
 """
 
@@ -415,6 +419,8 @@ def _open(page, url, state):
         page.locator('details[open]').first.scroll_into_view_if_needed()
     if state == "quiz_wrong":
         page.wait_for_selector(".qz-grid", state="visible")
+    if state == "quiz_start":
+        page.wait_for_selector(".st-key-qz_tiles", state="visible")
     page.wait_for_timeout(400)
 
 

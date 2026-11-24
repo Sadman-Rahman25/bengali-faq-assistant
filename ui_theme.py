@@ -46,8 +46,9 @@ THEMES = {
         "logo": "#EC008C",        # magenta on white (BRAND.md 2.4)
         "dabi": "#80379B", "progoti": "#007161",  # programme marks
         "pill": "#FFF1D6", "pill-ink": "#6B4100",  # "From the product list"
-        "inverse": "#231F20", "inverse-ink": "#FFFFFF",  # dark panel, Next
+        "inverse": "#231F20", "inverse-ink": "#FFFFFF",  # the dark panel
         "inverse-line": "#231F20",
+        "next": "#231F20", "next-ink": "#FFFFFF",  # the quiz's Next button
         "right": "#B8006B", "right-ink": "#FFFFFF",  # quiz: the right tile
         "wrong": "#231F20", "wrong-ink": "#FFFFFF",  # quiz: your wrong tile
         "shadow": "0 12px 32px rgba(35, 31, 32, .12)",
@@ -78,6 +79,9 @@ THEMES = {
         "pill": "#3D2E10", "pill-ink": "#FFD48A",
         "inverse": "#120E14", "inverse-ink": "#F4EEF3",
         "inverse-line": "#342C37",
+        # Next: #120E14 on the #1A151C page all but vanished; the button
+        # magenta, as every main action in dark mode.
+        "next": "#D1007E", "next-ink": "#FFFFFF",
         "right": "#D1007E", "right-ink": "#FFFFFF",
         "wrong": "#120E14", "wrong-ink": "#F4EEF3",
         "shadow": "0 12px 32px rgba(0, 0, 0, .45)",
@@ -138,7 +142,7 @@ TEXT_PAIRS = (
     ("accent", "bg"), ("accent", "card"), ("accent", "surface"),
     ("accent", "surface-2"), ("accent", "tint"),
     ("on-band", "band"), ("btn-ink", "btn"), ("nav-ink", "nav"),
-    ("pill-ink", "pill"), ("inverse-ink", "inverse"),
+    ("pill-ink", "pill"), ("inverse-ink", "inverse"), ("next-ink", "next"),
     ("right-ink", "right"), ("wrong-ink", "wrong"),
     ("ok-ink", "ok"), ("risk-ink", "risk"),
 )

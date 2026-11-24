@@ -241,6 +241,16 @@ def test_steps_take_the_answer_s_numerals():
     assert '<ol class="bfa-steps">' in en
     one = ui_parts.answer_html("1. Only one numbered line")
     assert "<ol" not in one                           # one line is no list
+    # A BULLETED list of facts is not a procedure: no numbered circles. A
+    # "label: value" bullet is a row; the words are kept as written.
+    facts = ui_parts.answer_html("ঋণ:\n- **ঋণসীমা:** ৫০,০০০ টাকা\n- মেয়াদ: ১২ মাস\n"
+                                 "- সাপ্তাহিক কিস্তি")
+    assert "<ol" not in facts and '<ul class="bfa-facts">' in facts
+    assert ('<li class="kv"><span class="k">ঋণসীমা:</span> '
+            '<span class="v">৫০,০০০ টাকা</span></li>') in facts
+    assert "<li>সাপ্তাহিক কিস্তি</li>" in facts
+    # lettered lines are not renumbered: they stay as written
+    assert "a. first<br>b. second" in ui_parts.answer_html("a. first\nb. second")
     assert ui_parts.answer_html("a <b>\n\nb") == \
         '<div class="bfa-answer"><p>a &lt;b&gt;</p><p>b</p></div>'
 
