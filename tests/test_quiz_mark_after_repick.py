@@ -18,6 +18,7 @@ see it ship as reviewed.
 import contextlib
 import io
 import shutil
+import socket
 import sys
 import tempfile
 from pathlib import Path
@@ -37,6 +38,12 @@ def _run():
         return _RUN
     tmp = Path(tempfile.mkdtemp(prefix="quiz_mark_"))
     real = qr.BANK, qr.UNREAD
+    # main() goes offline for the whole PROCESS (an import blocker on
+    # sys.meta_path, socket patched) -- right for the CLI, a leak into every
+    # later test here. Undone in the finally.
+    hooks = sys.meta_path[:]
+    sock = {n: getattr(socket, n) for n in ("create_connection", "getaddrinfo")}
+    conn = (socket.socket.connect, socket.socket.connect_ex)
     try:
         doc = yaml.safe_load((ROOT / "quiz/bank_validated.yaml")
                              .read_text(encoding="utf-8"))
@@ -57,8 +64,18 @@ def _run():
                     shown=list(q["options"]))
     finally:
         qr.BANK, qr.UNREAD = real
+        sys.meta_path[:] = hooks
+        for n, f in sock.items():
+            setattr(socket, n, f)
+        socket.socket.connect, socket.socket.connect_ex = conn
         shutil.rmtree(tmp, ignore_errors=True)
     return _RUN
+
+
+def test_main_leaves_the_process_as_it_found_it():
+    _run()
+    assert not any(type(h).__name__ == "_NoModels" for h in sys.meta_path)
+    assert socket.getaddrinfo is not qr._no_network
 
 
 def _q(doc, qid):
