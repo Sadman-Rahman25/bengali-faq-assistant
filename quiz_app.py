@@ -192,10 +192,18 @@ def shippable(qs, meta, hashes):
 
 @st.cache_data(show_spinner=False)
 def _load_bank(path, mtime_ns):
-    """The parsed file, cached per path and modification time."""
+    """The parsed file, cached per path and modification time.
+    -> (questions, meta), or None when the file does not parse.
+
+    A HAND-EDITED FILE CAN BREAK. A YAML slip in bank_validated.yaml raised
+    out of render_quiz and the quiz tab showed a traceback (QA hunt
+    2026-11-24, BUG-60); now the tab says the quiz is unavailable."""
     import yaml
-    doc = yaml.safe_load(Path(path).read_text(encoding="utf-8")) or {}
-    return (doc.get("questions") or []), (doc.get("meta") or {})
+    try:
+        doc = yaml.safe_load(Path(path).read_text(encoding="utf-8")) or {}
+        return (doc.get("questions") or []), (doc.get("meta") or {})
+    except (yaml.YAMLError, UnicodeDecodeError, AttributeError):
+        return None
 
 
 @st.cache_data(show_spinner=False)
@@ -215,31 +223,41 @@ def bank():
     question's review too. A missing manifest voids every review -- the
     quiz fails closed rather than trusting reviews it cannot check."""
     from quiz_recheck import MANIFEST
-    if not BANK.exists():
+    loaded = _load_bank(str(BANK), BANK.stat().st_mtime_ns) \
+        if BANK.exists() else None
+    if loaded is None:
         return [], {}
-    qs, meta = _load_bank(str(BANK), BANK.stat().st_mtime_ns)
-    hashes = (_load_hashes(str(MANIFEST), MANIFEST.stat().st_mtime_ns)
+    qs, meta = loaded
+    hashes =(_load_hashes(str(MANIFEST), MANIFEST.stat().st_mtime_ns)
               if MANIFEST.exists() else {})
     return shippable(qs, meta, hashes), meta
 
 
 def bank_size():
     """Questions in the bank file, reviewed or not. -> int"""
-    if not BANK.exists():
+    if bank_broken() or not BANK.exists():
         return 0
-    qs, _meta = _load_bank(str(BANK), BANK.stat().st_mtime_ns)
-    return len(qs)
+    return len(_load_bank(str(BANK), BANK.stat().st_mtime_ns)[0])
+
+
+def bank_broken():
+    """True when the bank file is there but does not parse."""
+    return BANK.exists() and _load_bank(str(BANK),
+                                        BANK.stat().st_mtime_ns) is None
 
 
 def empty_state(qs):
     """Which empty message the tab needs, given bank()'s reviewed questions.
-    -> None (there is a quiz), "quiz_awaiting_review" or "quiz_no_bank".
+    -> None (there is a quiz), "quiz_bank_broken", "quiz_awaiting_review"
+    or "quiz_no_bank".
 
     WAITING, NOT MISSING. When the file holds questions and none is
     reviewed as it now stands, "run quiz_build.py" is the wrong advice:
     nothing is missing, the questions are waiting for a person."""
     if qs:
         return None
+    if bank_broken():
+        return "quiz_bank_broken"
     return "quiz_awaiting_review" if bank_size() else "quiz_no_bank"
 
 
@@ -284,6 +302,17 @@ def render_quiz(lang=None):
                     + esc(t("quiz_awaiting_review_body_dev" if app.DEV
                             else "quiz_awaiting_review_body", lang,
                             total=bank_size()))
+                    + '</div></div></div>', unsafe_allow_html=True)
+        return
+    if empty == "quiz_bank_broken":
+        st.markdown('<div class="qz-band"><div class="qz-card">'
+                    '<div class="qz-num">'
+                    f'{esc(t("quiz_bank_broken", lang))}</div>'
+                    '<div class="qz-note">'
+                    + (t("quiz_bank_broken_body_dev", lang,
+                         path=f"<code>{esc(str(BANK))}</code>",
+                         cmd="<code>python quiz_recheck.py</code>")
+                       if app.DEV else esc(t("quiz_bank_broken_body", lang)))
                     + '</div></div></div>', unsafe_allow_html=True)
         return
     if empty == "quiz_no_bank":

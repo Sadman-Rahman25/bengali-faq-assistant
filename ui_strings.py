@@ -391,6 +391,14 @@ STRINGS = {
     "quiz_no_bank_body": {
         "en": "Nothing at {path}. Run {cmd} first.",
         "bn": "{path}-এ কিছু নেই। আগে {cmd} চালান।"},
+    # The bank is there but does not parse -- a slip in a hand edit.
+    "quiz_bank_broken": {"en": "Quiz unavailable", "bn": "কুইজ এখন বন্ধ"},
+    "quiz_bank_broken_body": {
+        "en": "The quiz cannot be shown right now. Asking questions still works.",
+        "bn": "কুইজটি এখন দেখানো যাচ্ছে না। প্রশ্ন করার অংশটি ঠিকমতো কাজ করছে।"},
+    "quiz_bank_broken_body_dev": {
+        "en": "{path} does not parse. Run {cmd} to see where.",
+        "bn": "{path} পড়া যাচ্ছে না। কোথায় ভুল, দেখতে {cmd} চালান।"},
     # The bank is there but no question is currently reviewed by a person:
     # waiting, not missing, so nothing here says to rebuild anything.
     "quiz_awaiting_review": {"en": "Waiting for review",
