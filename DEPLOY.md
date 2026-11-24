@@ -28,13 +28,18 @@ GitHub → the repository → **Settings** → **General** → **Danger Zone** �
    - **Python version: 3.11**. The app was tested on 3.11, and Community
      Cloud reads no file for this, so choose it here. To change it later,
      delete the app and deploy it again.
-   - **Secrets**: paste these two lines, with your real keys between the
-     quotes:
+   - **Secrets**: paste these three lines, with your real values between
+     the quotes:
 
      ```toml
      GROQ_API_KEY = "your-groq-key"
      GEMINI_API_KEY = "your-gemini-key"
+     FORBIDDEN_FIGURES_KEY = "the-same-value-as-in-your-.env"
      ```
+
+     `FORBIDDEN_FIGURES_KEY` must be the value the committed
+     `deploy/out/forbidden.hashed.json` was built with (see **Answer
+     checks** below).
 
      Nothing else. Do not add `BFA_DEV`: the developer switch stays off.
 4. **Deploy**. The first start installs the packages in `requirements.txt`
@@ -67,11 +72,16 @@ GitHub → the repository → **Settings** → **General** → **Danger Zone** �
   `deploy/` too. If only the forbidden figures changed
   (`forbidden_build.py`), `python deploy_data.py --forbidden` is enough.
 - **Answer checks.** The bundle carries the post-filter's forbidden figures
-  as hashes (`deploy/out/forbidden.hashed.json`), never the figures
-  themselves. If that file is missing, the app answers nothing and says
-  "the answer checks could not be loaded" — it never answers unchecked.
-  `deploy_data.py --check` fails if the hashes are stale or a raw figure
-  gets into the bundle.
+  as keyed hashes (HMAC-SHA256, `deploy/out/forbidden.hashed.json`), never
+  the figures themselves. The key, `FORBIDDEN_FIGURES_KEY`, is in `.env`
+  locally and in the app's Secrets, never in git. To make or change it:
+  `python -c "import secrets; print(secrets.token_hex(32))"`, put the value
+  in both places, run `python deploy_data.py --forbidden`, and commit
+  `deploy/`. If the file or the key is missing, or the key is not the one
+  the file was built with, the app answers nothing and says "the answer
+  checks could not be loaded" — it never answers unchecked.
+  `deploy_data.py --check` fails if the hashes are stale, built with
+  another key, or a raw figure gets into the bundle.
 - **Withheld data.** `livestock_grow_2026_0032` (two staff members'
   personal mobile numbers) is in no deployed file. `deploy_data.py --check`
   proves it, and fails if the chunk is ever put back.

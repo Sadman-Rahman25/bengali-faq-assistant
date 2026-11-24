@@ -47,6 +47,7 @@ fails if any question's retrieved TEXT differs.
 import argparse
 import hashlib
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -145,19 +146,20 @@ def _scrub_jsonl(src, dst):
 
 
 def build_forbidden(root="."):
-    """deploy/out/forbidden.hashed.json from out/forbidden.json. The salt is
-    kept from the existing bundle file, so a rebuild of unchanged figures
-    writes the same bytes. -> the hashed store"""
-    import secrets
+    """deploy/out/forbidden.hashed.json from out/forbidden.json, keyed with
+    FORBIDDEN_FIGURES_KEY (.env) -- the key the deployed app must hold in
+    st.secrets. HMAC is deterministic, so a rebuild of unchanged figures
+    under the same key writes the same bytes. -> the hashed store"""
     import forbidden_store
     root = Path(root)
     raw = json.loads((root / forbidden_store.RAW).read_text(encoding="utf-8"))
     dst = root / BUNDLE / FORBIDDEN
-    salt = None
-    if dst.exists():
-        salt = (json.loads(dst.read_text(encoding="utf-8"))
-                .get("_hashed") or {}).get("salt")
-    store = forbidden_store.hashed(raw, salt or secrets.token_hex(16))
+    k = forbidden_store.secret()
+    if not k:
+        raise SystemExit("%s is not set: put it in .env (and the same value "
+                         "in the app's Secrets) before building"
+                         % forbidden_store.KEY_ENV)
+    store = forbidden_store.hashed(raw, k)
     dst.parent.mkdir(parents=True, exist_ok=True)
     dst.write_text(json.dumps(store, ensure_ascii=False, indent=1,
                               sort_keys=True) + "\n",
@@ -313,8 +315,8 @@ def problems(bundle=BUNDLE, spans=None, tracked=None):
 
 def forbidden_problems(bundle=BUNDLE, raw_path=None):
     """The bundle's forbidden-figure hashes: present, hashed (no raw figure
-    in a tracked file), and -- where the local raw file exists -- built from
-    it as it stands now. -> [str]"""
+    in a tracked file), openable with FORBIDDEN_FIGURES_KEY, and -- where
+    the local raw file exists -- built from it as it stands now. -> [str]"""
     import forbidden_store
     f = bundle / FORBIDDEN
     if not f.exists():
@@ -322,6 +324,9 @@ def forbidden_problems(bundle=BUNDLE, raw_path=None):
     store = json.loads(f.read_text(encoding="utf-8"))
     if not forbidden_store.is_hashed(store):
         return [f"{FORBIDDEN}: holds raw figures, not hashes"]
+    why = forbidden_store.problem(store)
+    if why:
+        return [f"{FORBIDDEN}: {why}"]
     raw_p = Path(raw_path or forbidden_store.RAW)
     if not raw_p.exists():
         return []
@@ -332,7 +337,7 @@ def forbidden_problems(bundle=BUNDLE, raw_path=None):
     plain += [x for v in (raw.get("_units") or {}).values() for x in v]
     if any(json.dumps(x, ensure_ascii=False) in text for x in plain):
         bad.append(f"{FORBIDDEN}: holds a raw figure")
-    if forbidden_store.hashed(raw, store["_hashed"]["salt"]) != store:
+    if forbidden_store.hashed(raw, forbidden_store.secret()) != store:
         bad.append(f"{FORBIDDEN}: stale -- {raw_p} changed since it was "
                    f"built; run deploy_data.py --forbidden")
     return bad
@@ -347,23 +352,34 @@ def canary_forbidden():
         print("  canary deploy_forbidden    SKIPPED -- no local forbidden.json")
         return True
     tmp = Path(tempfile.mkdtemp())
+    env = forbidden_store.KEY_ENV
+    forbidden_store.secret()        # .env loaded BEFORE saving, or it is lost
+    saved = os.environ.get(env)
     try:
         (tmp / FORBIDDEN).parent.mkdir(parents=True)
         shutil.copyfile(forbidden_store.RAW, tmp / FORBIDDEN)
         raw_caught = any("raw figures" in b for b in forbidden_problems(tmp))
+        os.environ[env] = "canary key"
         stale = forbidden_store.hashed(
             json.loads(Path(forbidden_store.RAW).read_text(encoding="utf-8")),
-            "salt")
+            "canary key")
         clause = next(k for k in stale if not k.startswith("_"))
         stale[clause] = stale[clause][1:]
         (tmp / FORBIDDEN).write_text(json.dumps(stale), encoding="utf-8")
         stale_caught = any("stale" in b for b in forbidden_problems(tmp))
+        os.environ[env] = "another key"
+        key_caught = any("does not match" in b for b in forbidden_problems(tmp))
     finally:
+        if saved is None:
+            os.environ.pop(env, None)
+        else:
+            os.environ[env] = saved
         shutil.rmtree(tmp, ignore_errors=True)
-    caught = raw_caught and stale_caught
+    caught = raw_caught and stale_caught and key_caught
     print(f"  canary deploy_forbidden    raw copy: "
           f"{'CAUGHT' if raw_caught else 'MISSED'}, stale hashes: "
-          f"{'CAUGHT' if stale_caught else 'MISSED'}")
+          f"{'CAUGHT' if stale_caught else 'MISSED'}, wrong key: "
+          f"{'CAUGHT' if key_caught else 'MISSED'}")
     return caught
 
 

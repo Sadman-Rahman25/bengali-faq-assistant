@@ -48,6 +48,7 @@ import embed
 import deploy_data
 import faq
 import faqmatch
+import forbidden_store
 import retrieve
 from bnnorm import canon
 import ui_strings
@@ -1324,12 +1325,11 @@ def ask(question):
     import forbidden_store
     fb = forbidden_numbers()
     gold = gold_by_text().get(canon(question).strip())
-    unarmed = (forbidden_store.armed_but_missing(gold, fb)
-               if fb is not None else [])
-    if fb is None or unarmed:
-        why = ("no forbidden-figure data (out/forbidden.json or "
-               "out/forbidden.hashed.json)" if fb is None else
-               "the forbidden-figure data lacks clause(s) %s" % unarmed)
+    # No data, or hashes the key cannot open: the same refusal.
+    why = forbidden_store.problem(fb)
+    unarmed = forbidden_store.armed_but_missing(gold, fb) if not why else []
+    if why or unarmed:
+        why = why or "the forbidden-figure data lacks clause(s) %s" % unarmed
         meta = {"id": qid, "run_id": qid, "source": "demo",
                 "question_bn": question, "answered": False,
                 "infrastructure_failure": "forbidden_figures_missing",
@@ -1780,8 +1780,10 @@ def render_prefs(lang):
             label_visibility="collapsed")
 
 
-# The provider keys, by the names generate.load_key reads.
-SECRET_KEYS = (generate.KEY_ENV["groq"], generate.KEY_ENV["gemini"])
+# The provider keys, by the names generate.load_key reads, and the key of
+# the forbidden-figure hashes (forbidden_store.secret reads it the same way).
+SECRET_KEYS = (generate.KEY_ENV["groq"], generate.KEY_ENV["gemini"],
+               forbidden_store.KEY_ENV)
 
 
 def load_secrets():

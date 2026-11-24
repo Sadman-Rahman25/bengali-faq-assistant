@@ -1573,6 +1573,8 @@ def load_forbidden(path, questions):
     if store is None:
         return None, ("no forbidden-figure data at %s; build it with "
                       "forbidden_build.py" % (path or forbidden_store.RAW))
+    if forbidden_store.problem(store):
+        return None, forbidden_store.problem(store)
     unarmed = {i: forbidden_store.armed_but_missing(q, store)
                for i, q in (questions or {}).items()}
     unarmed = {i: c for i, c in unarmed.items() if c}

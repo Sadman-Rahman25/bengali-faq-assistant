@@ -55,9 +55,14 @@ def test_requirements_are_pinned_and_light():
 
 def test_the_bundle_is_clean_and_is_the_apps_index():
     import app
+    import forbidden_store
     if not os.environ.get("BFA_INDEX_DIR"):
         assert Path(app.INDEX_DIR).as_posix() == deploy_data.INDEX
-    assert deploy_data.problems() == []
+    # A machine without FORBIDDEN_FIGURES_KEY cannot open the keyed hashes;
+    # that alone is not a bundle defect. Everything else is.
+    no_key = forbidden_store.secret() is None
+    assert [p for p in deploy_data.problems()
+            if not (no_key and forbidden_store.KEY_ENV + " is not set" in p)] == []
     assert deploy_data.canary()
 
 
@@ -165,9 +170,10 @@ def test_keys_come_from_secrets_first():
     from streamlit.testing.v1 import AppTest
     import app
     saved = {k: os.environ.get(k) for k in app.SECRET_KEYS}
-    groq, gemini = app.SECRET_KEYS
+    groq, gemini, figures = app.SECRET_KEYS
     os.environ[groq] = "from-the-environment"
     os.environ[gemini] = "from-the-environment"
+    os.environ.pop(figures, None)
     d = Path(tempfile.mkdtemp())
     try:
         (d / "s.py").write_text(
@@ -175,10 +181,12 @@ def test_keys_come_from_secrets_first():
             "import app\napp.load_secrets()\n", encoding="utf-8")
         at = AppTest.from_file(str(d / "s.py"), default_timeout=60)
         at.secrets[groq] = "from-secrets"
+        at.secrets[figures] = "from-secrets"
         at.run()
         assert not at.exception, at.exception
         assert os.environ[groq] == "from-secrets"
         assert os.environ[gemini] == "from-the-environment"
+        assert os.environ[figures] == "from-secrets"     # the HMAC key too
     finally:
         shutil.rmtree(d, ignore_errors=True)
         for k, v in saved.items():

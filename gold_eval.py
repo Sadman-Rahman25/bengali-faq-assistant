@@ -1727,6 +1727,9 @@ def main():
               % (args.forbidden_numbers or "out/forbidden.json, or the "
                  "hashed copy"))
         return 2
+    if forbidden_store.problem(forbidden):
+        print("\nREFUSING: %s." % forbidden_store.problem(forbidden))
+        return 2
     unarmed = {i: forbidden_store.armed_but_missing(q, forbidden)
                for i, q in qs.items()}
     unarmed = {i: c for i, c in unarmed.items() if c}

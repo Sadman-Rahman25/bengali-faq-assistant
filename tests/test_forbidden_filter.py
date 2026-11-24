@@ -59,6 +59,36 @@ def _bundle_store():
                       .read_text(encoding="utf-8"))
 
 
+TEST_KEY = "a test key, not the deployed one"
+
+
+@contextlib.contextmanager
+def _key(value):
+    """FORBIDDEN_FIGURES_KEY set to `value` (None: unset) for the block.
+    .env is loaded first, so it cannot bring a real key back mid-test."""
+    forbidden_store.secret()
+    env = forbidden_store.KEY_ENV
+    saved = os.environ.get(env)
+    if value is None:
+        os.environ.pop(env, None)
+    else:
+        os.environ[env] = value
+    try:
+        yield
+    finally:
+        if saved is None:
+            os.environ.pop(env, None)
+        else:
+            os.environ[env] = saved
+
+
+def _keyed(raw, path):
+    """`raw` hashed under TEST_KEY, written to `path`. -> path"""
+    Path(path).write_text(json.dumps(forbidden_store.hashed(raw, TEST_KEY)),
+                          encoding="utf-8")
+    return path
+
+
 def _armed_gold():
     """The first gold question armed with forbidden figures, and its clause."""
     g = yaml.safe_load((ROOT / "gold/bootstrap.yaml").read_text(encoding="utf-8"))
@@ -84,9 +114,15 @@ def _set(obj, **values):
 
 
 def test_bundle_carries_current_hashes_not_figures():
+    """The DEPLOYED store: openable with this machine's key and current.
+    Without a key here it cannot be opened, so only its form is checked."""
     store = _bundle_store()
     assert forbidden_store.is_hashed(store)
     assert deploy_data.FORBIDDEN in deploy_data.files()
+    if forbidden_store.secret() is None:
+        print("    (no %s here: the bundle's key is not checked)"
+              % forbidden_store.KEY_ENV)
+        return
     assert deploy_data.forbidden_problems() == []
 
 
@@ -107,13 +143,14 @@ def test_hashed_and_raw_judge_alike():
     if raw is None:
         print("    (skipped: no local out/forbidden.json)")
         return
-    h = _bundle_store()
-    for clause, pairs in raw["_units"].items():
-        for pair in pairs:
-            for text in (pair, "x " + pair + " y", pair.split(" ")[0]):
-                assert (gold_eval.forbidden_violations(clause, text, raw)
-                        == gold_eval.forbidden_violations(clause, text, h)), \
-                    (clause, text)
+    h = forbidden_store.hashed(raw, TEST_KEY)
+    with _key(TEST_KEY):
+        for clause, pairs in raw["_units"].items():
+            for pair in pairs:
+                for text in (pair, "x " + pair + " y", pair.split(" ")[0]):
+                    assert (gold_eval.forbidden_violations(clause, text, raw)
+                            == gold_eval.forbidden_violations(clause, text, h)), \
+                        (clause, text)
 
 
 class _Ix:
@@ -172,16 +209,41 @@ def test_the_app_refuses_without_the_data():
 
 def test_the_app_refuses_when_an_armed_clause_is_missing():
     q, clause = _armed_gold()
-    store = _bundle_store()
-    del store[clause]
     tmp = Path(tempfile.mkdtemp())
     try:
-        (tmp / "h.json").write_text(json.dumps(store), encoding="utf-8")
-        res, calls = _ask(q["question_bn"], tmp / "no.json", tmp / "h.json")
+        h = _keyed({"other_clause": ["1"]}, tmp / "h.json")
+        with _key(TEST_KEY):
+            res, calls = _ask(q["question_bn"], tmp / "no.json", h)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
     assert res.get("unprotected") and clause in res["error"], res
     assert calls == []
+
+
+def test_the_app_refuses_without_the_key_or_with_the_wrong_one():
+    """A keyed store the app cannot open is missing data: same refusal, and
+    the reason names the key, never its value."""
+    q, clause = _armed_gold()
+    tmp = Path(tempfile.mkdtemp())
+    try:
+        h = _keyed({clause: ["1"]}, tmp / "h.json")
+        for value, why in ((None, "not set"), ("another key", "does not match")):
+            with _key(value):
+                res, calls = _ask(q["question_bn"], tmp / "no.json", h)
+                assert res.get("unprotected") and why in res["error"], res
+                assert forbidden_store.KEY_ENV in res["error"]
+                assert calls == [], calls
+                store, reason = generate.load_forbidden(str(h), {})
+                assert store is None and why in reason
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+def test_the_old_plain_sha256_store_is_refused():
+    old = {"_hashed": {"algo": "sha256", "salt": "s"}, "_units": {}}
+    with _key(TEST_KEY):
+        assert "old plain sha256" in forbidden_store.problem(old)
+        assert forbidden_store.problem({"x": ["1"]}) is None      # raw: no key
 
 
 def test_with_only_the_hashes_a_forbidden_figure_is_still_discarded():
@@ -192,9 +254,10 @@ def test_with_only_the_hashes_a_forbidden_figure_is_still_discarded():
     q, clause = _armed_gold()
     tmp = Path(tempfile.mkdtemp())
     try:
-        res, calls = _ask(q["question_bn"], tmp / "no.json",
-                          ROOT / deploy_data.BUNDLE / deploy_data.FORBIDDEN,
-                          answer_text=_decoy(raw, clause))
+        with _key(TEST_KEY):
+            res, calls = _ask(q["question_bn"], tmp / "no.json",
+                              _keyed(raw, tmp / "h.json"),
+                              answer_text=_decoy(raw, clause))
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
     assert "model" in calls
@@ -235,7 +298,14 @@ def canary():
     hit = not empty and bool(real)
     print("  canary empty_store_passes_decoy  {}=%s real=%s  [%s]"
           % (empty, real, "DETECTED" if hit else "MISSED"))
-    return hit
+    # And why problem() checks the key: hashes judged under the wrong key
+    # match nothing -- the decoy passes, and nothing says so.
+    with _key("another key"):
+        wrong = gold_eval.answer_violations(
+            q, decoy, forbidden_store.hashed(raw, TEST_KEY))
+    print("  canary wrong_key_passes_decoy   wrong key=%s  [%s]"
+          % (wrong, "DETECTED" if not wrong else "MISSED"))
+    return hit and not wrong
 
 
 def test_canary_fires():

@@ -19,7 +19,6 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
-import deploy_data  # noqa: E402
 import gold_eval as ge  # noqa: E402
 from bn_shared import quantities_in, unit_numbers_in  # noqa: E402
 
@@ -56,12 +55,21 @@ def test_other_forms_of_a_forbidden_figure_are_caught():
     if raw is None:
         print("    (skipped: no local out/forbidden.json)")
         return
-    hashed = json.loads((ROOT / deploy_data.BUNDLE / deploy_data.FORBIDDEN)
-                        .read_text(encoding="utf-8"))
-    clause, _pair, v = _amount(raw)
-    missed = [(f, which) for f in _forms(v)
-              for which, store in (("raw", raw), ("hashed", hashed))
-              if not ge.forbidden_violations(clause, "x " + f + " y", store)]
+    import forbidden_store
+    hashed = forbidden_store.hashed(raw, "a test key")     # keyed: HMAC
+    forbidden_store.secret()          # .env first, so the restore holds
+    env, saved = forbidden_store.KEY_ENV, os.environ.get(forbidden_store.KEY_ENV)
+    os.environ[env] = "a test key"
+    try:
+        clause, _pair, v = _amount(raw)
+        missed = [(f, which) for f in _forms(v)
+                  for which, store in (("raw", raw), ("hashed", hashed))
+                  if not ge.forbidden_violations(clause, "x " + f + " y", store)]
+    finally:
+        if saved is None:
+            os.environ.pop(env, None)
+        else:
+            os.environ[env] = saved
     assert not missed, missed
 
 
