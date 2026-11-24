@@ -11,7 +11,7 @@ Read with `encoding="utf-8"` — no BOM handling needed.
 
 | file | rows | key | what it holds |
 |---|---|---|---|
-| products.csv | 30 | product_id | status, availability, all three names, the availability sentence |
+| products.csv | 30 | product_id | status, availability, all three names and any aliases, the availability sentence |
 | insurers.csv | 5 | insurer_id | whether each still carries BRAC policies, and what it covers |
 | rule_updates.csv | 26 | rule_id | manual rules checked by the field team |
 | term_updates.csv | 4 | old_term | job titles, system names and words that changed (ভুক্তভোগী → সারভাইভার, BRAND.md 10.1) |
@@ -60,6 +60,17 @@ Every product has three names, and all three should match a question:
 - `name_bn` — Bengali, used in answers
 - `name_en` — official English, or the Banglish name where none exists
 - `name_banglish` — romanised Bengali, so a question typed in Banglish matches
+
+plus, where the manuals spell the name another way:
+
+- `aliases` — other spellings, `;`-separated: ঋণ for লোন (মাইগ্রেশন ঋণ),
+  a different letter (রি-শিডিউল লোন, মানিপ্ল্যান্ট), the manual's own short
+  name (লাইভস্টক গ্রো). Matched like the three names, never shown. Add only
+  spellings the manuals or officers' stored questions actually use;
+  `tests/test_registry_name_variants.py` checks that each one does.
+
+Spaces, hyphens and `+` between the parts of a name never need an alias:
+রি-ফাইন্যান্স, রিফাইন্যান্স and রি ফাইন্যান্স all match the same name.
 
 and, where `name_en` is Banglish, one more:
 

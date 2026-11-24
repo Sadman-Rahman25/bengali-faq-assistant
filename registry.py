@@ -69,6 +69,14 @@ def _rows(path):
     return list(csv.DictReader(path.read_text(encoding="utf-8").splitlines()))
 
 
+def aliases(product):
+    """products.csv `aliases`: other spellings of the product's name that the
+    manuals (or officers' stored questions) use, ';'-separated. Matched like
+    the three names; never shown. -> [str]"""
+    return [a.strip() for a in (product.get("aliases") or "").split(";")
+            if a.strip()]
+
+
 def _chunk_scope(chunks):
     """-> (clauses, manuals) of retrieved chunks. The one reading of them,
     shared by apply_rules and generate.py's pre-check -- two readings once
@@ -245,7 +253,7 @@ class Registry:
 
         for p in self.products:
             p["_rx"] = compile_names([p["name_bn"], p["name_en"],
-                                      p["name_banglish"]])
+                                      p["name_banglish"]] + aliases(p))
         for i in self.insurers:
             i["_rx"] = compile_names([i["name_bn"], i["name_en"]])
         for t in self.term_updates:
@@ -562,6 +570,12 @@ def _product_words():
     for key, name, _aliases, _pat in NAMED:
         words = [w for w in _NAME_SPLIT.split(canon(name)) if w]
         heads = [head_kind[w] for w in words if w in head_kind]
+        # A HYPHENATED PART IS ALSO A WORD WRITTEN SOLID. Officers write
+        # মানিপ্লান্ট and ছায়াসঞ্চয় for মানি-প্লান্ট and ছায়া-সঞ্চয়, and
+        # "মানিপ্লান্ট সঞ্চয়ে কত টাকা রাখা যায়?" was refused as an unknown
+        # product (QA hunt 2026-11-24, BUG-02). Kind still comes from the name.
+        words += [t.replace("-", "") for t in canon(name).split()
+                  if "-" in t.strip("-")]
         prods.append((key, heads[-1] if heads else None, words))
     df = Counter(w for _key, _kind, ws in prods for w in set(ws))
     generic = {w for w, n in df.items() if n >= _GENERIC_DF}

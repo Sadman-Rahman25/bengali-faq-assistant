@@ -161,15 +161,29 @@ def compile_names(names):
 
     A name listed in NAME_EXCLUSIONS gets its lookbehind/lookahead, so গতি
     লোন no longer matches inside প্রগতি লোন.
+
+    SPACES, HYPHENS AND '+' BETWEEN THE PARTS OF A NAME ARE OPTIONAL AND
+    INTERCHANGEABLE. The manuals themselves write মানি-প্লান্ট, মানিপ্ল্যান্ট
+    and মানি প্লান্ট, and officers type রিফাইন্যান্স for রি-ফাইন্যান্স; with
+    the hyphen matched literally, "রিফাইন্যান্স লোন কাদের দেওয়া হয়?" named no
+    product and was refused as "no product by this name" (QA hunt
+    2026-11-24, BUG-02). Spelling variants a joiner cannot reach go in the
+    registry's `aliases` column.
     """
     parts = []
     for n in sorted({(n or "").strip() for n in names if (n or "").strip()},
                     key=len, reverse=True):
-        esc = re.escape(canon(n))
-        parts.append(_guarded(n, re.sub(r"(?:\\[ ])+", r"\\s+", esc)))
+        pieces = [re.escape(p) for p in _JOIN_SPLIT.split(canon(n)) if p]
+        parts.append(_guarded(n, _JOINERS.join(pieces)))
     if not parts:
         return None
     return re.compile("|".join(parts), re.IGNORECASE)
+
+
+# what may stand between the parts of a registry name: nothing, spaces, a
+# hyphen (ASCII, U+2010/2011, en dash) or '+' (দাবি + সাধারণ লোন)
+_JOIN_SPLIT = re.compile("[\\s\\-+‐‑–]+")
+_JOINERS = "[\\s\\-+‐‑–]*"
 
 
 # --------------------------------------------------------------------------
@@ -190,12 +204,17 @@ NAMED = [
     # --- প্রগতি loan products (§1.1.2, individual financing)
     ("progoti_general_loan", "প্রগতি সাধারণ লোন", "ট্রেড লোন",
      r"প্রগতি\s*সাধারণ\s*লোন|ট্রেড\s*লোন"),
-    ("migration_loan", "মাইগ্রেশন লোন", "", r"মাইগ্রেশন\s*লোন"),
+    # The manuals also write these with ঋণ for লোন (মাইগ্রেশন ঋণ 2,
+    # রেমিটেন্স ঋণ 4, নির্ভরতা ঋণ 4 times in the deployed corpus, measured
+    # 2026-11-24); the registry carries the same spellings as aliases.
+    ("migration_loan", "মাইগ্রেশন লোন", "মাইগ্রেশন ঋণ",
+     r"মাইগ্রেশন\s*(?:লোন|ঋণ)"),
     # corpus spells it রেমিটেন্স only; ্যা alternative kept for future docs
-    ("remittance_loan", "রেমিটেন্স লোন", "রেমিট্যান্স লোন",
-     r"রেমিট(?:ে|্যা)ন্স\s*লোন"),
+    ("remittance_loan", "রেমিটেন্স লোন", "রেমিট্যান্স লোন; রেমিটেন্স ঋণ",
+     r"রেমিট(?:ে|্যা)ন্স\s*(?:লোন|ঋণ)"),
     ("agribusiness_loan", "এগ্রিবিজনেস লোন", "", r"এগ্রিবিজনেস\s*লোন"),
-    ("nirvorota_loan", "নির্ভরতা লোন", "", r"নির্ভরতা\s*লোন"),
+    ("nirvorota_loan", "নির্ভরতা লোন", "নির্ভরতা ঋণ",
+     r"নির্ভরতা\s*(?:লোন|ঋণ)"),
     # গতি never owns a heading -- item 6 inside §1.1.2, plus the changelog.
     # Lookbehind keeps it off the tail of প্রগতি লোন.
     ("goti_loan", "গতি লোন", "goti loan", r"(?<!প্র)গতি\s*লোন"),
@@ -205,10 +224,15 @@ NAMED = [
     ("prottasha_loan", "প্রত্যাশা লোন", "", r"প্রত্যাশা\s*লোন"),
     # require লোন: bare রিফাইন্যান্সিং/রিশিডিউলিং is the PROCESS, discussed in
     # §5.1.6 about insurance cover, and matching it stole the defining section.
-    ("refinance_loan", "রি-ফাইন্যান্স লোন", "রিফাইন্যান্সিং (process, §5.1.6)",
-     r"রি\s*-?\s*ফাইন্যান্স\s*লোন"),
-    ("rescheduled_loan", "রি-সিডিউলড লোন", "রি-সিডিউল লোন; রিশিডিউলিং (process)",
-     r"রি\s*-?\s*সিডিউল(?:ড)?\s*লোন"),
+    # রি-ফাইন্যান্স ঋণ: 4 times in the manuals. রিশিডিউল (শ) is how officers
+    # spell it (data/faq/match_tests.csv) and how the manual spells the stem
+    # in রি-শিডিউলিং; the product heading writes রি-সিডিউলড.
+    ("refinance_loan", "রি-ফাইন্যান্স লোন",
+     "রি-ফাইন্যান্স ঋণ; রিফাইন্যান্সিং (process, §5.1.6)",
+     r"রি\s*-?\s*ফাইন্যান্স\s*(?:লোন|ঋণ)"),
+    ("rescheduled_loan", "রি-সিডিউলড লোন",
+     "রি-সিডিউল লোন; রি-শিডিউল লোন; রিশিডিউলিং (process)",
+     r"রি\s*-?\s*[সশ]িডিউল(?:ড)?\s*লোন"),
 
     # --- savings products (§1.2)
     ("general_savings", "সাধারণ সঞ্চয়", "পাশবই সঞ্চয়; বাধ্যতামূলক সাধারণ সঞ্চয়",
