@@ -3,7 +3,7 @@
 # written by a model. See quiz_build.py's docstring.
 meta:
   note: reconstructed from out/quiz_review.md
-  n_questions: 52
+  n_questions: 53
   n_dropped_on_revalidate: 31
   hand_deleted_semantic:
   - dabi_2025_0044
@@ -424,6 +424,16 @@ meta:
     reason: 'review cancelled: progoti_0062 gained a caption line ("প্রগতি কর্মসূচির ঋণ অনুমোদন সিলিং").
       Explanation still verbatim in the chunk; nothing changed'
     date: '2026-10-26'
+  - id: Q-057
+    action: split
+    date: '2026-11-24'
+    reason: 'named no programme, and Progoti §3.9.2 (progoti_0142) gives আরএম for the step Dabi gives
+      to এএম: a Progoti officer was marked wrong for their own manual''s answer (QA hunt 2026-11-24, BUG-25).
+      Now the Dabi question, staff case named, wrong options plainly wrong for Dabi; awaiting review'
+  - id: Q-075
+    action: added
+    date: '2026-11-24'
+    reason: the Progoti half of the Q-057 split, from progoti_0142; awaiting review
   review_state:
     note: checked = an automated or Claude check; reviewed = a person read it and ticked it correct. Only
       reviewed counts for shipping. Each record holds the question's fingerprint at that time, including
@@ -1475,20 +1485,38 @@ questions:
     সিডিও (দাবি, বিসিইউপি, এসসিডিপি, এনসিডিপি) — সময়কাল: ৩ দিন ।'
 - id: Q-057
   kind: role
-  question_bn: মামলা ফাইলিং প্রক্রিয়ায় কোন ভূমিকা সহযোগিতা করবে?
+  question_bn: দাবি কর্মসূচিতে কর্মীর বিরুদ্ধে মামলায় মামলার ফাইলিংয়ে দেওয়া সমস্ত কাগজপত্র রেজিষ্টারে
+    এন্ট্রি ও কোর্ট ফাইলে সংরক্ষণের কাজে কোন ভূমিকা সহযোগিতা করবে?
   chunk_id: dabi_2025_0128
   manual_id: dabi_2025
   clause: 3.9.2
   clause_display: ৩.৯.২
   correct: এএম
   options:
-  - আরএম
+  - কর্মসূচি প্রধান
   - এএম
   - ডিএম
   - শাখা ব্যবস্থাপক
   explanation: ৩. মামলার ফাইলিংয়ে দেওয়া সমস্ত কাগজ পত্রের একসেট রেজিষ্টারে এন্ট্রি এবং আলাদা কোর্ট ফাইলের
     মাধ্যমে অফিসে সংরক্ষণ করে রাখতে হবে। এই কাজটি করবেন বাদী এবং এলসি ল’ইয়ার, সহযোগিতা করবেন এএম(দাবি)
     ।
+- id: Q-075
+  kind: role
+  question_bn: প্রগতি কর্মসূচিতে কর্মীর বিরুদ্ধে মামলায় মামলার ফাইলিংয়ে দেওয়া সমস্ত কাগজপত্র রেজিষ্টারে
+    এন্ট্রি ও কোর্ট ফাইলে সংরক্ষণের কাজে কোন ভূমিকা সহযোগিতা করবে?
+  chunk_id: progoti_0142
+  manual_id: progoti
+  clause: 3.9.2
+  clause_display: ৩.৯.২
+  correct: আরএম
+  options:
+  - ডিএম
+  - শাখা ব্যবস্থাপক
+  - আরএম
+  - কর্মসূচি প্রধান
+  explanation: ৩. মামলার ফাইলিংয়ে দেওয়া সমস্ত কাগজ পত্রের একসেট রেজিষ্টারে এন্ট্রি এবং আলাদা কোর্ট ফাইলের
+    মাধ্যমে অফিসে সংরক্ষণ করে রাখতে হবে। এই কাজটি করবেন বাদী এবং এলসি ল’ইয়ার, সহযোগিতা করবেন এএম(দাবি)
+    এবং আরএম(প্রগতি)।
 - id: Q-060
   kind: figure
   question_bn: বিভাগীয় অফিসের অতিথি আপ্যায়ন বিলের বাজেট কত টাকা?
