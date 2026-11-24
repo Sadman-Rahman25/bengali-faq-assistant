@@ -50,7 +50,7 @@ from pathlib import Path
 
 import yaml
 
-from bn_shared import (BN_DIGITS, canon, canon_pattern, fold_digits,
+from bn_shared import (BN_DIGITS, UNUM_RX, canon, canon_pattern, fold_digits,
                        unit_numbers_in)
 
 NUM_RX = re.compile(rf"[{BN_DIGITS}0-9][{BN_DIGITS}0-9,\.]*")
@@ -468,21 +468,52 @@ def naive_contains(needle, haystack):
     return needle in haystack
 
 
+_DIGITS_CLASS = "0-9০-৯"
+# what may stand around the figures of a FIGURE-ONLY fact: spacing,
+# punctuation, the currency word and sign, and the words that join figures
+# ("১২ ও ১৮ মাস", "৫০ থেকে ৭০") -- a list of figures is still only figures
+_FIGURE_FILLER = re.compile(
+    "[\\s,.;:।()\\-–/৳]+|টাকা|এবং|অথবা|থেকে|পর্যন্ত|হতে|ও|বা")
+
+
+def _figure_only(f):
+    """Is this (canon'd) fact nothing but figures with their units?"""
+    rest = UNUM_RX.sub(" ", f)
+    rest = NUM_RX.sub(" ", rest)
+    return bool(NUM_RX.search(f)) and not _FIGURE_FILLER.sub("", rest)
+
+
 def fact_present(fact, answer):
     """
     Nukta- and zero-width-tolerant containment, plus numeric equality for
     facts that are figures. Never plain `in`.
+
+    THE NUMBERS ARE NOT THE FACT (QA hunt 2026-11-24, BUG-05). The fallback
+    credited any fact whose numbers all appeared anywhere in the answer:
+    G-208's wrong approver, G-206's বিএম for আরএম, all six of G-223's step
+    names from "১ম" and "৬টি", "12 months" for an answer saying 12% -- and
+    with no digit boundary, 2500 inside 25000. 33 of the 71 literal facts
+    carry a number. Now the literal match is bounded by digits, and the
+    numeric fallback -- meant to tolerate "২৪ %" against "২৪%" -- applies only
+    to a fact that is figures and nothing else, and compares each figure
+    WITH its unit.
     """
     a = canon(answer)
     f = canon(fact)
-    if canon_pattern(f).search(a):
+    pat = canon_pattern(f).pattern
+    if f[:1].isdigit():
+        pat = "(?<![%s])" % _DIGITS_CLASS + pat
+    if f[-1:].isdigit():
+        pat = pat + "(?![%s])" % _DIGITS_CLASS
+    if re.search(pat, a):
         return True
+    if not _figure_only(f):
+        return False
+    # every figure of the fact, and every figure-with-unit, must be there
     fnums = {fold_digits(x).replace(",", "") for x in NUM_RX.findall(f)}
-    if fnums:
-        anums = {fold_digits(x).replace(",", "") for x in NUM_RX.findall(a)}
-        if fnums <= anums:
-            return True
-    return False
+    anums = {fold_digits(x).replace(",", "") for x in NUM_RX.findall(a)}
+    return (bool(fnums) and fnums <= anums
+            and set(unit_numbers_in(f)) <= set(unit_numbers_in(a)))
 
 
 def norm_cite(c):
