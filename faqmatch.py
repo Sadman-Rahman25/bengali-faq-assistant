@@ -182,7 +182,7 @@ def questions(rows=None):
 def content_words(question):
     """The words of a question that say what is asked."""
     return [w for w in _WORD.findall(canon(question or ""))
-            if len(w) >= 2 and w.lower() not in STOP]
+            if (len(w) >= 2 or w.isdigit()) and w.lower() not in STOP]
 
 
 def _covered(word, text):
@@ -190,8 +190,15 @@ def _covered(word, text):
     if _BN.search(word):
         return any(registry._term_rx(s).search(text)
                    for s in registry._stems(word))
-    stem = re.escape(word.lower().rstrip("s"))
-    return re.search(r"(?<![a-z])" + stem, text.lower()) is not None
+    # A FIGURE IS A WHOLE NUMBER, a plural loses one "s" (BUG-20): "৬ মাস"
+    # passed for the 18-month loan (single digits were dropped), "২০ টাকা"
+    # was covered by 200, and "loss" stemmed to "lo" matched "loan".
+    if word.isdigit():
+        return re.search(r"(?<![0-9])%s(?![0-9])" % word, text) is not None
+    w = word.lower()
+    if w.endswith("s") and not w.endswith("ss") and len(w) > 3:
+        w = w[:-1]
+    return re.search(r"(?<![a-z])" + re.escape(w), text.lower()) is not None
 
 
 def uncovered(question, row):
