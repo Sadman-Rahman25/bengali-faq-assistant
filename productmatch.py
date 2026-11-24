@@ -90,6 +90,59 @@ def products_in(text):
     return [k for k, _n, _a, rx in _NAMED_RX if rx.search(t)]
 
 
+# --------------------------------------------------------------------------
+# Registry names: per-literal exclusions.
+#
+# The registry's names (data/registry/*.csv) are data the field team edits,
+# so they cannot carry lookbehinds the way NAMED's patterns do -- goti_loan's
+# `(?<!প্র)গতি` below, দাবি's `(?<!বিমা)` above. This table supplies them for
+# compile_names, in the same convention role_exclusions.py documents for
+# roles: a per-literal exclusion naming the longer string the literal must
+# not count inside. NOT a general word-boundary guard: that would change every
+# name at once, and Bengali names inflect at the end (লোনের, সঞ্চয়ের).
+#
+# literal, as written in a registry name column -> longer strings it must not
+# count inside. Each longer string must END or START with the literal; it
+# becomes a lookbehind or a lookahead, and anything else is refused when the
+# registry loads. Latin is compared case-insensitively, as compile_names
+# matches. Keep entries narrow, and say where each was seen.
+NAME_EXCLUSIONS = {
+    # Defect #3 of the docstring again, through compile_names: products.csv's
+    # goti_loan names matched inside প্রগতি লোন, so Progoti-loan questions were
+    # told গতি লোন is suspended, and date questions were withheld by
+    # not_available row 8 (gold G-202, G-204; data/faq/match_tests.csv).
+    # QA hunt 2026-11-24, BUG-01.
+    "গতি লোন": ["প্রগতি লোন"],
+    "Goti Loan": ["Progoti Loan"],
+    # "দীর্ঘমেয়াদী সঞ্চয়ের স্বপ্ন" -- long-term savings as a goal, in prose
+    # (dabi_2025_0030, progoti_0037) -- is not the term-savings product.
+    "মেয়াদী সঞ্চয়": ["দীর্ঘমেয়াদী সঞ্চয়"],
+}
+
+
+def _excl_key(s):
+    return re.sub(r"\s+", " ", canon(s or "").strip()).casefold()
+
+
+_EXCLUSIONS = {_excl_key(k): v for k, v in NAME_EXCLUSIONS.items()}
+
+
+def _guarded(name, body):
+    """`body` (the escaped pattern of `name`) with its exclusions attached."""
+    key = _excl_key(name)
+    before, after = [], []
+    for ctx in _EXCLUSIONS.get(key, ()):
+        c = _excl_key(ctx)
+        if c != key and c.endswith(key):
+            before.append("(?<!%s)" % re.escape(c[:-len(key)]))
+        elif c != key and c.startswith(key):
+            after.append("(?!%s)" % re.escape(c[len(key):]))
+        else:
+            raise ValueError("NAME_EXCLUSIONS[%r]: %r neither starts nor ends "
+                             "with the name" % (name, ctx))
+    return "".join(before) + body + "".join(after)
+
+
 def compile_names(names):
     """Compile arbitrary display names into one alternation pattern.
 
@@ -105,12 +158,15 @@ def compile_names(names):
     so a romanised name like "Projukti Loan" matches a question typed
     "projukti loan ki ache?". Case folding is safe here because it touches
     only Latin: Bengali has no case.
+
+    A name listed in NAME_EXCLUSIONS gets its lookbehind/lookahead, so গতি
+    লোন no longer matches inside প্রগতি লোন.
     """
     parts = []
     for n in sorted({(n or "").strip() for n in names if (n or "").strip()},
                     key=len, reverse=True):
         esc = re.escape(canon(n))
-        parts.append(re.sub(r"(?:\\[ ])+", r"\\s+", esc))
+        parts.append(_guarded(n, re.sub(r"(?:\\[ ])+", r"\\s+", esc)))
     if not parts:
         return None
     return re.compile("|".join(parts), re.IGNORECASE)
@@ -157,8 +213,11 @@ NAMED = [
     # --- savings products (§1.2)
     ("general_savings", "সাধারণ সঞ্চয়", "পাশবই সঞ্চয়; বাধ্যতামূলক সাধারণ সঞ্চয়",
      r"সাধারণ\s*সঞ্চয়|পাশবই\s*সঞ্চয়"),
+    # not inside দীর্ঘমেয়াদী সঞ্চয় (long-term savings as a goal, in prose:
+    # dabi_2025_0030, progoti_0037) -- the same exclusion NAME_EXCLUSIONS
+    # gives the registry's name
     ("term_savings", "মেয়াদী সঞ্চয়", "মেয়াদি সঞ্চয়; সঞ্চয় স্কীম",
-     r"মেয়াদ[িী]\s*সঞ্চয়"),
+     r"(?<!দীর্ঘ)মেয়াদ[িী]\s*সঞ্চয়"),
     ("monthly_profit_savings", "মাসিক মুনাফাভিত্তিক সঞ্চয় প্রকল্প", "",
      r"মাসিক\s*মুনাফা\s*ভিত্তিক\s*সঞ্চয়|মাসিক\s*মুনাফাভিত্তিক\s*সঞ্চয়"),
     ("double_profit_savings", "দ্বিগুণ মুনাফাভিত্তিক সঞ্চয় প্রকল্প", "",
