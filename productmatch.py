@@ -173,8 +173,10 @@ def compile_names(names):
     # "Health Loan / Medical Treatment Loan" is two names, and in Latin the
     # head noun alternates the way লোন/ঋণ do: "goti rin" is Goti Loan.
     # Neither matched, so a suspended product asked about in English or
-    # Banglish got no notice (QA hunt 2026-11-24, BUG-18).
-    names = {x.strip() for n in names for x in (n or "").split("/")}
+    # Banglish got no notice (QA hunt 2026-11-24, BUG-18). Only a slash WITH
+    # SPACES separates names: "শাখা/এলাকা ব্যবস্থাপক-প্রগতি/এডিসি" in
+    # term_updates is one term, and split it matched plain শাখা ব্যবস্থাপক.
+    names = {x.strip() for n in names for x in re.split(r"\s+/\s+", n or "")}
     parts = []
     for n in sorted({n for n in names if n}, key=len, reverse=True):
         pieces = [re.escape(p) for p in _JOIN_SPLIT.split(canon(n)) if p]
