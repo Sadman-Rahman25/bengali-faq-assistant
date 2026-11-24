@@ -219,9 +219,18 @@ def bn_digits(text):
 
 
 def _words(text):
-    """Distinctive content words of a Bengali string, canon'd."""
-    return {w for w in canon(text or "").replace("।", " ").split()
-            if len(w) >= MIN_WORD}
+    """Distinctive content words of a Bengali string, canon'd.
+
+    Punctuation is stripped from each word's edges: "বন্ধ," in row 8's reply
+    and "হয়েছে?" in a question never equalled the bare words, so the
+    "when did it stop" row fired for none of the suspended products (QA hunt
+    2026-11-24, BUG-17)."""
+    words = (w.strip(_WORD_EDGE)
+             for w in canon(text or "").replace("।", " ").split())
+    return {w for w in words if len(w) >= MIN_WORD}
+
+
+_WORD_EDGE = ",.;:!?\"'()[]{}“”‘’—–-/৷॥"
 
 
 def _manual_ids(root):
@@ -430,9 +439,14 @@ class Registry:
                                 _hits=_term_hits(r, question)))
                 continue
             subject = " ".join((r.get("reason") or "", r.get("bot_says_bn") or ""))
+            # A row that LISTS a status is about every product with it: row 8's
+            # reason spells এককালীন স্থায়ী সঞ্চয় without প্রকল্প, so that
+            # product's name never matched its own row (BUG-17).
+            listed = (r.get("lists") or "").strip()
             named = [p for p in self.products
                      if p["_rx"] and p["_rx"].search(q)
-                     and p["_rx"].search(canon(subject))]
+                     and (p["_rx"].search(canon(subject))
+                          or (listed and p.get("status") == listed))]
             named += [i for i in self.insurers
                       if i["_rx"] and i["_rx"].search(q)
                       and i["_rx"].search(canon(subject))]
