@@ -99,7 +99,6 @@ def test_canary_fires():
 
 
 def main():
-    sys.stdout.reconfigure(encoding="utf-8")
     for t, v, fg, bg, r in sorted(_pairs(), key=lambda p: p[4])[:6]:
         print(f"    lowest: {t}/{v} {fg} on {bg} {r:.2f}:1")
     tests = [v for k, v in sorted(globals().items())
@@ -117,4 +116,6 @@ def main():
 
 
 if __name__ == "__main__":
+    from console import utf8_stdio
+    utf8_stdio()
     sys.exit(main())

@@ -458,7 +458,6 @@ def main(argv=None):
     ap.add_argument("--size", nargs="*", default=list(SIZES))
     ap.add_argument("--dom", help="print the condensed DOM of one state")
     args = ap.parse_args(argv)
-    sys.stdout.reconfigure(encoding="utf-8")
     os.chdir(ROOT)
     every = {**STATES, **EXTRA}
     if args.dom:
@@ -491,4 +490,6 @@ def main(argv=None):
 
 # Convention 1: importing this module never writes, reads or serves.
 if __name__ == "__main__":
+    from console import utf8_stdio
+    utf8_stdio()
     sys.exit(main())

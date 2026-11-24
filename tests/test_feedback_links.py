@@ -189,7 +189,6 @@ def test_canary_fires():
 
 def main():
     setup_module(None)
-    sys.stdout.reconfigure(encoding="utf-8")
     tests = [v for k, v in sorted(globals().items())
              if k.startswith("test_") and callable(v)]
     bad = 0
@@ -205,4 +204,6 @@ def main():
 
 
 if __name__ == "__main__":
+    from console import utf8_stdio
+    utf8_stdio()
     sys.exit(main())
