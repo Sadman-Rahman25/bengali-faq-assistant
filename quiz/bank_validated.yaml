@@ -776,9 +776,9 @@ meta:
         by: Pilot review
         fingerprint: cded91edbdf067de
       Q-057:
-        date: '2026-10-20'
+        date: '2026-11-24'
         by: Pilot review
-        fingerprint: 5fab454c01e7d209
+        fingerprint: a1d87b01a24d681e
       Q-060:
         date: '2026-10-20'
         by: Pilot review
@@ -855,6 +855,10 @@ meta:
         date: '2026-10-20'
         by: Pilot review
         fingerprint: 9818cdbbb35ca981
+      Q-075:
+        date: '2026-11-24'
+        by: Pilot review
+        fingerprint: dc37bdfb7f5b0bfe
 questions:
 - id: Q-001
   kind: figure
