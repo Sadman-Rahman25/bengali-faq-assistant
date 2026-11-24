@@ -46,7 +46,7 @@ from pathlib import Path
 
 import embed
 from embed import (gold_scoreability, load_corpus, load_questions,
-                   locate_gold_chunks, manual_of)
+                   locate_gold_chunks, manual_of, scope_manuals)
 
 KS = (1, 3, 5, 10)
 
@@ -174,8 +174,14 @@ def evaluate(ix, corpus, questions, ks=KS):
 
         variants = [q["question_bn"]] + list(q.get("question_variants") or [])
         per_variant = []
+        # A manual-scoped question's twins are collapsed to ITS manual's copy,
+        # as retrieve.dump_retrieved does; left unset, which twin survived
+        # was arbitrary (BUG-21, with retrieve's tie order).
+        scoped = scope_manuals(q, manuals)
+        prefer = next(iter(scoped)) if scoped and len(scoped) == 1 else None
         for v in variants:
-            hits = ix.search(v, k=max(ks))
+            hits = (ix.search(v, k=max(ks), prefer_manual=prefer) if prefer
+                    else ix.search(v, k=max(ks)))
             ids = [h["chunk_id"] for h in hits]
             per_variant.append({
                 "query": v,

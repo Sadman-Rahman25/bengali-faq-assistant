@@ -547,7 +547,9 @@ def expand_banglish(q):
 # ------------------------------------------------------- gold fact locating
 
 def _dup_expand(cid, by_id):
-    """cid plus every chunk EXPLICITLY DECLARED its duplicate by dedupe.py.
+    """cid plus every chunk EXPLICITLY DECLARED its duplicate by dedupe.py --
+    of the SAME CLAUSE. gold_scoreability then keeps only the twins in the
+    question's manual scope.
 
     Declared, never inferred. dedupe.py writes dup_members at a similarity
     threshold of exactly 1.000 and documents why 0.95 is unsafe: 35 pairs
@@ -555,13 +557,35 @@ def _dup_expand(cid, by_id):
     by comparing text would reintroduce precisely the implicit text-matching
     this function exists to remove, at a threshold nobody chose.
 
-    NOTE: CORPUS_FILES currently point at *_final.jsonl, which do NOT carry
-    dup_* -- the annotation lives in *_dedup.jsonl and was dropped when the
-    final files were regenerated. Until dedupe.py is re-run over the final
-    corpus this expansion is inert and a ref resolves to exactly one chunk.
+    NOT INERT ANY MORE, AND IT INFLATED RECALL. The final chunk files now
+    carry dup_members (277 rows per docx manual), so every gold ref expanded
+    to its twin in the OTHER manual: a Dabi-scoped question scored a hit on
+    a Progoti-only retrieval (G-219 @1, G-201 @3), breaking the rule this
+    module states for manual-scoped questions. And dedupe groups by body
+    without the heading, so one group (dec793329503) joins §5.1.8 with
+    §5.1.9: G-223's §5.1.8 gold set accepted two §5.1.9 chunks (QA hunt
+    2026-11-24, BUG-21). A twin now counts only within the question's manual
+    scope and only for the same clause.
     """
+    from dedupe import clause_of
     c = by_id.get(cid) or {}
-    return {cid} | set(c.get("dup_members") or [])
+    out = {cid}
+    for m in c.get("dup_members") or []:
+        t = by_id.get(m)
+        if t is None or clause_of(t) != clause_of(c):
+            continue
+        out.add(m)
+    return out
+
+
+def scope_manuals(q, known):
+    """The manual ids a question's manual_scope names, or None when it names
+    no particular one (any / both / ambiguous, or nothing)."""
+    from validate_gold import scope_manual_id
+    sc = q.get("manual_scope")
+    ids = {scope_manual_id(s, known)
+           for s in (sc if isinstance(sc, list) else [sc])}
+    return None if None in ids else ids
 
 
 def gold_scoreability(questions, corpus):
@@ -586,9 +610,11 @@ def gold_scoreability(questions, corpus):
     """
     by_id = {c["chunk_id"]: c for c in corpus}
     known = set(by_id)
+    known_manuals = {manual_of(c) for c in corpus}
     out = {}
     for q in questions:
         facts, judged, reasons = {}, {}, []
+        in_scope = scope_manuals(q, known_manuals)
         for f in q.get("gold_facts") or []:
             txt = fact_text(f)
             if is_todo(txt):
@@ -633,7 +659,10 @@ def gold_scoreability(questions, corpus):
                 facts[txt] = set()
                 reasons.append(err)
                 continue
-            tgt = _dup_expand(cid, by_id) & known
+            # a twin in another manual is no gold for a manual-scoped question
+            tgt = {t for t in _dup_expand(cid, by_id) & known
+                   if t == cid or in_scope is None
+                   or manual_of(by_id[t]) in in_scope}
             if not tgt:
                 reasons.append(f"ref names a chunk not in the corpus: {cid}")
             facts[txt] = tgt
