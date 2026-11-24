@@ -1167,7 +1167,7 @@ def cite_match(citations, chunks):
     by_chunk  {chunk_id: [citation, ...]} for every chunk a citation names
     orphans   [citation, ...] naming NO retrieved chunk
 
-    ONE COMPARISON, SHARED WITH THE METRIC. gold_eval.norm_cite is what
+    ONE COMPARISON, SHARED WITH THE METRIC. gold_eval.cite_covers is what
     cite_ok uses to decide whether a citation matched, and it is what this
     uses to decide whether to badge a chunk. A second matcher here would
     drift from the score, and the drift would be invisible in the worst
@@ -1187,18 +1187,18 @@ def cite_match(citations, chunks):
     alone can return three. Every chunk a citation legitimately names is
     badged; picking one would assert a precision the citation does not have.
     """
-    from gold_eval import norm_cite
+    from gold_eval import cite_covers
     by_chunk, orphans = {}, []
     for cite in citations or []:
-        c = norm_cite(cite)
         hit = False
         for ch in chunks:
             if not ch.get("clause"):
                 continue
             # The chunk's own citation, in the form the model was shown.
-            own = norm_cite(f'{ch["manual_id"]} §{ch["clause"]}')
-            # cite_ok's test, both directions, unchanged.
-            if own and (own in c or c in own):
+            own = f'{ch["manual_id"]} §{ch["clause"]}'
+            # cite_ok's test: the same manual, this clause or a sub-clause.
+            # A bare manual id badges nothing and is an orphan (BUG-09).
+            if cite_covers(own, cite):
                 by_chunk.setdefault(ch["chunk_id"], []).append(cite)
                 hit = True
         if not hit:

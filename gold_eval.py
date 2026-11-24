@@ -520,6 +520,39 @@ def norm_cite(c):
     return canon(c).replace("§", "").replace(" ", "").lower()
 
 
+def parse_cite(c):
+    """'progoti §2.1.2' -> ('progoti', '2.1.2'). A bare manual id has no
+    clause ('dabi_2025' -> ('dabi_2025', '')); '§3.9.6' has no manual.
+    Digits folded; spaces, case, underscores and markdown ignored in the
+    manual id; a trailing full stop dropped from the clause."""
+    s = canon(c or "").strip().strip("*`").strip()
+    manual, _sep, clause = s.partition("§")
+    manual = re.sub(r"[\s_\-]+", "", manual).lower()
+    clause = re.sub(r"\s+", "", clause).rstrip(".").lower()
+    return manual, clause
+
+
+def cite_covers(expected, got):
+    """Does citation `got` cite what `expected` names?
+
+    EQUALITY, NOT SUBSTRING (QA hunt 2026-11-24, BUG-09). The test was
+    "either string inside the other", so "dabi_2025" (no clause), "dabi_2025
+    §", "§3.9.6" (no manual), "progoti §2.1" (the parent), "§1.10" for §1.1
+    and even "p" all scored as the right citation -- and the page badged every
+    chunk of a manual CITED for a bare manual id. Now the manual must be the
+    same, and the clause the expected one or a sub-clause of it (§2.1.2(গ)
+    cites §2.1.2; §2.1 does not). An expected citation with no clause -- the
+    livestock manual has none -- is covered by any citation of that manual."""
+    em, ec = parse_cite(expected)
+    gm, gc = parse_cite(got)
+    if not em or em != gm:
+        return False
+    if not ec:
+        return True
+    return bool(gc) and (gc == ec or gc.startswith(ec + ".")
+                         or gc.startswith(ec + "("))
+
+
 # ------------------------------------------- was the citation even possible
 # A METRIC THAT CHARGES FOR THE STRUCTURALLY IMPOSSIBLE CANNOT IMPROVE, and
 # citation accuracy was one. Measured on the 17-question real run: 6 of the
@@ -730,9 +763,7 @@ def cite_ok(expected, got, mode="all"):
     """
     if not expected:
         return None                               # not scored
-    g = {norm_cite(x) for x in got}
-    hit = [any(norm_cite(e) in x or x in norm_cite(e) for x in g)
-           for e in expected]
+    hit = [any(cite_covers(e, x) for x in got or []) for e in expected]
     return any(hit) if mode == "any" else all(hit)
 
 

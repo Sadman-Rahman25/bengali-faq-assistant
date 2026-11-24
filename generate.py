@@ -1723,16 +1723,15 @@ def _twin_headings():
 
 def cited_chunks(cites, chunks):
     """The retrieved chunks the citations name, matched exactly as
-    app.cite_match and the citation metric match them (gold_eval.norm_cite).
+    app.cite_match and the citation metric match them (gold_eval.cite_covers).
     -> [chunk], in context order"""
-    from gold_eval import norm_cite
-    want = [norm_cite(c) for c in cites or []]
+    from gold_eval import cite_covers
     out = []
     for ch in chunks or []:
         if not ch.get("clause"):
             continue
-        own = norm_cite(f'{ch["manual_id"]} §{ch["clause"]}')
-        if own and any(own in c or c in own for c in want):
+        own = f'{ch["manual_id"]} §{ch["clause"]}'
+        if any(cite_covers(own, c) for c in cites or []):
             out.append(ch)
     return out
 
