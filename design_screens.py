@@ -14,7 +14,7 @@ is already set), so no real key can reach the process.
 
 FOR EACH SCREEN -- Ask before and after a question, the FAQ with one item
 open, the quiz after a wrong answer; English and Bangla; light and dark;
-1280px and 390px -- a full-page screenshot, and these checks:
+1280px, 390px and 360px -- a full-page screenshot, and these checks:
 
   contrast   every run of text in the page body, composited through every
              ancestor's background and opacity (the method of
@@ -23,6 +23,10 @@ open, the quiz after a wrong answer; English and Bangla; light and dark;
   stitch     no text inside the stitch's box (the question card, opaque
              and in front of it, excepted)
   logo       nothing inside the logo's clear space (BRAND.md 2.3)
+  tabs       the three tabs fit the row, none scrolled out of sight, no
+             scroll arrow shown, each at least 44px tall
+  stitch on  below 640px the stitch is not shown at all (BRAND.md 5)
+  phone
 
 Needs Playwright and Edge or Chromium (the dev .venv has both).
 """
@@ -59,7 +63,7 @@ EXTRA = {   # 1280px, light, English only: the other answer kinds
     "ask_products": {"kind": "products"},
     "ask_multi": {"kind": "multi"},
 }
-SIZES = {"1280": (1280, 900), "390": (390, 844)}
+SIZES = {"1280": (1280, 900), "390": (390, 844), "360": (360, 800)}
 
 
 # --------------------------------------------------------- the stub side
@@ -193,7 +197,8 @@ CHECK_JS = r"""() => {
   const ratio = (a, b) => { const x = lum(a), y = lum(b);
                             return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
   const visible = el => el.checkVisibility({checkOpacity: true, checkVisibilityCSS: true});
-  const out = {contrast: [], cut: [], stitch: [], logo: [], hscroll: 0};
+  const out = {contrast: [], cut: [], stitch: [], logo: [], tabs: [],
+               hscroll: 0};
   const texts = [];
   const walk = document.createTreeWalker(main, NodeFilter.SHOW_TEXT);
   const seen = new Set();
@@ -245,6 +250,7 @@ CHECK_JS = r"""() => {
   // box is sampled every 3px and tested against the paths themselves --
   // the stitch's box is mostly empty, so a box test would say little.
   const stitch = document.querySelector('.bfa-hero .bfa-stitch');
+  out.stitch_on_phone = !!(stitch && innerWidth <= 640 && visible(stitch));
   if (stitch && visible(stitch)) {
     const hero = stitch.closest('.bfa-hero').getBoundingClientRect();
     const inv = stitch.getScreenCTM().inverse();
@@ -274,6 +280,23 @@ CHECK_JS = r"""() => {
     const textBottom = Math.max(...texts.filter(e => e.closest('.bfa-hero'))
                                       .map(e => e.getBoundingClientRect().bottom));
     out.stitch_gap = Math.round(top - textBottom);
+  }
+  // THE TABS: all three inside the row, nothing to scroll to, 44px tall.
+  const list = document.querySelector('.st-key-tabs [role="tablist"]');
+  if (list) {
+    if (list.scrollWidth > list.clientWidth + 1)
+      out.tabs.push({overflow: list.scrollWidth - list.clientWidth});
+    const box = list.getBoundingClientRect();
+    for (const tab of list.querySelectorAll('[role="tab"]')) {
+      const r = tab.getBoundingClientRect();
+      if (r.left < box.left - 1 || r.right > box.right + 1 || r.right > innerWidth + 1)
+        out.tabs.push({outside: tab.textContent.trim()});
+      if (r.height < 44) out.tabs.push({short: tab.textContent.trim(), h: Math.round(r.height)});
+    }
+    for (const id of ['stTabsScrollLeft', 'stTabsScrollRight']) {
+      const a = document.querySelector('.st-key-tabs [data-testid="' + id + '"]');
+      if (a && visible(a)) out.tabs.push({arrow: id});
+    }
   }
   out.fonts = [...new Set([...document.fonts].filter(f => f.status === 'loaded')
                            .map(f => f.family + ' ' + f.weight))].sort();
@@ -450,6 +473,7 @@ def main(argv=None):
     for name, r in report.items():
         problems = {k: v for k, v in r.items()
                     if v and k not in ("hscroll", "fonts", "stitch_gap")}
+        # (stitch_on_phone is a plain true/false: true is the problem.)
         if r.get("stitch_gap") is not None and r["stitch_gap"] < 8:
             problems["stitch_gap"] = r["stitch_gap"]
         if r["hscroll"]:

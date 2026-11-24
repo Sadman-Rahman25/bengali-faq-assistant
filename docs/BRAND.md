@@ -211,7 +211,7 @@ Line height is 1.4 for body text and 1.0–1.25 for headings.
 
 **In the web app [Project standard].** `assets/stitch.svg` and `assets/brac-logo.svg` come from the official BRAC certificate template, and `assets/mf-illustration.svg` from the official BRAC social-media template, extracted as vectors unchanged. CSS sets their colour through `currentColor`, and they are only ever scaled uniformly.
 
-Since Direction B (November 2026), the stitch appears on the Ask page only. It sits low in the magenta band, in white at 55% opacity. The question card covers its left arc and the gap between its arcs. The right arc runs out from behind the card. No line of text crosses it: `design_screens.py` tests the drawn paths against every text box, in both languages, at desktop and phone widths.
+Since Direction B (November 2026), the stitch appears on the Ask page only. It sits low in the magenta band, in white at 55% opacity. The question card covers its left arc and the gap between its arcs. The right arc runs out from behind the card. No line of text crosses it: `design_screens.py` tests the drawn paths against every text box, in both languages. **Below 640px (phones) the stitch is not shown.** At that width its line is too fine to read as a stitch, and thickening it is not allowed (see the rules below). `design_screens.py` checks that it is hidden at 390px and 360px.
 
 **Rules:**
 

@@ -543,19 +543,24 @@ header[data-testid="stHeader"] { display: none; }
 [data-testid="stBaseButton-primary"]:focus-visible {
     box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--brand) !important; }
 
-/* SECONDARY BUTTONS: "Open it in the FAQ", Yes / Report a problem, Start a
-   new round. OUTLINED in the link colour on the page, and on hover the
-   magenta tint -- never a magenta fill, which is the page's one main
-   action. IN stMain ONLY: Streamlit's own local-server card is outside it
-   and keeps its own look. */
-[data-testid="stMain"] [data-testid="stBaseButton-secondary"] {
+/* SECONDARY BUTTONS: "Open it in the FAQ", Yes / Report a problem (buttons,
+   or links to the feedback form), Start a new round. OUTLINED in the link
+   colour on the page, and on hover the magenta tint -- never a magenta
+   fill, which is the page's one main action. IN stMain ONLY: Streamlit's
+   own local-server card is outside it and keeps its own look. */
+[data-testid="stMain"] [data-testid="stBaseButton-secondary"],
+[data-testid="stMain"] [data-testid="stBaseLinkButton-secondary"] {
     background-color: var(--card) !important; color: var(--accent) !important;
     border: 1.5px solid var(--accent) !important; border-radius: 12px !important;
     min-height: 44px; }
-[data-testid="stMain"] [data-testid="stBaseButton-secondary"] p {
+[data-testid="stMain"] [data-testid="stBaseButton-secondary"] p,
+[data-testid="stMain"] [data-testid="stBaseLinkButton-secondary"] p,
+[data-testid="stMain"] [data-testid="stBaseLinkButton-secondary"] span {
     color: var(--accent) !important; font-size: var(--chrome); font-weight: 700; }
 [data-testid="stMain"] [data-testid="stBaseButton-secondary"]:hover,
-[data-testid="stMain"] [data-testid="stBaseButton-secondary"]:focus-visible {
+[data-testid="stMain"] [data-testid="stBaseButton-secondary"]:focus-visible,
+[data-testid="stMain"] [data-testid="stBaseLinkButton-secondary"]:hover,
+[data-testid="stMain"] [data-testid="stBaseLinkButton-secondary"]:focus-visible {
     background-color: var(--tint) !important; }
 
 /* DISABLED, every button: must still read, and look unavailable. */
@@ -635,17 +640,31 @@ details:not([open]) [data-testid="stExpanderDetails"] { display: none; }
       padding: 0 var(--g) 8px !important;
       background: var(--top-bg); justify-content: flex-end !important; }
   .st-key-prefs button[role="radio"] { min-height: 44px !important; }
-  /* The tabs scroll sideways rather than wrap. */
+  /* ALL THREE TABS FIT, at 360px in Bangla (the longest: 295px of 328):
+     15px labels, 8px each side, and the row shared out between them.
+     44px tall stays. Streamlit's scroll arrows go: it sets them when the
+     list is first drawn, before the fonts load, and does not look again
+     (a ResizeObserver on the list, which a font swap does not resize).
+     overflow-x stays as the fallback: if a font a phone substitutes is
+     wider, the row still swipes. design_screens.py checks the fit. */
   .st-key-tabs [role="tablist"] {
       flex-wrap: nowrap !important; overflow-x: auto; scrollbar-width: none;
       min-height: 56px; }
-  .st-key-tabs [data-testid="stTab"] { flex: none; }
+  .st-key-tabs [data-testid="stTab"] { flex: 1 1 auto; padding: 0 8px;
+      justify-content: center; }
+  .st-key-tabs [data-testid="stTab"] p { font-size: 15px; }
+  .st-key-tabs [data-testid="stTab"][aria-selected="true"]::after {
+      left: 8px; right: 8px; }
+  [data-testid="stTabsScrollLeft"], [data-testid="stTabsScrollRight"] {
+      display: none !important; }
+  /* No stitch below 640px (BRAND.md 5): at this width its line is too
+     fine to read as a stitch, so the band is shorter without it. */
   .bfa-hero-in, .bfa-hero.faq .bfa-hero-in { grid-template-columns: 1fr;
-      padding: 24px var(--g) 140px; gap: 16px; }
+      padding: 24px var(--g) 112px; gap: 16px; }
   .bfa-hero .bfa-h1, .bfa-hero h1 { font-size: var(--h1-sm) !important; }
   .bfa-lede { font-size: 17px !important; margin-top: 10px !important; }
   .bfa-illus { display: none; }
-  .bfa-hero .bfa-stitch { width: 480px; right: 0; bottom: -44px; }
+  .bfa-hero .bfa-stitch { display: none; }
   .st-key-qcard { margin-top: -72px !important; padding: 18px 16px 14px;
       border-radius: 20px; }
   .st-key-qcard .st-key-ask [data-testid="stForm"] > [data-testid="stVerticalBlock"] {

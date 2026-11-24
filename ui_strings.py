@@ -95,6 +95,8 @@ STRINGS = {
                     "bn": "উত্তরটি কি কাজে লেগেছে?"},
     "fb_yes": {"en": "Yes", "bn": "হ্যাঁ"},
     "fb_report": {"en": "Report a problem", "bn": "সমস্যা জানান"},
+    "fb_form_help": {"en": "Opens a short form in a new tab.",
+                     "bn": "নতুন ট্যাবে একটি ছোট ফর্ম খুলবে।"},
     "fb_thanks_yes": {"en": "Thank you. Your answer was noted.",
                       "bn": "ধন্যবাদ। আপনার মতামত লিখে রাখা হয়েছে।"},
     "fb_thanks_problem": {

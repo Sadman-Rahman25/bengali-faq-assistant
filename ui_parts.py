@@ -18,6 +18,7 @@ import json
 import re
 from datetime import datetime, timezone
 from pathlib import Path
+from urllib.parse import quote, urlsplit
 
 import streamlit as st
 
@@ -338,11 +339,72 @@ def answer_card_html(body):
 
 
 FEEDBACK = "demo_feedback.jsonl"
+# The Google Form Yes / Report a problem open, by its name in st.secrets.
+FORM_SECRET = "FEEDBACK_FORM_URL"
+# What the form link may ask to have filled in, as {name} in the link.
+FORM_FIELDS = ("id", "feedback", "lang", "kind")
+# Never put in the link, even when it asks: a question can name a client,
+# and the link reaches Google as soon as the form opens. Blanked instead.
+NEVER_SENT = ("question",)
+LOCAL_HOSTS = ("localhost", "127.0.0.1", "::1")
+
+
+def is_local(url):
+    """True for a URL whose host is this machine. -> bool"""
+    try:
+        return urlsplit(url or "").hostname in LOCAL_HOSTS
+    except ValueError:             # a malformed URL is not localhost
+        return False
+
+
+def on_localhost():
+    """True when the browser reached the app at localhost: the one place
+    the local feedback file is written and can be read back. On Streamlit
+    Cloud, or any other host, False."""
+    try:
+        url = st.context.url
+    except Exception:              # noqa: BLE001 -- no context: not local
+        return False
+    return is_local(url)
+
+
+def form_url():
+    """The feedback form's link from st.secrets, or None. Only an https
+    link to a Google Form is taken; anything else counts as not set, so a
+    typo hides the buttons rather than sending people somewhere else. No
+    secrets file is not an error (load_if_toml_exists, as app.load_secrets
+    reads it)."""
+    try:
+        if not st.secrets.load_if_toml_exists():
+            return None
+        url = str(st.secrets.get(FORM_SECRET) or "").strip()
+    except Exception:              # noqa: BLE001 -- malformed secrets.toml
+        return None
+    parts = urlsplit(url)
+    if (parts.scheme != "https" or parts.hostname != "docs.google.com"
+            or not parts.path.startswith("/forms/")):
+        return None
+    return url
+
+
+def prefilled(url, values):
+    """The form link with each {name} in it -- as typed, or as Google's
+    "Get pre-filled link" writes it, %7Bname%7D -- replaced by its value,
+    URL-encoded. A name the link does not use is skipped; a NEVER_SENT
+    name is replaced by nothing. -> url"""
+    for name in FORM_FIELDS + NEVER_SENT:
+        v = "" if name in NEVER_SENT else quote(str(values.get(name, "")),
+                                                 safe="")
+        for token in ("{%s}" % name, "%7B" + name + "%7D",
+                      "%7b" + name + "%7d"):
+            url = url.replace(token, v)
+    return url
 
 
 def _record_feedback(rid, question, value):
-    """One line per click, beside the demo's meta rows. LOCAL: on Streamlit
-    Cloud the file does not outlive a restart."""
+    """One line per click, beside the demo's meta rows. LOCALHOST ONLY
+    (see feedback): on Streamlit Cloud the file does not outlive a
+    restart."""
     app = _app()
     app.OUT.mkdir(parents=True, exist_ok=True)
     rec = {"id": rid, "question": question, "feedback": value,
@@ -353,9 +415,21 @@ def _record_feedback(rid, question, value):
 
 
 def feedback(result, question, lang):
-    """Yes / Report a problem, under an answer. Recorded once per answer."""
+    """Yes / Report a problem, under an answer. WHERE A CLICK GOES:
+
+      - a Google Form is set (FEEDBACK_FORM_URL in st.secrets): each
+        button opens it in a new tab, pre-filled with the answer's id, the
+        choice, the language and the kind of answer -- never the question
+        (NEVER_SENT); the form asks for it in its own words
+      - no form, on localhost: one line in out/demo_feedback.jsonl, once
+        per answer
+      - no form, anywhere else (Streamlit Cloud): no buttons. The file
+        would not outlive a restart, and nobody would read it."""
+    url = form_url()
+    if not url and not on_localhost():
+        return
     rid = result.get("id") or ""
-    done = st.session_state.get(f"fb_{rid}")
+    done = None if url else st.session_state.get(f"fb_{rid}")
     with st.container(key="feedback", horizontal=True, gap="small",
                       vertical_alignment="center"):
         if done:
@@ -365,6 +439,16 @@ def feedback(result, question, lang):
             return
         st.markdown(f'<p class="bfa-fb-q">{esc(t("fb_question", lang))}</p>',
                     unsafe_allow_html=True)
+        if url:
+            values = {"id": rid, "lang": lang,
+                      "kind": answer_status(result) or ""}
+            for value, label in (("yes", "fb_yes"), ("problem", "fb_report")):
+                st.link_button(md_label(t(label, lang)),
+                               prefilled(url, dict(values, feedback=value)),
+                               key=label, help=t("fb_form_help", lang),
+                               icon=":material/open_in_new:",
+                               icon_position="right")
+            return
         st.button(t("fb_yes", lang), key="fb_yes", on_click=_record_feedback,
                   args=(rid, question, "yes"))
         st.button(t("fb_report", lang), key="fb_report",
