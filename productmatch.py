@@ -170,10 +170,16 @@ def compile_names(names):
     2026-11-24, BUG-02). Spelling variants a joiner cannot reach go in the
     registry's `aliases` column.
     """
+    # "Health Loan / Medical Treatment Loan" is two names, and in Latin the
+    # head noun alternates the way লোন/ঋণ do: "goti rin" is Goti Loan.
+    # Neither matched, so a suspended product asked about in English or
+    # Banglish got no notice (QA hunt 2026-11-24, BUG-18).
+    names = {x.strip() for n in names for x in (n or "").split("/")}
     parts = []
-    for n in sorted({(n or "").strip() for n in names if (n or "").strip()},
-                    key=len, reverse=True):
+    for n in sorted({n for n in names if n}, key=len, reverse=True):
         pieces = [re.escape(p) for p in _JOIN_SPLIT.split(canon(n)) if p]
+        if pieces and pieces[-1].casefold() in _LATIN_HEADS:
+            pieces[-1] = "(?:%s)" % "|".join(_LATIN_HEADS)
         parts.append(_guarded(n, _JOINERS.join(pieces)))
     if not parts:
         return None
@@ -184,6 +190,7 @@ def compile_names(names):
 # hyphen (ASCII, U+2010/2011, en dash) or '+' (দাবি + সাধারণ লোন)
 _JOIN_SPLIT = re.compile("[\\s\\-+‐‑–]+")
 _JOINERS = "[\\s\\-+‐‑–]*"
+_LATIN_HEADS = ("loan", "rin")
 
 
 # --------------------------------------------------------------------------

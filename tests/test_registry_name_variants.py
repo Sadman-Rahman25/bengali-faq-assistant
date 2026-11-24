@@ -160,6 +160,44 @@ def test_no_stored_question_naming_a_product_is_missed_or_refused():
     assert not refused, "real products refused as unknown: %s" % refused
 
 
+def _latin_variants(p):
+    """Each '/'-half of the Latin names, and each with its loan/rin swapped."""
+    out = set()
+    for col in ("name_en", "name_banglish"):
+        for half in (p[col] or "").split("/"):
+            half = half.strip()
+            if not half:
+                continue
+            out.add(half)
+            words = half.split()
+            if words[-1].lower() in ("loan", "rin"):
+                swap = "Rin" if words[-1].lower() == "loan" else "Loan"
+                out.add(" ".join(words[:-1] + [swap]))
+    return out
+
+
+def test_latin_names_and_halves_name_the_product():
+    """BUG-18: 'Health Loan / Medical Treatment Loan' was one literal, and
+    'goti rin' did not name Goti Loan -- suspended products asked about in
+    English or Banglish got no notice."""
+    reg = _reg()
+    bad = [(p["product_id"], v) for p in reg.products
+           for v in _latin_variants(p)
+           if p["product_id"] not in _named(reg, v.lower() + " ki?")]
+    assert not bad, bad
+
+
+def test_canary_latin_fires():
+    reg = _reg()
+    p = next(p for p in reg.products if "/" in (p["name_en"] or ""))
+    half = p["name_en"].split("/")[1].strip()
+    old = _old_compile_names([p["name_en"]])
+    missed = not old.search(canon(half))
+    print("  canary slashed_name  old compile misses %r: %s  [%s]"
+          % (half, missed, "DETECTED" if missed else "MISSED"))
+    assert missed
+
+
 def _old_compile_names(names):
     """compile_names before 2026-11-24: hyphen literal, spaces only."""
     parts = ["\\s+".join(re.escape(w) for w in canon(n).split())
