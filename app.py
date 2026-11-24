@@ -1099,24 +1099,31 @@ def render_prefs(lang):
 
     THE LANGUAGE SWITCH keeps key="lang": its labels ("English", "বাংলা")
     are the same in both languages, so its stored label never goes stale.
-    THE DISPLAY SWITCH's labels are translated ("Light", "লাইট"), so its
-    choice is kept by keep_choice -- the same defect as the ask-mode radio.
-    required=True, because a segmented control otherwise deselects on a
-    second click and leaves the page with no language at all."""
+    Bangla first (the mockup). required=True, because a segmented control
+    otherwise deselects on a second click and leaves the page with no
+    language at all.
+
+    THE THEME is one round button that switches to the other theme. The
+    choice is stored as its key ("light", "dark") in st.session_state
+    ["theme"], never as a label, so a language switch cannot lose it (the
+    stored-label defect keep_choice exists for). The button is keyed by
+    what it does (theme_to_dark, theme_to_light): theme.css draws the moon
+    or the sun by that key, and its translated name is its only text."""
     st.session_state.setdefault("lang", ui_strings.DEFAULT_LANG)
     with st.container(key="prefs", horizontal=True,
                       horizontal_alignment="right", gap="small"):
         st.segmented_control(
-            t("lang_label", lang), ui_strings.LANGS,
+            t("lang_label", lang), ("bn", "en"),
             format_func=lambda v: t(f"lang_{v}", lang),
             required=True, key="lang", persist_state="session",
             label_visibility="collapsed")
-        st.segmented_control(
-            t("theme_label", lang), tuple(THEMES),
-            format_func=lambda v: t(f"theme_{v}", lang),
-            required=True, key=keep_choice("theme", DEFAULT_THEME, THEMES),
-            on_change=choice_changed, args=("theme",),
-            label_visibility="collapsed")
+        to = "dark" if current_theme() == "light" else "light"
+        st.button(t(f"theme_to_{to}", lang), key=f"theme_to_{to}",
+                  on_click=_set_theme, args=(to,))
+
+
+def _set_theme(theme):
+    st.session_state["theme"] = theme
 
 
 # The provider keys, by the names generate.load_key reads, and the key of

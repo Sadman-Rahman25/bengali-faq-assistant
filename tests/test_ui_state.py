@@ -95,14 +95,19 @@ def _choices_survive():
                 shown = [o.content for o in pills.proto.options]
                 assert ui_parts.faq_filter_label(pick, lang) in shown, \
                     (pick, lang, shown)
-        for theme in ("dark", "light"):
-            at = _app(d)
-            at.button_group(key="theme_w").set_value(theme).run()
+        # THE THEME BUTTON: the choice is stored as its key, and after each
+        # language switch the button offers the other theme, in that
+        # language.
+        import app
+        at = _app(d)
+        for theme, other in (("dark", "light"), ("light", "dark")):
+            at.button(key=f"theme_to_{theme}").click().run()
             for lang in ("bn", "en"):
                 _switch(at, lang)
-                assert at.button_group(key="theme_w").value == theme, \
-                    (theme, lang)
-                assert at.session_state["theme"] == theme
+                assert at.session_state["theme"] == theme, (theme, lang)
+                button = at.button(key=f"theme_to_{other}")
+                assert button.label == app.t(f"theme_to_{other}", lang), \
+                    (theme, lang, button.label)
     finally:
         shutil.rmtree(d, ignore_errors=True)
 

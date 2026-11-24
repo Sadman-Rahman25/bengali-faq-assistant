@@ -53,9 +53,9 @@ STRINGS = {
     "lang_label": {"en": "Language", "bn": "ভাষা"},
     "lang_en": {"en": "English", "bn": "English"},
     "lang_bn": {"en": "বাংলা", "bn": "বাংলা"},
-    "theme_label": {"en": "Display", "bn": "প্রদর্শন"},
-    "theme_light": {"en": "Light", "bn": "লাইট"},
-    "theme_dark": {"en": "Dark", "bn": "ডার্ক"},
+    "theme_to_dark": {"en": "Switch to dark theme", "bn": "ডার্ক থিমে যান"},
+    "theme_to_light": {"en": "Switch to light theme",
+                       "bn": "লাইট থিমে যান"},
 
     # ---------------------------------------------- Direction B (2026-11-24)
     # The redesign's own words, in one block. Programme names are filled

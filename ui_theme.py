@@ -87,6 +87,19 @@ THEMES = {
 }
 DEFAULT_THEME = "light"
 
+
+def _over(top, below, alpha):
+    """`top` at `alpha` opacity over `below`, as one solid colour. -> hex"""
+    return "#" + "".join(
+        f"{round(alpha * int(top[i:i + 2], 16) + (1 - alpha) * int(below[i:i + 2], 16)):02X}"
+        for i in (1, 3, 5))
+
+
+# The switches' pill on the band: white at 14%, composited here -- the band
+# behind it is flat -- so the contrast tests measure the colour shown.
+for _roles in THEMES.values():
+    _roles["band-glass"] = _over(_roles["on-band"], _roles["band"], .14)
+
 # THE TWO HEADERS. "band": the deep-magenta band (Ask before a question, the
 # FAQ) -- white logo, white tabs with a 3px white underline. "bar": the
 # white top bar (an answer, the quiz) -- magenta logo, tabs as pills, the
@@ -98,18 +111,20 @@ VIEWS = {
         "top-logo": "var(--on-band)", "top-rule": "var(--band)",
         "tab-ink": "var(--on-band)", "tab-on-ink": "var(--on-band)",
         "tab-on-bg": "var(--band)", "tab-line": "var(--on-band)",
-        "seg-line": "var(--on-band)", "seg-ink": "var(--on-band)",
-        "seg-bg": "var(--band)",
-        "seg-on-bg": "var(--on-band)", "seg-on-ink": "var(--band)",
+        # The switches (the mockup): a glass pill, white text; the chosen
+        # language a white segment in magenta, in both themes.
+        "seg-bg": "var(--band-glass)", "seg-ink": "var(--on-band)",
+        "seg-on-bg": "#FFFFFF", "seg-on-ink": "#B8006B",
     },
     "bar": {
         "top-bg": "var(--bg)", "top-ink": "var(--ink)",
         "top-logo": "var(--logo)", "top-rule": "var(--line)",
         "tab-ink": "var(--muted)", "tab-on-ink": "var(--nav-ink)",
         "tab-on-bg": "var(--nav)", "tab-line": "transparent",
-        "seg-line": "var(--line)", "seg-ink": "var(--ink)",
-        "seg-bg": "var(--bg)",
-        "seg-on-bg": "var(--nav)", "seg-on-ink": "var(--nav-ink)",
+        # A grey pill, muted text; the chosen language a white segment in
+        # dark text, in both themes.
+        "seg-bg": "var(--surface-2)", "seg-ink": "var(--muted)",
+        "seg-on-bg": "#FFFFFF", "seg-on-ink": "#231F20",
     },
 }
 

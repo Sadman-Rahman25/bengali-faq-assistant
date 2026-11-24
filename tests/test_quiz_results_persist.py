@@ -112,7 +112,7 @@ def test_score_and_answers_survive_tab_language_and_theme():
     at.button_group(key="lang").set_value("bn").run()
     _check(at, "bn", q2, picks, "after the switch to Bangla")
 
-    at.button_group(key="theme_w").set_value("dark").run()
+    at.button(key="theme_to_dark").click().run()
     assert at.session_state["theme"] == "dark", "no theme switch"
     _check(at, "bn", q2, picks, "after the switch to dark")
 

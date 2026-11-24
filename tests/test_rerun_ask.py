@@ -126,7 +126,7 @@ def _search_again(at):
 
 
 def _theme(at):
-    at.button_group(key="theme_w").set_value("dark").run()
+    at.button(key="theme_to_dark").click().run()
 
 
 def _chip(at):
