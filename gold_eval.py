@@ -51,6 +51,7 @@ from pathlib import Path
 import yaml
 
 from bn_shared import (BN_DIGITS, UNUM_RX, canon, canon_pattern, fold_digits,
+                       quantities_in,
                        unit_numbers_in)
 
 NUM_RX = re.compile(rf"[{BN_DIGITS}0-9][{BN_DIGITS}0-9,\.]*")
@@ -448,17 +449,21 @@ def forbidden_violations(clause, answer, forbidden):
     if not vals:
         return []
     known_pairs = (forbidden.get("_units") or {}).get(clause)
-    known_pairs = set(known_pairs) if known_pairs is not None else None
     # Raw or hashed (forbidden_store.py): the answer's figures are put in the
     # store's form before the lookup; what is reported is the answer's own.
-    from forbidden_store import key
+    from forbidden_store import is_hashed, key, quantity_tokens
     out = []
+    if known_pairs is not None:
+        # QUANTITIES, NOT SPELLINGS (BUG-08): ৫০,০০০ টাকা, ৫ লাখ, ৳৫০,০০০ and
+        # "Tk 50,000" are the clause's "50 হাজার" too.
+        want = (set(known_pairs) if is_hashed(forbidden)
+                else quantity_tokens(known_pairs))
+        for tok, span in quantities_in(answer):
+            if key(forbidden, tok) in want and span not in out:
+                out.append(span)
+        return out
     for pair in unit_numbers_in(answer):
-        if key(forbidden, pair.split(" ")[0]) not in vals:
-            continue
-        if known_pairs is not None and key(forbidden, pair) not in known_pairs:
-            continue
-        if pair not in out:
+        if key(forbidden, pair.split(" ")[0]) in vals and pair not in out:
             out.append(pair)
     return out
 

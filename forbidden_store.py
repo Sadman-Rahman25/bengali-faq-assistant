@@ -59,14 +59,22 @@ def hashed(raw, salt):
         raise ValueError("forbidden.json carries _roles; the role check "
                          "cannot run on hashes -- extend forbidden_store")
     out = {"_hashed": {"algo": ALGO, "salt": salt,
-                       "note": "sha256(salt + figure); see forbidden_store.py"}}
+                       "note": "sha256(salt + figure); _units hold quantity tokens; "
+                               "see forbidden_store.py"}}
     for k, v in raw.items():
         if not k.startswith("_"):
             out[k] = sorted(_h(salt, x) for x in v)
-    out["_units"] = {c: sorted(_h(salt, p) for p in pairs)
+    out["_units"] = {c: sorted(_h(salt, t) for t in quantity_tokens(pairs))
                      for c, pairs in (raw.get("_units") or {}).items()}
     out["_roles"] = {}
     return out
+
+
+def quantity_tokens(pairs):
+    """The clause's "value unit" pairs as quantities (bn_shared.quantities_in):
+    what both the raw and the hashed lookup compare (BUG-08). -> set"""
+    from bn_shared import quantities_in
+    return {t for p in pairs for t, _span in quantities_in(p)}
 
 
 def load(root=".", raw=None, hashed_path=None):

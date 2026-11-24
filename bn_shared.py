@@ -285,6 +285,76 @@ UNUM_RX = re.compile(
     r"(%|শতাংশ|টাকা|মাস|বছর|দিন|হাজার|লক্ষ|কোটি|কিস্তি)")
 
 
+# ------------------------------------------------------------- quantities
+# ONE FIGURE, MANY SPELLINGS. The post-filter compared "value unit" strings,
+# so a forbidden "৫০ হাজার" was caught but ৫০,০০০ টাকা, ৫০০০০ টাকা, ৫ লাখ,
+# ৳৫০,০০০, "Tk 50,000" and "5 lakh taka" -- the same amount -- were not, and
+# metric 4 (the same matcher) scored those answers clean (QA hunt
+# 2026-11-24, BUG-08). quantities_in() reads each figure as a QUANTITY: an
+# amount in taka (a currency mark or word, or a multiplier -- হাজার, লক্ষ/লাখ,
+# কোটি, lakh, crore -- makes it one), a percentage, months, years, days,
+# instalments. A bare number with none of these is not a quantity: the
+# serial numbers and clause numbers it would otherwise catch are exactly
+# what forbidden_violations exists to ignore.
+_Q_NUM = r"[\d০-৯][\d০-৯,\.]*"
+_Q_CUR = r"৳|tk\.?|bdt|টাকা"
+_Q_MULT = {"হাজার": 1e3, "thousand": 1e3, "লক্ষ": 1e5, "লাখ": 1e5,
+           "lakh": 1e5, "lac": 1e5, "কোটি": 1e7, "crore": 1e7}
+_Q_UNIT = {"টাকা": "amt", "taka": "amt", "tk": "amt", "tk.": "amt",
+           "bdt": "amt", "%": "pct", "শতাংশ": "pct", "percent": "pct",
+           "মাস": "month", "month": "month", "months": "month",
+           "বছর": "year", "year": "year", "years": "year",
+           "দিন": "day", "day": "day", "days": "day",
+           "কিস্তি": "inst", "installment": "inst", "installments": "inst",
+           "instalment": "inst", "instalments": "inst"}
+QUANTITY_RX = re.compile(
+    r"(?P<cur>%s)?\s*(?P<num>%s)\s*(?P<mult>%s)?\s*(?P<unit>%s)?"
+    % (_Q_CUR, _Q_NUM,
+       "|".join(sorted(_Q_MULT, key=len, reverse=True)),
+       "|".join(re.escape(u) for u in sorted(_Q_UNIT, key=len, reverse=True))),
+    re.IGNORECASE)
+
+
+def _q_value(num):
+    s = fold_digits(num).replace(",", "").rstrip(".")
+    try:
+        return float(s)
+    except ValueError:
+        return None
+
+
+def _q_fmt(v):
+    return str(int(round(v))) if abs(v - round(v)) < 1e-9 else \
+        ("%.6f" % v).rstrip("0").rstrip(".")
+
+
+def quantity_token(kind, value):
+    return "%s:%s" % (kind, _q_fmt(value))
+
+
+def quantities_in(text: str) -> list:
+    """-> [(token, the text it was read from)], e.g. ("amt:50000",
+    "৫০,০০০ টাকা"). Tokens: amt:<taka>, pct:<n>, month:<n>, year:<n>,
+    day:<n>, inst:<n>."""
+    out = []
+    for m in QUANTITY_RX.finditer(text or ""):
+        v = _q_value(m.group("num"))
+        if v is None:
+            continue
+        mult = (m.group("mult") or "").lower()
+        unit = (m.group("unit") or "").lower()
+        kind = _Q_UNIT.get(unit)
+        if mult:
+            v *= _Q_MULT[mult]
+            kind = kind if kind not in (None, "amt") else "amt"
+        if m.group("cur"):
+            kind = "amt"
+        if kind is None:
+            continue
+        out.append((quantity_token(kind, v), m.group(0).strip()))
+    return out
+
+
 def display_norm(text: str) -> str:
     """ex.py's nm(): the unfolded, human-readable form stored as display_text."""
     s = _ZW_SUB.sub("", unicodedata.normalize("NFC", text or ""))
