@@ -19,10 +19,17 @@ stubbed and counting:
   - Search pressed during the spinner after a SUCCESSFUL answer costs one;
   - Search pressed again after an error card asks again;
   - Search pressed again after an answer shows it again, unpaid.
+  - A SAMPLE CHIP (Direction B's question card) is a submission, as Ask
+    is: the page draws with no call; one tap costs exactly one call; Ask
+    pressed after it costs nothing more; a second tap arriving mid-answer
+    (a double tap -- the only time the chip is still on screen) still
+    costs one.
 
 CONVENTION 3. The canary runs the old two-step store under the same
 harness and requires the second call -- so these tests cannot pass on a
-harness that never interrupts a run.
+harness that never interrupts a run. And it runs a chip that asks in its
+own callback, then leaves the page to ask again, and requires two calls
+from one tap.
 
 No provider is called; every file is in a temp dir.
 
@@ -41,7 +48,7 @@ PAGE = """
 import os, sys
 sys.path.insert(0, {root!r})
 os.chdir({root!r})
-import app
+import app, ui_parts
 import streamlit as st
 from streamlit.runtime.scriptrunner import get_script_run_ctx
 from streamlit.runtime.scriptrunner_utils.script_requests import RerunData
@@ -50,9 +57,11 @@ def ask(q):
     with open(LOG, "a", encoding="utf-8") as fh:
         fh.write("x\\n")
     n = open(LOG, encoding="utf-8").read().count("x")
-    if MODE in ("midflight", "search_midflight") and n == 1:
+    if MODE in ("midflight", "search_midflight", "chip_midflight") and n == 1:
         if MODE == "search_midflight":
             app.submitted()
+        if MODE == "chip_midflight":          # the same chip, tapped again
+            ui_parts._pick_sample(q)
         get_script_run_ctx().script_requests.request_rerun(RerunData())
     if MODE == "error":
         return {{"id": "D-%d" % n, "chunks": [], "error": "groq: 503"}}
@@ -61,10 +70,16 @@ def ask(q):
              "meta": {{"floor_fired": False}}, "guard": "stub",
              "budget": "", "gold_id": None}}
 app.ask = ask
+if MODE == "chip_broken":                     # the canary's chip
+    def broken(text):
+        app.ask(text)
+        st.session_state["q"] = text
+    ui_parts._pick_sample = broken
 import quiz_app
 quiz_app.render_quiz = lambda lang: None
 st.session_state.setdefault("lang", "en")
-st.session_state.setdefault("q", "a question")
+if not MODE.startswith("chip"):
+    st.session_state.setdefault("q", "a question")
 app.main()
 """
 
@@ -114,6 +129,25 @@ def _theme(at):
     at.button_group(key="theme_w").set_value("dark").run()
 
 
+def _chip(at):
+    """Tap the first sample chip."""
+    key = next(b.key for b in at.button if (b.key or "").startswith("sample_"))
+    at.button(key=key).click().run()
+    return key
+
+
+def _chip_then_ask(at):
+    _chip(at)
+    assert at.session_state["q"], "the chip did not fill the question box"
+    _search_again(at)
+
+
+def _double_tap(at):
+    _chip(at)
+    # both taps registered: the test is not passing on a tap that never came
+    assert at.session_state["_submits"] == 2, at.session_state["_submits"]
+
+
 def setup_module(_module):
     os.chdir(ROOT)
 
@@ -138,12 +172,31 @@ def test_search_again_after_an_answer_shows_it_unpaid():
     assert _run("ok", then=_search_again) == 1
 
 
+def test_the_question_card_costs_nothing_until_a_tap():
+    assert _run("chip") == 0
+
+
+def test_one_chip_tap_costs_exactly_one_call():
+    assert _run("chip", then=_chip) == 1
+
+
+def test_ask_after_a_chip_costs_nothing_more():
+    assert _run("chip", then=_chip_then_ask) == 1
+
+
+def test_a_double_tap_mid_answer_costs_one_call():
+    assert _run("chip_midflight", then=_double_tap) == 1
+
+
 def canary():
     n = _run("", template=OLD)
     hit = n == 2
     print("  canary two_step_store_loses_result  old pattern: %d calls  [%s]"
           % (n, "DETECTED" if hit else "MISSED"))
-    return hit
+    m = _run("chip_broken", then=_chip)
+    print("  canary chip_asks_in_its_callback  one tap: %d calls  [%s]"
+          % (m, "DETECTED" if m == 2 else "MISSED"))
+    return hit and m == 2
 
 
 def test_canary_fires():

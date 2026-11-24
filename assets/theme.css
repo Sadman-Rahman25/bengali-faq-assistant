@@ -177,7 +177,7 @@ header[data-testid="stHeader"] { display: none; }
 .st-key-qcard [data-testid="stTextInputField"] { font-size: 19px !important; }
 .st-key-qcard [data-testid="stBaseButton-primaryFormSubmit"] {
     min-height: 60px; padding: 0 34px !important; }
-.st-key-ask [class*="st-key-FormSubmitter"] { flex: none; width: auto !important; }
+.st-key-ask .st-key-ask_submit { flex: none; width: auto !important; }
 .st-key-ask [data-testid="stBaseButton-primaryFormSubmit"] { white-space: nowrap;
     min-width: 112px; }
 .st-key-qcard [data-testid="stBaseButton-primaryFormSubmit"] p {
@@ -669,7 +669,7 @@ details:not([open]) [data-testid="stExpanderDetails"] { display: none; }
       border-radius: 20px; }
   .st-key-qcard .st-key-ask [data-testid="stForm"] > [data-testid="stVerticalBlock"] {
       flex-direction: column; align-items: stretch; }
-  .st-key-qcard [class*="st-key-FormSubmitter"],
+  .st-key-qcard .st-key-ask_submit,
   .st-key-qcard [data-testid="stFormSubmitButton"],
   .st-key-qcard [data-testid="stBaseButton-primaryFormSubmit"] { width: 100% !important; }
   .st-key-qcard [data-testid="stTextInputRootElement"] { min-height: 52px; }

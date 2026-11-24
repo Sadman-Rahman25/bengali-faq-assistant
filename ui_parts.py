@@ -195,8 +195,12 @@ def hero_html(lang):
 
 
 def _pick_sample(text):
-    """A sample chip: its question goes into the input, and is asked."""
+    """A sample chip: its question goes into the input and is submitted,
+    as Ask would -- counted (app.submitted), so render_ask's once-per-
+    question rule (BUG-04) treats a tap exactly as a press of Ask: one
+    paid call, and a second tap shows the answer again unpaid."""
     st.session_state["q"] = text
+    _app().submitted()
 
 
 def _toggle_chips():

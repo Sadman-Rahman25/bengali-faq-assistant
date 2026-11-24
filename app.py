@@ -636,15 +636,6 @@ def esc(s):
     return html.escape(s or "")
 
 
-def esc_lines(s):
-    """esc(), with each line break kept as <br>. The answer sits in ONE
-    markdown string, and CommonMark ends an HTML block at a blank line: the
-    rest of a multi-line answer rendered as markdown ("- " and "**" literal
-    beside rendered bullets), and a figure list ran together (QA hunt
-    2026-11-24, BUG-15)."""
-    return esc(s).replace("\r\n", "\n").replace("\n", "<br>")
-
-
 def _ts():
     return datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
 
