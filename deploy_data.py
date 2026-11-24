@@ -39,7 +39,9 @@ score identically, and retrieve.search ranks with numpy's default argsort,
 which does not keep ties in a fixed order: which twin comes first depends
 on the array, and the array is one row shorter. Not a change in what is
 found; a change in which copy is cited, in either direction (local 219
-Progoti / 153 Dabi citations across those 75, bundle 215 / 157). --check
+Progoti / 153 Dabi citations across those 75, bundle 215 / 157). Since
+2026-11-24 (BUG-40) search sorts stably, so ties keep row order and both
+cite the same twin; BUNDLE.json's figures are from before that. --check
 fails if any question's retrieved TEXT differs.
 """
 import argparse

@@ -294,7 +294,11 @@ class Index:
         dense_raw = self.D @ qv
         mask = np.full(len(self.meta), -np.inf, dtype="float32")
         mask[allowed] = scores[allowed]
-        order = np.argsort(-mask)[:max(k * 4, k + 20)]
+        # STABLE: identical Dabi/Progoti twins tie, and the default sort broke
+        # the tie by array internals -- the local and deployed indexes (one
+        # row apart) cited different manuals for 104 of 260 twin pairs (QA
+        # hunt 2026-11-24, BUG-40). Ties now keep row order, which both share.
+        order = np.argsort(-mask, kind="stable")[:max(k * 4, k + 20)]
 
         # COLLAPSE cross-manual duplicates before building the result.
         # Members of a 1.000 dup_group are byte-identical, score identically,
