@@ -54,7 +54,7 @@ MANUAL_ID = "D-20261112T033552193058Z"     # Banglish, a list, one clause
 MULTI_ID = "D-20261026T173450247488Z"      # four clauses, both manuals
 PRODUCTS_Q = "সোনার তরী লোনের সুদের হার কত?"   # no such product: rule 6
 CHECKED_FAQ = "F-48"                        # a reviewed answer with a form
-REFUSAL_ID = "D-20260920T044922030284Z"     # the model's own refusal
+REFUSAL_ID = "D-20261026T173215689544Z"     # the model's own refusal, no product
 
 STATES = {
     "ask_start": {},
