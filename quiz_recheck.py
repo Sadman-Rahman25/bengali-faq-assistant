@@ -1084,8 +1084,18 @@ def main(argv=None):
             print(f"STOPPED -- --mark-reviewed needs --by and ids in the bank; "
                   f"unknown: {unknown or 'none'}, by: {args.by or 'missing'}")
             return 2
+        # NOT A QUESTION THIS RUN CHANGED. Step 3 has already swapped in the
+        # re-picked options, so the fingerprint would record a version no
+        # person read, and it would ship as reviewed (QA hunt 2026-11-24,
+        # BUG-27). The change is written; the review waits for a reading.
+        held = [i for i in ids if i in changes]
+        if held:
+            print(f"NOT MARKED -- {', '.join(held)}: this run re-picked the "
+                  f"options, so the version you read is not the one that "
+                  f"will ship. Read the new version in {UNREAD} and mark it "
+                  f"again.")
         for q in kept:
-            if q["id"] in ids:
+            if q["id"] in ids and q["id"] not in held:
                 state["reviewed"][q["id"]] = {
                     "date": args.date, "by": args.by,
                     "fingerprint": fingerprint(q, hashes)}
