@@ -97,6 +97,14 @@ EXTRA_ROLES = {
     "সহকারী আঞ্চলিক "
     "ব্যবস্থাপক":
         "Assistant Regional Manager (ARM)",
+    # 2026-11-24, for quiz Q-028: the post is in both manuals' staff lists
+    # (dabi_2025_0156, progoti_0172) and its abbreviation in 12 places
+    # beside বিএম ("কার জন্য প্রযোজ্য: বিএম, এবিএম"); the manuals never print
+    # the two side by side, so the pairing rests on the initials, as AAM's.
+    "সহকারী শাখা "
+    "ব্যবস্থাপক":
+        "Assistant Branch Manager (ABM)",
+    "এবিএম": "Assistant Branch Manager (ABM)",
     # the same post as বিভাগীয় ব্যবস্থাপক, written in English letters
     "ডিভিশনাল ম্যানেজার":
         "Divisional Manager (DM)",
