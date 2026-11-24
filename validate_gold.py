@@ -221,11 +221,33 @@ def chunk_sha(display_text):
     return hashlib.sha256((display_text or "").encode("utf-8")).hexdigest()
 
 
-def check_manifest_drift(refs, corpus, manifest):
+# THE MANIFEST IS NOT A BASELINE. dedupe.py rewrites it from the corpus on
+# every rebuild, so "corpus == manifest" held across any change: commit
+# f8d2e78 changed progoti_0056 and progoti_0062 and rewrote the manifest in
+# the same commit, gold untouched, and this check said manifest_ok=28
+# drift=[] -- 7 of the 28 chunks bootstrap.yaml cites had changed since the
+# facts were quoted (QA hunt 2026-11-24, BUG-22). gold/source_shas.json is
+# the baseline: each cited chunk's sha when it was quoted, changed only by
+# --accept-drift after a person has re-read the chunk. dedupe.py never
+# writes it.
+SOURCE_SHAS_PATH = Path("gold/source_shas.json")
+
+
+def load_source_shas(path=SOURCE_SHAS_PATH):
+    """-> {chunk_id: {"sha256", ...}}, {} when the file is absent."""
+    p = Path(path)
+    if not p.exists():
+        return {}
+    return json.loads(p.read_text(encoding="utf-8")).get("chunks") or {}
+
+
+def check_manifest_drift(refs, corpus, manifest, baseline=None):
     """-> list of (chunk_id, outcome, detail) for each ref'd chunk.
 
-    outcome is "ok" | "drift" | "unknown". `refs` is the set of chunk_ids
-    cited anywhere in the gold file; `corpus` is {chunk_id: display_text}.
+    outcome is "ok" | "drift" | "unknown" | "unbaselined". `refs` is the set
+    of chunk_ids cited anywhere in the gold file; `corpus` is
+    {chunk_id: display_text}; `baseline` is load_source_shas(). Without a
+    baseline only corpus-vs-manifest is checked, as before.
     """
     out = []
     for cid in sorted(refs):
@@ -247,9 +269,46 @@ def check_manifest_drift(refs, corpus, manifest):
                         f"{now[:12]} -- the chunk changed since the fact was "
                         f"quoted from it, so the fact may be stale even "
                         f"though its verbatim check passes"))
-        else:
-            out.append((cid, "ok", row["sha256"][:12]))
+            continue
+        if baseline is not None:
+            base = baseline.get(cid)
+            if base is None:
+                out.append((cid, "unbaselined",
+                            "cited, but gold/source_shas.json has no sha for "
+                            "it: read the chunk, then validate_gold.py "
+                            f"--accept-drift {cid} --by NAME"))
+                continue
+            if base["sha256"] != now:
+                out.append((cid, "drift",
+                            f"quoted from {base['sha256'][:12]} (since "
+                            f"{base.get('since', '?')}), now {now[:12]} -- "
+                            f"the chunk changed after the gold fact was "
+                            f"quoted from it"))
+                continue
+        out.append((cid, "ok", row["sha256"][:12]))
     return out
+
+
+def accept_drift(ids, by, corpus, path=SOURCE_SHAS_PATH):
+    """Record the current text of `ids` as their baseline, after a person
+    has re-read them. -> {chunk_id: sha}"""
+    from datetime import date
+    p = Path(path)
+    doc = (json.loads(p.read_text(encoding="utf-8")) if p.exists()
+           else {"about": "see validate_gold.SOURCE_SHAS_PATH", "chunks": {}})
+    done = {}
+    for cid in ids:
+        if cid not in corpus:
+            raise SystemExit(f"--accept-drift: {cid} is not in the corpus")
+        sha = chunk_sha(corpus[cid])
+        doc["chunks"][cid] = {"sha256": sha, "since": "accepted",
+                              "accepted_by": by,
+                              "accepted_on": date.today().isoformat()}
+        done[cid] = sha
+    doc["chunks"] = dict(sorted(doc["chunks"].items()))
+    p.write_text(json.dumps(doc, ensure_ascii=False, indent=1) + "\n",
+                 encoding="utf-8", newline="\n")
+    return done
 
 
 def manifest_manual_ids(manifest):
@@ -523,10 +582,11 @@ def validate(gold, corpus, heads=None, root=Path(".")):
     manifest, mf_err = load_manifest()
     rep["manifest_error"] = mf_err
     if not mf_err:
-        for cid, outcome, detail in check_manifest_drift(cited, corpus, manifest):
+        for cid, outcome, detail in check_manifest_drift(
+                cited, corpus, manifest, load_source_shas(root / SOURCE_SHAS_PATH)):
             if outcome == "ok":
                 rep["manifest_ok"] += 1
-            elif outcome == "drift":
+            elif outcome in ("drift", "unbaselined"):
                 rep["manifest_drift"].append((cid, detail))
             else:
                 rep["manifest_unknown"].append((cid, detail))
@@ -786,6 +846,22 @@ def canary_selftest(gold, corpus, verbose=True):
                   f"{true_sha[:12]}: true={clean[0][1]}, "
                   f"mutated={fired[0][1]}, absent={missing[0][1]}  "
                   f"[{'DETECTED' if ok3 else 'MISSED'}]")
+        ok &= bool(ok3)
+        # 3b. THE REBASELINED MANIFEST (BUG-22): corpus and manifest agree --
+        # dedupe.py just rewrote the manifest -- but the chunk is not the text
+        # the fact was quoted from. Only the baseline can see it.
+        base_true = {cid: {"sha256": true_sha}}
+        base_old = {cid: {"sha256": "0" * 64, "since": "canary"}}
+        b_clean = check_manifest_drift({cid}, corpus, manifest, base_true)
+        b_fired = check_manifest_drift({cid}, corpus, manifest, base_old)
+        b_none = check_manifest_drift({cid}, corpus, manifest, {})
+        ok3b = (b_clean[0][1] == "ok" and b_fired[0][1] == "drift"
+                and b_none[0][1] == "unbaselined")
+        if verbose:
+            print(f"  canary rebaselined_manifest {cid}: same={b_clean[0][1]}, "
+                  f"older quote={b_fired[0][1]}, none={b_none[0][1]}  "
+                  f"[{'DETECTED' if ok3b else 'MISSED'}]")
+        ok &= ok3b
 
     # ---- manual_scope must not contradict must_cite ----------------------
     # A REAL INSTANCE, AND IT WAS MINE: G-205 carried manual_scope "any" with
@@ -1081,6 +1157,13 @@ def main():
     ap.add_argument("--strict", action="store_true",
                     help="also fail on remaining TODO markers")
     ap.add_argument("--root", default=".")
+    ap.add_argument("--accept-drift", nargs="+", metavar="CHUNK_ID",
+                    help="after re-reading these cited chunks and the facts "
+                         "quoted from them, record their current text as the "
+                         "baseline (gold/source_shas.json)")
+    ap.add_argument("--by", metavar="NAME",
+                    help="who re-read them, e.g. \"Pilot review\"; "
+                         "required with --accept-drift")
     args = ap.parse_args()
 
     p = Path(args.gold)
@@ -1089,6 +1172,15 @@ def main():
         return 2
     gold = yaml.safe_load(p.read_text(encoding="utf-8"))
     corpus, heads, missing = load_corpus()
+    if args.accept_drift:
+        if not args.by:
+            print("--accept-drift needs --by: who re-read the chunks")
+            return 2
+        done = accept_drift(args.accept_drift, args.by, corpus,
+                            Path(args.root) / SOURCE_SHAS_PATH)
+        for cid, sha in done.items():
+            print(f"  baseline {cid} -> {sha[:12]}  (by {args.by})")
+        return 0
 
     print("CANARY")
     if not canary_selftest(gold, corpus):
