@@ -975,10 +975,24 @@ RELATED_INSURANCE_BN = "ম্যানুয়ালে এই ধরনের
 AMBIGUOUS_NAME_BN = "এই নামে একাধিক প্রোডাক্ট আছে। কোনটির কথা জানতে চান? — %s"
 
 
-def asks_beyond_status(question):
-    """True when the question wants a figure or a date, not just availability."""
+def asks_beyond_status(question, reg=None):
+    """True when the question wants a figure or a date, not just availability.
+
+    A product's own name is masked first: the ১৮ of "১৮ মাস মেয়াদি লোন কি
+    পাওয়া যায়?" is the name, not a figure asked for, and the abstention
+    followed the status line (QA hunt 2026-11-24, BUG-46). A short name
+    ("১৮ মাসের লোন") gives back one occurrence of each figure it holds, so
+    "১৮ মাসের লোনে ১৮ হাজার" still asks."""
     q = canon(question or "")
-    return bool(_ASK_BEYOND.search(q)) or bool(NUM_RX.search(q))
+    spans = (reg or load())._full_name_spans(q)
+    for a, b in spans:
+        q = q[:a] + " " * (b - a) + q[b:]
+    nums = NUM_RX.findall(q)
+    for _qual, words, keys in _short_names(q, spans):
+        for w in words:
+            if keys and w in nums:
+                nums.remove(w)
+    return bool(_ASK_BEYOND.search(q)) or bool(nums)
 
 
 def apply_rules(question, answer, citations=(), chunks=(), reg=None,
@@ -1097,7 +1111,7 @@ def apply_rules(question, answer, citations=(), chunks=(), reg=None,
             # The status line answered the question, or it did not. Either
             # way the abstention must not simply follow it: see
             # asks_beyond_status above.
-            beyond = asks_beyond_status(question)
+            beyond = asks_beyond_status(question, reg)
             meta["status_is_answer"] = not beyond
             if not beyond:
                 answer = ""
