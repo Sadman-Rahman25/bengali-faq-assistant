@@ -1265,6 +1265,15 @@ def esc(s):
     return html.escape(s or "")
 
 
+def esc_lines(s):
+    """esc(), with each line break kept as <br>. The answer sits in ONE
+    markdown string, and CommonMark ends an HTML block at a blank line: the
+    rest of a multi-line answer rendered as markdown ("- " and "**" literal
+    beside rendered bullets), and a figure list ran together (QA hunt
+    2026-11-24, BUG-15)."""
+    return esc(s).replace("\r\n", "\n").replace("\n", "<br>")
+
+
 def _ts():
     return datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
 
@@ -2101,7 +2110,7 @@ def render_ask(lang):
         v = result["faq"]["view"]
         cls = "bfa-answer" if v["lang_used"] == "bn" else "bfa-faq-en"
         body.append(f'<div class="{cls} bfa-faq-body">'
-                    f'{esc(v["answer"])}</div>')
+                    f'{esc_lines(v["answer"])}</div>')
         # citations in the INTERFACE language, as on the FAQ tab (faq.view)
         cites = [faq.cite_text(c, lang, manifest()[1])
                  for c in faq.cite_list(result["faq"]["row"])]
@@ -2146,7 +2155,7 @@ def render_ask(lang):
     else:
         answer, meta = result["answer"], result["meta"]
         shown = display_answer(answer["answer"], result.get("chunks") or [])
-        body.append(f'<div class="bfa-answer">{esc(shown)}</div>')
+        body.append(f'<div class="bfa-answer">{esc_lines(shown)}</div>')
         if answer.get("citations"):
             chips = "".join(
                 f'<span class="bfa-chip">'
@@ -2402,7 +2411,7 @@ def render_faq_item(v, lang):
                      expanded=st.session_state.get("faq_open") == v["id"]):
         render_attachment(v, lang, "faq")
         body = "bfa-answer" if v["lang_used"] == "bn" else "bfa-faq-en"
-        parts = [f'<div class="{body} bfa-faq-body">{esc(v["answer"])}</div>']
+        parts = [f'<div class="{body} bfa-faq-body">{esc_lines(v["answer"])}</div>']
         if v["cites"]:
             chips = "".join(f'<span class="bfa-chip">{esc(c)}</span>'
                             for c in v["cites"])
