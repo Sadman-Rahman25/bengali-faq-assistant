@@ -444,6 +444,11 @@ meta:
     date: '2026-11-24'
     reason: 'reworded to the reviewer''s wording before review: plain spelling (রেজিস্টারে), ''কে সহযোগিতা
       করবেন''; the manual''s own spelling stays in the quoted explanation; awaiting review'
+  - id: Q-033
+    action: english reworded
+    date: '2026-11-24'
+    reason: the English named the module in full, which spells out the answer; now by its label, as the
+      Bangla names it in a form that is not the answer's
   review_state:
     note: checked = an automated or Claude check; reviewed = a person read it and ticked it correct. Only
       reviewed counts for shipping. Each record holds the question's fingerprint at that time, including
@@ -1497,7 +1502,7 @@ questions:
 - id: Q-033
   kind: role
   question_bn: ব্রাঞ্চ ম্যানেজার সুপারভিশন মডিউল (BMSM) ব্যবহার করার জন্য কোন পদধারী ব্যক্তি দায়িত্বপ্রাপ্ত?
-  question_en: Who is responsible for using the Branch Manager Supervision Module (BMSM)?
+  question_en: Which post-holder is responsible for using the BMSM supervision module?
   chunk_id: dabi_2025_0315
   manual_id: dabi_2025
   clause: 9.2.2
