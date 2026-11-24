@@ -491,12 +491,21 @@ def manual_panel(result, status, lang):
             st.markdown(f'<p class="bfa-note">{esc(t(key, lang))}</p>',
                         unsafe_allow_html=True)
             return
-        labels = [_clause_label(cid, lang) or str(i + 1)
-                  for i, cid in enumerate(ids)]
-        # Twins in two manuals carry one clause number: name the manual.
-        for i, lab in enumerate(labels):
-            if labels.count(lab) > 1:
-                labels[i] = f"{lab} · {i + 1}"
+        plain = [_clause_label(cid, lang) or str(i + 1)
+                 for i, cid in enumerate(ids)]
+        # Twins in two manuals carry one clause number: each tab then names
+        # its programme ("Dabi §6.3", "Progoti §6.3"), or its place.
+        rows = _app().manifest()[0]
+        labels = []
+        for i, (cid, lab) in enumerate(zip(ids, plain)):
+            prog = MANUAL_PROGRAMME.get((rows.get(cid) or {}).get("manual_id"))
+            if plain.count(lab) > 1:
+                lab = (f"{t(f'prog_{prog}', lang)} {lab}" if prog
+                       else f"{lab} · {i + 1}")
+            labels.append(lab)
+        # Two pieces of one clause in one manual: number them.
+        labels = [f"{lab} · {i + 1}" if labels.count(lab) > 1 else lab
+                  for i, lab in enumerate(labels)]
         if len(ids) == 1:
             st.markdown(page_card_html(ids[0], lang), unsafe_allow_html=True)
             return
