@@ -1190,6 +1190,9 @@ def main(argv=None):
                for q in kept)
     print(f"  English reviewed: {n_en} of {len(kept)}; with English: "
           f"{sum(has_english(q) for q in kept)}")
+    for q in kept:
+        if q.get("hold"):
+            print(f"  HELD out of rounds: {q['id']} -- {q['hold']}")
 
     if not args.write:
         if marked:

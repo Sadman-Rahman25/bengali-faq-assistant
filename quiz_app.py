@@ -185,10 +185,15 @@ def shippable(qs, meta, hashes):
     reviews it again -- it does not stay visible on the strength of a
     review of different text. The rule is quiz_recheck.review_status,
     imported rather than restated, so the quiz and the unread sheet cannot
-    disagree about what is reviewed."""
+    disagree about what is reviewed.
+
+    A HELD QUESTION NEVER SHIPS, reviewed or not: `hold` says why (Q-017,
+    a misprinted figure in the manual) and stays until someone removes it.
+    It is not a review field, so holding and releasing touch no review."""
     from quiz_recheck import review_status
     state = meta.get("review_state") or {}
-    return [q for q in qs if review_status(q, state, hashes) == "reviewed"]
+    return [q for q in qs if not q.get("hold")
+            and review_status(q, state, hashes) == "reviewed"]
 
 
 @st.cache_data(show_spinner=False)

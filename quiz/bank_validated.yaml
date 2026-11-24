@@ -460,6 +460,10 @@ meta:
     reason: 'the system''s current name from the registry (term_updates: Complaint Management System (CMS)
       -> CRM), with the old name in brackets, in both languages; the explanation quotes the manual and
       keeps CMS; Bangla review voided; awaiting review'
+  - id: Q-017
+    action: held
+    date: '2026-11-24'
+    reason: out of rounds until the misprinted figure in progoti_0035 is confirmed; reviews kept
   review_state:
     note: checked = an automated or Claude check; reviewed = a person read it and ticked it correct. Only
       reviewed counts for shipping. Each record holds the question's fingerprint at that time, including
@@ -1210,6 +1214,7 @@ questions:
   - Tk 10,000
   explanation: 'আমানত : ১০ হাজার টাকা হতে ২০ দশ লক্ষ টাকা পর্যন্ত'
   explanation_en: 'Deposit: from Tk 10,000 up to “20 ten lakh” taka (as printed in the manual)'
+  hold: the manual prints the upper limit as “২০ দশ লক্ষ”; kept out of rounds until the figure is confirmed
 - id: Q-018
   kind: role
   question_bn: তৃতীয় অধ্যায়ের ৩.৩.৩ লেন-দেন সময়সীমা অনুযায়ী মাঠ পর্যায়ে সরাসরি সদস্যের নিকট থেকে
