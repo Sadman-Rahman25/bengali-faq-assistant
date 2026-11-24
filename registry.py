@@ -584,6 +584,11 @@ def _product_words():
     for key, name, _aliases, _pat in NAMED:
         words = [w for w in _NAME_SPLIT.split(canon(name)) if w]
         heads = [head_kind[w] for w in words if w in head_kind]
+        # A PREFIX IS NOT A WORD: রি of রি-ফাইন্যান্স / রি-সিডিউলড named both
+        # loans for "রি-এন্ট্রি ভিসা লোন" (QA hunt 2026-11-24, BUG-43). Head
+        # nouns (ঋণ is two letters) and figures stay.
+        words = [w for w in words if len(w) >= _MIN_QUALIFIER
+                 or w in head_kind or w.isdigit()]
         # A HYPHENATED PART IS ALSO A WORD WRITTEN SOLID. Officers write
         # মানিপ্লান্ট and ছায়াসঞ্চয় for মানি-প্লান্ট and ছায়া-সঞ্চয়, and
         # "মানিপ্লান্ট সঞ্চয়ে কত টাকা রাখা যায়?" was refused as an unknown
