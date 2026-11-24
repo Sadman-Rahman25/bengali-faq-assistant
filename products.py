@@ -270,4 +270,6 @@ def main(debug=False):
 
 
 if __name__ == "__main__":
+    from console import utf8_stdio
+    utf8_stdio()
     main("--debug" in sys.argv)

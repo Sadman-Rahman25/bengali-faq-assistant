@@ -384,4 +384,6 @@ def main(src, tag):
 
 
 if __name__ == "__main__":
+    from console import utf8_stdio
+    utf8_stdio()
     main(sys.argv[1], sys.argv[2] if len(sys.argv) > 2 else "doc")

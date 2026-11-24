@@ -202,5 +202,7 @@ def report(path, susp, fonts, byloc, chars, how, tot_visible):
 
 
 if __name__ == "__main__":
+    from console import utf8_stdio
+    utf8_stdio()
     main(sys.argv[1] if len(sys.argv) > 1
          else "data/raw/progoti_manual_2025.docx")

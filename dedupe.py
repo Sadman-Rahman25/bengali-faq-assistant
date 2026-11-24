@@ -513,4 +513,6 @@ def annotate_final(corpora):
               f"{n_grouped} with dup_group)")
 
 if __name__ == "__main__":
+    from console import utf8_stdio
+    utf8_stdio()
     main("--check" not in sys.argv)

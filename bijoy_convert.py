@@ -393,5 +393,7 @@ def set_font(run, name):
 
 
 if __name__ == "__main__":
+    from console import utf8_stdio
+    utf8_stdio()
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     main("--write" in sys.argv, args[0] if args else DEFAULT_SRC)

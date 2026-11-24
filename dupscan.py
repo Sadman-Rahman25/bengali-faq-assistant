@@ -200,4 +200,6 @@ def main(A_TAG, B_TAG, NEAR):
 
 
 if __name__ == "__main__":
+    from console import utf8_stdio
+    utf8_stdio()
     main(_A_TAG, _B_TAG, _NEAR)

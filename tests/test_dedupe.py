@@ -111,6 +111,8 @@ def test_citations_cover_every_member():
 
 
 if __name__ == "__main__":
+    from console import utf8_stdio
+    utf8_stdio()
     fails = 0
     for name, fn in sorted((k, v) for k, v in globals().items()
                            if k.startswith("test_") and callable(v)):
