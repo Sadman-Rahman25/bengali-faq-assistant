@@ -1055,11 +1055,18 @@ def _groq_complete(system, user, cache_system, key, state,
                 # back EMPTY with finish_reason "stop" -- indistinguishable
                 # from a model that chose to say nothing. Say so instead.
                 if not body.strip() and ct and ct >= max_tokens:
-                    raise ReplyTruncated(
+                    exc = ReplyTruncated(
                         f"{model} returned no content: completion_tokens "
                         f"{ct} hit max_tokens {max_tokens}, so the reply was "
                         f"truncated during reasoning. Raise max_tokens or "
                         f"pass reasoning_effort='low'.")
+                    # the tokens were billed: complete() puts them in the
+                    # ledger, complete_guarded() in the run's totals
+                    exc.meta = {"model": model, "retries": retries,
+                                "tried": tried, "prompt_tokens": pt,
+                                "output_tokens": ct, "max_tokens": max_tokens,
+                                "reasoning_effort": reasoning_effort}
+                    raise exc
                 return body, {
                     "model": model, "retries": retries, "tried": tried,
                     "prompt_tokens": pt, "output_tokens": ct,
@@ -1073,6 +1080,12 @@ def _groq_complete(system, user, cache_system, key, state,
                     "tpm_remaining": h.get("x-ratelimit-remaining-tokens"),
                     "rpd_remaining": h.get("x-ratelimit-remaining-requests"),
                 }
+            except ReplyTruncated:
+                # NOT A PROVIDER FAILURE. complete_guarded() retries it once
+                # at LENGTH_RETRY_TOKENS; the handler below used to swallow it
+                # into "every model failed", so the retry never ran and the
+                # officer got an error card (QA hunt 2026-11-24, BUG-07).
+                raise
             except Exception as e:                           # noqa: BLE001
                 st = _status_of(e)
                 hdrs = getattr(getattr(e, "response", None), "headers", None)
@@ -1139,17 +1152,26 @@ def complete(system, user, cache_system=True, **opts):
             raise ProviderError(
                 f"provider {provider!r} does not accept {bad}; "
                 f"it takes {sorted(ok - {'system', 'user', 'cache_system', 'key', 'state'})}")
-    text, meta = fn(system, user, cache_system, key, state, **opts)
+    try:
+        text, meta = fn(system, user, cache_system, key, state, **opts)
+    except ReplyTruncated as e:
+        # billed but empty: accounted for like any call, then passed on
+        e.meta = _account(provider, dict(getattr(e, "meta", None) or {}))
+        raise
+    return text, _account(provider, meta)
+
+
+def _account(provider, meta):
+    """THE LEDGER IS WRITTEN HERE, at the one door every call goes through,
+    so a new backend cannot forget to account for itself. -> meta"""
     meta["provider"] = provider
-    # THE LEDGER IS WRITTEN HERE, at the one door every call goes through, so
-    # a new backend cannot forget to account for itself.
     spent = (meta.get("prompt_tokens") or 0) + (meta.get("output_tokens") or 0)
     if spent and meta.get("model"):
         try:
             meta["tpd_used_today"] = ledger_add(provider, meta["model"], spent)
         except OSError as e:          # a ledger that cannot be written must
             meta["tpd_ledger_error"] = str(e)   # not take the run down
-    return text, meta
+    return meta
 
 
 def configure(provider, pin_model=None):
@@ -1527,8 +1549,9 @@ def complete_guarded(system, user):
         try:
             text, meta = complete(system, user, **opts)
         except ReplyTruncated as e:
-            text, meta = "", {"finish_reason": "length",
-                              "truncated": str(e)[:160]}
+            text, meta = "", dict(getattr(e, "meta", None) or {},
+                                  finish_reason="length",
+                                  truncated=str(e)[:160])
         attempts.append(meta)
         return text, meta
 
