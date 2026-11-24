@@ -1004,7 +1004,10 @@ def apply_rules(question, answer, citations=(), chunks=(), reg=None,
     """
     reg = reg or load()
     clauses, manuals = _chunk_scope(chunks)
-    meta = {"rules_fired": []}
+    # answer_kept: does the draft passed in survive in what is returned? Every
+    # early return below replaces it with a registry sentence, and the page
+    # must not call that sentence the model's refusal (BUG-06 follow-up).
+    meta = {"rules_fired": [], "answer_kept": False}
 
     stale = reg.stale_rules(clauses, manuals, question)
     wh = reg.withheld_for(question, chunks)
@@ -1188,6 +1191,7 @@ def apply_rules(question, answer, citations=(), chunks=(), reg=None,
                          % ", §".join(bn_digits(c) for c in unconfirmed))
         answer = ""        # the manual's wording must not survive as current
 
+    meta["answer_kept"] = bool(answer)
     if answer:
         parts.append(answer)
     text = " ".join(p for p in parts if p)

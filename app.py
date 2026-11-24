@@ -1264,6 +1264,25 @@ def _is_abstention(text):
     return is_abstention(text or "")
 
 
+def model_refused(answer, meta):
+    """Is this answer a refusal the MODEL wrote, from clauses it read? -> bool
+
+    Only then is "the clauses were read, and they do not give an answer"
+    true. A fixed sentence is not that, though the detector matches it: the
+    registry's NO_SUCH_NAME_BN for an unknown product (rule 6), every
+    withheld answer (rule 4, no model call at all), a current-rule sentence
+    (rule 2) -- the note sat under each of them (BUG-06 follow-up). So: the
+    model was called, its own text survived the registry (answer_kept), the
+    floor and the post-filter did not substitute theirs, and no suspended
+    product is named -- "open the clauses and judge for yourself" must not
+    send an officer to a withdrawn product's terms.
+    """
+    return (bool(meta.get("model")) and meta.get("answer_kept", True)
+            and not meta.get("floor_fired") and not meta.get("filter_fired")
+            and not meta.get("suspended")
+            and _is_abstention(answer))
+
+
 def esc(s):
     return html.escape(s or "")
 
@@ -2195,9 +2214,9 @@ def render_ask(lang):
         # gold_eval.is_abstention is the metric's own detector, reused
         # rather than re-written -- the page and the score must agree about
         # what an abstention is. Gated on the other two, which substitute
-        # text that matches it by construction.
-        if (not meta.get("floor_fired") and not meta.get("filter_fired")
-                and _is_abstention(answer.get("answer"))):
+        # text that matches it by construction, and on every registry
+        # sentence that does the same: see model_refused.
+        if model_refused(answer.get("answer"), meta):
             body.append(
                 f'<div class="bfa-flag"><span class="k">'
                 f'{esc(t("abstain_head", lang))}</span><br>'
