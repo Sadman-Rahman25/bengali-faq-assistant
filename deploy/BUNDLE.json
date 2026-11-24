@@ -49,6 +49,11 @@
    "sha256": "1d41e2427423c5a7bfab0500c72cdb77a0abf1e84f6278e5f6e79da979ba8f44",
    "bytes": 301558,
    "source_sha256": "1d41e2427423c5a7bfab0500c72cdb77a0abf1e84f6278e5f6e79da979ba8f44"
+  },
+  "out/forbidden.hashed.json": {
+   "sha256": "8844cb6c0883bc6691eb0eca2fb87ede3c92b98604466e130b431fdf12d8a1b3",
+   "bytes": 12851,
+   "source_sha256": "3f2b37a676cff21ae7be038d80dc79c380f7fc254b911b00ab3936a9dd139da7"
   }
  },
  "excluded": [

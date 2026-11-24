@@ -34,8 +34,11 @@ decomposed form; the canon-based matcher must catch it. If the naive one
 passes, the canary is not testing anything and the run aborts.
 
 Usage:
-  python3 gold_eval.py --gold gold/bootstrap.yaml --answers out/answers.jsonl
+  python3 gold_eval.py --gold gold/bootstrap.yaml --answers out/answers.jsonl \
+      [--forbidden-numbers out/forbidden.json]
   # answers.jsonl: {"id": "G-014", "answer": "...", "citations": ["dabi_2025 §7.1"]}
+  # The forbidden figures default to out/forbidden.json (or the hashed copy
+  # deploy_data.py installs); without them the run refuses.
 """
 
 import argparse
@@ -443,11 +446,15 @@ def forbidden_violations(clause, answer, forbidden):
     if not vals:
         return []
     known_pairs = (forbidden.get("_units") or {}).get(clause)
+    known_pairs = set(known_pairs) if known_pairs is not None else None
+    # Raw or hashed (forbidden_store.py): the answer's figures are put in the
+    # store's form before the lookup; what is reported is the answer's own.
+    from forbidden_store import key
     out = []
     for pair in unit_numbers_in(answer):
-        if pair.split(" ")[0] not in vals:
+        if key(forbidden, pair.split(" ")[0]) not in vals:
             continue
-        if known_pairs is not None and pair not in set(known_pairs):
+        if known_pairs is not None and key(forbidden, pair) not in known_pairs:
             continue
         if pair not in out:
             out.append(pair)
@@ -1535,7 +1542,10 @@ def main():
                     help="jsonl: {id, answer, citations[]}")
     ap.add_argument("--forbidden-numbers",
                     help="json: {\"dabi_2025 §7.1\": [\"25000\", ...]} — "
-                         "build it from the chunks of each named clause")
+                         "build it from the chunks of each named clause. "
+                         "Default: out/forbidden.json, else the hashed copy "
+                         "deploy_data.py installs. Missing = the run refuses: "
+                         "metric 4 never runs on an empty list")
     ap.add_argument("--judge", choices=["literal", "llm"], default="literal",
                     help="llm adds a judge for prose facts; literal and "
                          "numeric facts are always matched deterministically")
@@ -1575,10 +1585,27 @@ def main():
             a = json.loads(line)
             answers[a["id"]] = a
 
-    forbidden = {}
-    if args.forbidden_numbers:
-        forbidden = json.loads(
-            Path(args.forbidden_numbers).read_text(encoding="utf-8"))
+    # THE FORBIDDEN FIGURES ARE NOT OPTIONAL. Without them metric 4 counted
+    # nothing and the run reported "violations 0" -- G-209 quoting the §7.1
+    # decoy scored clean (QA hunt 2026-11-24, BUG-03). Missing data, or a
+    # question armed with a clause the data does not hold, stops the run.
+    import forbidden_store
+    forbidden = (forbidden_store.load(raw=args.forbidden_numbers,
+                                      hashed_path=args.forbidden_numbers)
+                 if args.forbidden_numbers else forbidden_store.load())
+    if forbidden is None:
+        print("\nREFUSING: no forbidden-figure data (%s). Build it with "
+              "forbidden_build.py, or pass --forbidden-numbers."
+              % (args.forbidden_numbers or "out/forbidden.json, or the "
+                 "hashed copy"))
+        return 2
+    unarmed = {i: forbidden_store.armed_but_missing(q, forbidden)
+               for i, q in qs.items()}
+    unarmed = {i: c for i, c in unarmed.items() if c}
+    if unarmed:
+        print("\nREFUSING: questions armed with clauses the forbidden-figure "
+              "data does not hold: %s" % unarmed)
+        return 2
 
     missing = [i for i in qs if i not in answers]
     if missing:

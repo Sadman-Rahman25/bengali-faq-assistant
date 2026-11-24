@@ -948,11 +948,33 @@ def gold_by_text():
     return out
 
 
-@st.cache_data(show_spinner=False)
 def forbidden_numbers():
-    if FORBIDDEN_NUMBERS.exists():
-        return json.loads(FORBIDDEN_NUMBERS.read_text(encoding="utf-8"))
-    return {}
+    """The post-filter's forbidden figures, raw (out/forbidden.json, local)
+    or hashed (out/forbidden.hashed.json, the deploy bundle) -- or None.
+
+    NONE IS NOT {}. An empty dict made the post-filter pass every answer and
+    log "filter_fired: false", the same as a filter that checked: on
+    Streamlit Cloud, where out/ is not in git, that was every answer (QA
+    hunt 2026-11-24, BUG-03). ask() refuses on None. Cached by the files'
+    mtimes, so a file that appears or changes is read without a restart."""
+    import forbidden_store
+    paths = (Path(FORBIDDEN_NUMBERS), Path(forbidden_store.HASHED))
+    return _forbidden_numbers(tuple(
+        (str(p), p.stat().st_mtime if p.exists() else None) for p in paths))
+
+
+# The key is the paths and their mtimes. NOT "_stamp": Streamlit leaves a
+# parameter whose name starts with "_" out of the cache key, and the first
+# result -- "missing" -- would then be served for ever.
+@st.cache_data(show_spinner=False)
+def _forbidden_numbers(stamp):
+    import forbidden_store
+    (raw, _m1), (hashed, _m2) = stamp
+    return forbidden_store.load(raw=Path(raw), hashed_path=Path(hashed))
+
+
+# forbidden_numbers was itself the cached function; callers clear it.
+forbidden_numbers.clear = _forbidden_numbers.clear
 
 
 @st.cache_data(show_spinner=False)
@@ -1255,6 +1277,31 @@ def ask(question):
     """
     qid = "D-" + _ts()
 
+    # NEVER UNPROTECTED. Without the forbidden figures the post-filter -- the
+    # guarantee that a clause figure the model must not quote never reaches
+    # the page -- would pass everything and say nothing. Checked before the
+    # embedder or the model is called, so a broken deployment costs no quota
+    # and is seen on the first question (QA hunt 2026-11-24, BUG-03).
+    import forbidden_store
+    fb = forbidden_numbers()
+    gold = gold_by_text().get(canon(question).strip())
+    unarmed = (forbidden_store.armed_but_missing(gold, fb)
+               if fb is not None else [])
+    if fb is None or unarmed:
+        why = ("no forbidden-figure data (out/forbidden.json or "
+               "out/forbidden.hashed.json)" if fb is None else
+               "the forbidden-figure data lacks clause(s) %s" % unarmed)
+        meta = {"id": qid, "run_id": qid, "source": "demo",
+                "question_bn": question, "answered": False,
+                "infrastructure_failure": "forbidden_figures_missing",
+                "failure_detail": why, "provider": None, "model": None,
+                "pinned_model": MODEL, "index_dir": str(INDEX_DIR)}
+        OUT.mkdir(parents=True, exist_ok=True)
+        with DEMO_META.open("a", encoding="utf-8", newline="\n") as fh:
+            fh.write(json.dumps(meta, ensure_ascii=False) + "\n")
+        return {"id": qid, "chunks": [], "unprotected": True, "error": why,
+                "meta": meta}
+
     # THE MACHINE, NOT THE INDEX. Loading LaBSE and encoding the query are
     # the two steps here that can exhaust memory, and on this machine they
     # do: journal §4f records the measurement -- the same Index() call that
@@ -1410,9 +1457,8 @@ def ask(question):
         return {"id": qid, "chunks": chunks, "error": str(e),
                 "limit": rate_limited(e)}
 
-    gold = gold_by_text().get(canon(question).strip())
     if POST_FILTER and gold is not None:
-        answer, fmeta = generate.post_filter(answer, gold, forbidden_numbers())
+        answer, fmeta = generate.post_filter(answer, gold, fb)
         meta.update(fmeta)
     else:
         meta.update({"filter_fired": False, "filter_hits": [],
@@ -1902,7 +1948,18 @@ def render_ask(lang):
         return
 
     body = []
-    if result.get("limit"):
+    if result.get("unprotected"):
+        # THE ANSWER CHECKS COULD NOT BE LOADED (BUG-03). Nothing was asked of
+        # the model: an answer that cannot be checked is not shown. The
+        # officer is told who can fix it; with the developer switch on, the
+        # reason names the missing file.
+        body.append(f'<div class="bfa-answer-en"><b>'
+                    f'{esc(t("filter_missing", lang))}</b></div>')
+        if DEV:
+            body.append(f'<div class="bfa-flag"><span class="k">'
+                        f'{esc(t("error_reason", lang))}</span><br>'
+                        f'{esc(result["error"])}</div>')
+    elif result.get("limit"):
         # A RATE LIMIT -- Groq's, Gemini's, or the day's token budget. One
         # plain sentence, never the provider's text: "429 RESOURCE_EXHAUSTED"
         # is nothing an officer can act on. In BOTH languages, the

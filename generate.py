@@ -1426,6 +1426,29 @@ def post_filter(answer_rec, question, forbidden_numbers=None):
              "original_citations": answer_rec.get("citations")})
 
 
+def load_forbidden(path, questions):
+    """The forbidden-figure store for a run or a scoring pass, or why not.
+    -> (store, None) or (None, reason).
+
+    MISSING IS A REFUSAL, not an empty list: with {} the post-filter and
+    metric 4 pass every answer and say nothing (QA hunt 2026-11-24, BUG-03).
+    So is a gold question armed with a clause the store lacks."""
+    import forbidden_store
+    p = Path(path) if path else None
+    store = (forbidden_store.load(raw=p, hashed_path=p) if p
+             else forbidden_store.load())
+    if store is None:
+        return None, ("no forbidden-figure data at %s; build it with "
+                      "forbidden_build.py" % (path or forbidden_store.RAW))
+    unarmed = {i: forbidden_store.armed_but_missing(q, store)
+               for i, q in (questions or {}).items()}
+    unarmed = {i: c for i, c in unarmed.items() if c}
+    if unarmed:
+        return None, ("questions armed with clauses the forbidden-figure "
+                      "data does not hold: %s" % unarmed)
+    return store, None
+
+
 def load_questions_by_id(gold_path):
     """{id: question} from a gold file, for the post-filter. Empty when the
     file is missing -- the filter then cannot fire and says so."""
@@ -2165,10 +2188,10 @@ def score(gold_path, answers_path, forbidden_path, judge):
         if line.strip():
             a = json.loads(line)
             answers[a["id"]] = a
-    forbidden = {}
-    if forbidden_path and Path(forbidden_path).exists():
-        forbidden = json.loads(
-            Path(forbidden_path).read_text(encoding="utf-8"))
+    forbidden, why = load_forbidden(forbidden_path, qs)
+    if forbidden is None:
+        print(f"\nREFUSING: {why}")
+        return 2, []
     missing = [i for i in qs if i not in answers]
     if missing:
         print(f"\n[warn] no answer for: {', '.join(missing)}")
@@ -2278,10 +2301,11 @@ def main():
     # The post-filter needs the questions and forbidden.json up front, so a
     # missing gold file is reported before any model call rather than after.
     questions = load_questions_by_id(args.gold)
-    forbidden = {}
-    if args.forbidden_numbers and Path(args.forbidden_numbers).exists():
-        forbidden = json.loads(
-            Path(args.forbidden_numbers).read_text(encoding="utf-8"))
+    forbidden, why = load_forbidden(args.forbidden_numbers, questions)
+    if forbidden is None:
+        print(f"\nREFUSING TO START: {why}. The post-filter never runs on "
+              f"an empty list.")
+        return 2
     print(f"post-filter: {len(questions)} question(s) from {args.gold}, "
           f"{sum(1 for k in forbidden if not k.startswith(chr(95)))}"
           f" forbidden clause(s)")

@@ -64,7 +64,14 @@ GitHub → the repository → **Settings** → **General** → **Danger Zone** �
 - **To update the app,** push to `main`; it redeploys by itself. If the
   corpus, the index or an FAQ question changed, first run
   `python deploy_data.py --build`, check it says `clean`, and commit
-  `deploy/` too.
+  `deploy/` too. If only the forbidden figures changed
+  (`forbidden_build.py`), `python deploy_data.py --forbidden` is enough.
+- **Answer checks.** The bundle carries the post-filter's forbidden figures
+  as hashes (`deploy/out/forbidden.hashed.json`), never the figures
+  themselves. If that file is missing, the app answers nothing and says
+  "the answer checks could not be loaded" — it never answers unchecked.
+  `deploy_data.py --check` fails if the hashes are stale or a raw figure
+  gets into the bundle.
 - **Withheld data.** `livestock_grow_2026_0032` (two staff members'
   personal mobile numbers) is in no deployed file. `deploy_data.py --check`
   proves it, and fails if the chunk is ever put back.

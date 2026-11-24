@@ -72,9 +72,14 @@ def run_cli(*extra, dump=None):
             dump = t / "synthetic_retrieved.jsonl"
             generate.make_synthetic(str(dump), str(gold))
         answers, meta = t / "answers.jsonl", t / "meta.jsonl"
+        # AN EXPLICIT EMPTY STORE, not a missing file. The synthetic gold
+        # arms no clause, so there is nothing to forbid; a missing file now
+        # stops the run before any model call (BUG-03, generate.load_forbidden).
+        empty = t / "forbidden_empty.json"
+        empty.write_text("{}", encoding="utf-8")
         argv = ["generate.py", "--retrieved", str(dump), "--gold", str(gold),
                 "--answers", str(answers), "--meta", str(meta),
-                "--forbidden-numbers", str(t / "none.json"),
+                "--forbidden-numbers", str(empty),
                 "--run-log-dir", str(t / "runs"), "--run-id", "test",
                 *extra]
         out, real_argv = io.StringIO(), sys.argv

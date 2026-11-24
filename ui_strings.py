@@ -190,6 +190,14 @@ STRINGS = {
         "en": "No answer. The provider was not called.",
         "bn": "উত্তর নেই। মডেল সেবায় প্রশ্ন পাঠানো হয়নি।"},
     "error_reason": {"en": "Reason.", "bn": "কারণ।"},
+    # The post-filter's data is missing, so no answer is given at all
+    # (app.ask, BUG-03). The reader cannot fix it; the person running the
+    # app can.
+    "filter_missing": {
+        "en": ("No answer. The answer checks could not be loaded, so answers "
+               "are switched off. Please tell the person who runs this app."),
+        "bn": ("উত্তর নেই। উত্তর যাচাইয়ের তথ্য লোড করা যায়নি, তাই উত্তর "
+               "দেওয়া বন্ধ আছে। অ্যাপটি যিনি পরিচালনা করেন তাঁকে জানান।")},
     # Shown with the reason exactly as generate.py gave it; see the docstring.
     "error_untranslated": {
         "en": "",

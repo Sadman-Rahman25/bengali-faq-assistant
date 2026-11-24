@@ -1,13 +1,18 @@
 """The deploy bundle: the runtime data git otherwise ignores, without the
 chunks redact.py withholds.
 
-    python deploy_data.py --build    # deploy/ from the local artefacts
-    python deploy_data.py --check    # the bundle, and every tracked file
+    python deploy_data.py --build      # deploy/ from the local artefacts
+    python deploy_data.py --forbidden  # only the forbidden-figure hashes
+    python deploy_data.py --check      # the bundle, and every tracked file
 
 WHAT IS IN IT. The three manuals' final chunk files (the registry reads them
-at question time), the live index (out/index_gemini_v2), and the FAQ
+at question time), the live index (out/index_gemini_v2), the FAQ
 questions' vectors (out/faq_match), so a deployed app embeds nothing at
-startup -- only each officer's question. Everything else the app reads is
+startup -- only each officer's question -- and the post-filter's forbidden
+figures as hashes (out/forbidden.hashed.json, see forbidden_store.py).
+Without that last file the deployed app had no forbidden figures at all and
+the post-filter passed everything (QA hunt 2026-11-24, BUG-03); the app now
+refuses to answer when it is missing. Everything else the app reads is
 tracked already: the manifest, the registry, the FAQ, the quiz bank, gold,
 the assets.
 
@@ -57,12 +62,15 @@ CHUNKS = ["data/processed/chunks_dabi_2025_final.jsonl",
           "data/processed/chunks_progoti_final.jsonl",
           "data/processed/chunks_livestock_grow_2026_final.jsonl"]
 FAQ_VECTORS = "out/faq_match/faq_questions.gemini-embedding-001.npz"
+# forbidden_store.HASHED, named here for the same reason as INDEX
+FORBIDDEN = "out/forbidden.hashed.json"
 # Installed together or not at all: an index whose meta and vectors came
 # from two different builds would cite the wrong chunk for every score.
 GROUPS = {"chunks": CHUNKS,
           "index": [f"{INDEX}/meta.jsonl", f"{INDEX}/dense.faiss",
                     f"{INDEX}/model.json"],
-          "faq": [FAQ_VECTORS]}
+          "faq": [FAQ_VECTORS],
+          "forbidden": [FORBIDDEN]}
 TEXT_SUFFIXES = {".py", ".md", ".csv", ".json", ".jsonl", ".yaml", ".yml",
                  ".toml", ".txt", ".sh", ".html", ".example"}
 
@@ -116,6 +124,44 @@ def _scrub_jsonl(src, dst):
     return kept, dropped
 
 
+def build_forbidden(root="."):
+    """deploy/out/forbidden.hashed.json from out/forbidden.json. The salt is
+    kept from the existing bundle file, so a rebuild of unchanged figures
+    writes the same bytes. -> the hashed store"""
+    import secrets
+    import forbidden_store
+    root = Path(root)
+    raw = json.loads((root / forbidden_store.RAW).read_text(encoding="utf-8"))
+    dst = root / BUNDLE / FORBIDDEN
+    salt = None
+    if dst.exists():
+        salt = (json.loads(dst.read_text(encoding="utf-8"))
+                .get("_hashed") or {}).get("salt")
+    store = forbidden_store.hashed(raw, salt or secrets.token_hex(16))
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    dst.write_text(json.dumps(store, ensure_ascii=False, indent=1,
+                              sort_keys=True) + "\n",
+                   encoding="utf-8", newline="\n")
+    return store
+
+
+def _manifest_entry(p, source):
+    return {"sha256": _sha(BUNDLE / p), "bytes": (BUNDLE / p).stat().st_size,
+            "source_sha256": _sha(source)}
+
+
+def build_forbidden_only():
+    """--forbidden: rebuild the hashes and their BUNDLE.json entry, nothing
+    else -- no index or chunk is copied again."""
+    import forbidden_store
+    build_forbidden()
+    m = json.loads(MANIFEST.read_text(encoding="utf-8"))
+    m["files"][FORBIDDEN] = _manifest_entry(FORBIDDEN, forbidden_store.RAW)
+    MANIFEST.write_text(json.dumps(m, ensure_ascii=False, indent=1) + "\n",
+                        encoding="utf-8", newline="\n")
+    return m["files"][FORBIDDEN]
+
+
 def build():
     import faiss
     import numpy as np
@@ -147,11 +193,12 @@ def build():
                                                "vectors_identical": True}
     (BUNDLE / FAQ_VECTORS).parent.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(FAQ_VECTORS, BUNDLE / FAQ_VECTORS)
+    import forbidden_store
+    build_forbidden()
     for p in files():
         report["files"].setdefault(p, {})
-        report["files"][p].update({"sha256": _sha(BUNDLE / p),
-                                   "bytes": (BUNDLE / p).stat().st_size,
-                                   "source_sha256": _sha(p)})
+        report["files"][p].update(_manifest_entry(
+            p, forbidden_store.RAW if p == FORBIDDEN else p))
     report["retrieval"] = retrieval_effect()
     MANIFEST.write_text(json.dumps(report, ensure_ascii=False, indent=1)
                         + "\n", encoding="utf-8", newline="\n")
@@ -229,6 +276,7 @@ def problems(bundle=BUNDLE, spans=None, tracked=None):
     if m.get("retrieval", {}).get("text_differs"):
         bad.append(f"retrieval: {m['retrieval']['text_differs']} test "
                    f"question(s) retrieve different text from the bundle")
+    bad += forbidden_problems(bundle)
     meta = bundle / INDEX / "meta.jsonl"
     if meta.exists() and (bundle / INDEX / "dense.faiss").exists():
         n = sum(1 for l in meta.read_text(encoding="utf-8").splitlines()
@@ -243,11 +291,69 @@ def problems(bundle=BUNDLE, spans=None, tracked=None):
     return bad
 
 
+def forbidden_problems(bundle=BUNDLE, raw_path=None):
+    """The bundle's forbidden-figure hashes: present, hashed (no raw figure
+    in a tracked file), and -- where the local raw file exists -- built from
+    it as it stands now. -> [str]"""
+    import forbidden_store
+    f = bundle / FORBIDDEN
+    if not f.exists():
+        return []           # reported as missing by problems()
+    store = json.loads(f.read_text(encoding="utf-8"))
+    if not forbidden_store.is_hashed(store):
+        return [f"{FORBIDDEN}: holds raw figures, not hashes"]
+    raw_p = Path(raw_path or forbidden_store.RAW)
+    if not raw_p.exists():
+        return []
+    raw = json.loads(raw_p.read_text(encoding="utf-8"))
+    bad = []
+    text = f.read_text(encoding="utf-8")
+    plain = [x for k, v in raw.items() if not k.startswith("_") for x in v]
+    plain += [x for v in (raw.get("_units") or {}).values() for x in v]
+    if any(json.dumps(x, ensure_ascii=False) in text for x in plain):
+        bad.append(f"{FORBIDDEN}: holds a raw figure")
+    if forbidden_store.hashed(raw, store["_hashed"]["salt"]) != store:
+        bad.append(f"{FORBIDDEN}: stale -- {raw_p} changed since it was "
+                   f"built; run deploy_data.py --forbidden")
+    return bad
+
+
+def canary_forbidden():
+    """Convention 3 for forbidden_problems: the raw file copied into the
+    bundle in place of the hashes, and a stale build, must both be caught."""
+    import tempfile
+    import forbidden_store
+    if not Path(forbidden_store.RAW).exists():
+        print("  canary deploy_forbidden    SKIPPED -- no local forbidden.json")
+        return True
+    tmp = Path(tempfile.mkdtemp())
+    try:
+        (tmp / FORBIDDEN).parent.mkdir(parents=True)
+        shutil.copyfile(forbidden_store.RAW, tmp / FORBIDDEN)
+        raw_caught = any("raw figures" in b for b in forbidden_problems(tmp))
+        stale = forbidden_store.hashed(
+            json.loads(Path(forbidden_store.RAW).read_text(encoding="utf-8")),
+            "salt")
+        clause = next(k for k in stale if not k.startswith("_"))
+        stale[clause] = stale[clause][1:]
+        (tmp / FORBIDDEN).write_text(json.dumps(stale), encoding="utf-8")
+        stale_caught = any("stale" in b for b in forbidden_problems(tmp))
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    caught = raw_caught and stale_caught
+    print(f"  canary deploy_forbidden    raw copy: "
+          f"{'CAUGHT' if raw_caught else 'MISSED'}, stale hashes: "
+          f"{'CAUGHT' if stale_caught else 'MISSED'}")
+    return caught
+
+
 def canary():
     """Convention 3: the check must catch the withheld chunk if it is put
     back. Copies the bundle, appends the REAL chunk row from the local
     corpus, and expects problems() to name it. -> True if caught."""
     import tempfile
+    if not canary_forbidden():
+        return False
     src = Path(redact.PROCESSED) / "chunks_livestock_grow_2026_final.jsonl"
     if not src.exists():
         print("  canary deploy_scrub        SKIPPED -- no local corpus")
@@ -273,9 +379,15 @@ def canary():
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--build", action="store_true")
+    ap.add_argument("--forbidden", action="store_true",
+                    help="rebuild only the forbidden-figure hashes")
     ap.add_argument("--check", action="store_true")
     args = ap.parse_args(argv)
     sys.stdout.reconfigure(encoding="utf-8")
+    if args.forbidden and not args.build:
+        e = build_forbidden_only()
+        print(f"  {FORBIDDEN}: {e['bytes']:,} bytes")
+        args.check = True
     if args.build:
         rep = build()
         for p, r in rep["files"].items():
