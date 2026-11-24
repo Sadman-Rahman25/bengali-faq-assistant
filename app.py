@@ -1870,6 +1870,20 @@ def _pick_sample(texts):
     pick = st.session_state.get("gold_pick")
     if pick:
         st.session_state["q"] = texts[pick]
+        submitted()
+
+
+def submitted():
+    """A question was submitted -- Search, Enter, or a sample picked. Counted,
+    so render_ask can tell a submission from every other rerun."""
+    st.session_state["_submits"] = st.session_state.get("_submits", 0) + 1
+
+
+def _retryable(result):
+    """A result that is a failure to answer, not an answer: submitting the
+    same question again should try again."""
+    return bool(result.get("error") or result.get("limit")
+                or result.get("infra") or result.get("unprotected"))
 
 
 def ask_controls(gold, lang):
@@ -1918,7 +1932,8 @@ def ask_controls(gold, lang):
             st.text_input(
                 t("input_label", lang), key="q",
                 placeholder=t("input_placeholder", lang))
-            st.form_submit_button(t("submit", lang), type="primary")
+            st.form_submit_button(t("submit", lang), type="primary",
+                                  key="ask_submit", on_click=submitted)
 
 
 def render_ask(lang):
@@ -1970,20 +1985,41 @@ def render_ask(lang):
     # interaction, so opening the chunk list -- or switching language or
     # theme -- would otherwise re-ask the model and spend the budget a
     # second time on the same question.
-    if question and st.session_state.get("_asked") != question:
+    #
+    # ONCE PER QUESTION, KEPT WHERE A RERUN CANNOT LOSE IT. The result went
+    # into st.session_state and the question was marked asked in a second
+    # step after it. A click while the spinner showed -- Search, Enter, a
+    # tab, the theme -- made Streamlit stop this run at that write, so the
+    # paid result was dropped and the rerun paid again (QA hunt 2026-11-24,
+    # BUG-04). Now the result goes into a plain dict, in the same statement
+    # ask() returns in: filling a dict is not a point where Streamlit stops
+    # a run. The dict holds the current question's result and the
+    # submission it was asked under.
+    #
+    # A RESUBMISSION RETRIES ONLY A FAILURE. Pressing Search again with the
+    # same text asks again if the last result was an error, a limit or an
+    # infrastructure card -- the card says "try again" (BUG-30) -- and
+    # shows the same answer, unpaid, if it was an answer. Any other rerun
+    # never asks.
+    sub = st.session_state.get("_submits", 0)
+    answers = st.session_state.setdefault("_answers", {})
+    prev = answers.get(question)
+    if question and (prev is None
+                     or (prev[0] != sub and _retryable(prev[1]))):
         with st.spinner(t("spinner", lang)):
             try:
-                st.session_state["_result"] = ask(question)
+                got = ask(question)
             except Exception as exc:                     # noqa: BLE001
                 # NEVER A TRACEBACK ON THE PAGE. Anything ask() did not turn
                 # into a card itself -- a missing index, a broken file, a
                 # fault after the provider call -- becomes the plain error
-                # card, and is recorded as asked, so a theme or tab click does
-                # not run it (and pay for it) again (QA hunt 2026-11-24,
-                # BUG-14). The reason is logged, and shown with BFA_DEV=1.
-                st.session_state["_result"] = crashed(question, exc)
-        st.session_state["_asked"] = question
-    result = st.session_state.get("_result") if question else None
+                # card, and is recorded, so a theme or tab click does not run
+                # it (and pay for it) again (BUG-14). The reason is logged,
+                # and shown with BFA_DEV=1.
+                got = crashed(question, exc)
+            answers.clear()
+            answers[question] = (sub, got)
+    result = answers[question][1] if question and question in answers else None
     if result is None:
         # Nothing asked: the welcome card holds the intro, so there is no
         # empty answer card and no empty clause list under it.
