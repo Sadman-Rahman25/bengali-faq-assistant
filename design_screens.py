@@ -27,6 +27,9 @@ open, the quiz after a wrong answer; English and Bangla; light and dark;
              scroll arrow shown, each at least 44px tall
   stitch on  below 640px the stitch is not shown at all (BRAND.md 5)
   phone
+  note       "The clauses were read, and they do not give an answer": never
+             under the product-list answer (the registry's sentence, no
+             model), always under the model's own refusal (NOTE)
 
 Needs Playwright and Edge or Chromium (the dev .venv has both).
 """
@@ -51,6 +54,7 @@ MANUAL_ID = "D-20261112T033552193058Z"     # Banglish, a list, one clause
 MULTI_ID = "D-20261026T173450247488Z"      # four clauses, both manuals
 PRODUCTS_Q = "সোনার তরী লোনের সুদের হার কত?"   # no such product: rule 6
 CHECKED_FAQ = "F-48"                        # a reviewed answer with a form
+REFUSAL_ID = "D-20260920T044922030284Z"     # the model's own refusal
 
 STATES = {
     "ask_start": {},
@@ -58,11 +62,15 @@ STATES = {
     "faq_open": {},
     "quiz_wrong": {},
 }
-EXTRA = {   # 1280px, light, English only: the other answer kinds
+EXTRA = {   # 1280px, light, English and Bangla: the other answer kinds
     "ask_checked": {"kind": "checked"},
     "ask_products": {"kind": "products"},
     "ask_multi": {"kind": "multi"},
+    "ask_refusal": {"kind": "refusal"},
 }
+# Whether the "clauses were read" note must show (app.model_refused).
+NOTE = {"ask_products": False, "ask_refusal": True}
+DEMO_IDS = {"multi": MULTI_ID, "refusal": REFUSAL_ID}
 SIZES = {"1280": (1280, 900), "390": (390, 844), "360": (360, 800)}
 
 
@@ -115,7 +123,7 @@ def question(kind):
         return row["question_en"]
     if kind == "products":
         return PRODUCTS_Q
-    return _demo(MULTI_ID if kind == "multi" else MANUAL_ID)[1]["question_bn"]
+    return _demo(DEMO_IDS.get(kind, MANUAL_ID))[1]["question_bn"]
 
 
 def stub_ask(kind):
@@ -136,7 +144,7 @@ def stub_ask(kind):
                                "citations": cites},
                     "meta": dict(rmeta, model=None, floor_fired=False,
                                  filter_fired=False)}
-        answer, meta = _demo(MULTI_ID if kind == "multi" else MANUAL_ID)
+        answer, meta = _demo(DEMO_IDS.get(kind, MANUAL_ID))
         return {"id": answer["id"], "answer": answer, "meta": meta,
                 "chunks": _chunks_for(answer["citations"])}
     return ask
@@ -319,6 +327,9 @@ CHECK_JS = r"""() => {
   return out;
 }"""
 
+NOTE_JS = r"""head => document.querySelector('[data-testid="stMain"]')
+  .innerText.includes(head)"""
+
 TALL_JS = r"""() => {
   const m = document.querySelector('[data-testid="stMain"]');
   return Math.ceil(Math.max(m.scrollHeight, document.documentElement.scrollHeight));
@@ -409,6 +420,7 @@ def _open(page, url, state):
 
 def run(states, langs, themes, sizes, dom=None):
     from playwright.sync_api import sync_playwright
+    import ui_strings
     OUT.mkdir(parents=True, exist_ok=True)
     server = Server()
     report = {}
@@ -432,6 +444,8 @@ def run(states, langs, themes, sizes, dom=None):
                                 return {}
                             name = f"{state}_{lang}_{theme}_{size}"
                             report[name] = page.evaluate(CHECK_JS)
+                            report[name]["note"] = page.evaluate(
+                                NOTE_JS, ui_strings.STRINGS["abstain_head"][lang])
                             # What a reader sees first, then the whole page.
                             # Streamlit scrolls inside its own container, so
                             # "full page" means a viewport as tall as it.
@@ -467,11 +481,15 @@ def main(argv=None):
     states = {k: every[k] for k in (args.only or STATES)}
     report = run(states, args.lang, args.theme, args.size)
     if args.extra:
-        report.update(run(EXTRA, ["en"], ["light"], ["1280"]))
+        report.update(run(EXTRA, ["en", "bn"], ["light"], ["1280"]))
     bad = 0
     for name, r in report.items():
         problems = {k: v for k, v in r.items()
-                    if v and k not in ("hscroll", "fonts", "stitch_gap")}
+                    if v and k not in ("hscroll", "fonts", "stitch_gap",
+                                       "note")}
+        state = next((s for s in NOTE if name.startswith(s + "_")), None)
+        if state and r["note"] != NOTE[state]:
+            problems["note"] = "shown" if r["note"] else "missing"
         # (stitch_on_phone is a plain true/false: true is the problem.)
         if r.get("stitch_gap") is not None and r["stitch_gap"] < 8:
             problems["stitch_gap"] = r["stitch_gap"]
