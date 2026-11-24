@@ -233,6 +233,9 @@ K = 5
 # BUG-12, BUG-13). Before, one 429 could keep the spinner up for 12
 # minutes and a stalled connection for ever.
 EXTERNAL_TIMEOUT_S = 20
+# The longest real question in gold, the FAQ and the tests is 89
+# characters; a longer paste is a document, embedded and sent in full.
+MAX_QUESTION_CHARS = 500
 RATE_LIMIT_WAIT_S = 10
 # GEMINI, dim 768, hosted. Switched 2026-10-18; see the journal (4l) for
 # why on an incomplete comparison. BFA_INDEX_DIR still overrides, so
@@ -1939,7 +1942,7 @@ def ask_controls(gold, lang):
         # the button -- rather than on every keystroke's rerun.
         with st.form("ask", border=False, clear_on_submit=False):
             st.text_input(
-                t("input_label", lang), key="q",
+                t("input_label", lang), key="q", max_chars=MAX_QUESTION_CHARS,
                 placeholder=t("input_placeholder", lang))
             st.form_submit_button(t("submit", lang), type="primary",
                                   key="ask_submit", on_click=submitted)
@@ -1972,7 +1975,9 @@ def render_ask(lang):
                             f'{esc(t("empty", lang))}</div>',
                             unsafe_allow_html=True)
                 ask_controls(gold, lang)
-    question = st.session_state.get("q") or ""
+    # Spaces or zero-width characters alone are no question: they were sent
+    # to the embedder and on to the model (QA hunt 2026-11-24, BUG-29).
+    question = _ZERO_WIDTH.sub("", st.session_state.get("q") or "").strip()
 
     # THE BUDGET, BEFORE ANYTHING IS TYPED. Warned, not enforced here: a
     # demo should say the day is nearly spent while there is still time to

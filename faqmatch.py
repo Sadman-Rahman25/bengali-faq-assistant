@@ -227,6 +227,10 @@ def match(question, qv, model, rows=None, threshold=THRESHOLD):
     """The approved FAQ answer this question asks for, or None -- with the
     reason either way, for the log. -> (hit or None, why)"""
     rows = rows if rows is not None else faq.load()
+    if not content_words(question):
+        # nothing in the question for coverage to check: similarity alone
+        # would decide, on a threshold measured with content words (BUG-29)
+        return None, {"faq_rejected": "no content words"}
     b = best(qv, model, rows)
     if b is None:
         return None, {"faq_rejected": "no approved FAQ"}

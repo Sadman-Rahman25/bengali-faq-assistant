@@ -258,6 +258,8 @@ class Index:
         reviewed FAQ (faqmatch.py) -- and then passes it back as `qv`, so
         one question costs one embedding."""
         qt = query_text(expand_banglish(query))
+        if not qt.strip():
+            return None         # nothing to embed: no call, no quota (BUG-29)
         return embed._encode(self.model, [qt], "query")[0]
 
     def search(self, query, k=10, manual_id=None, insurer=None,
@@ -269,7 +271,12 @@ class Index:
         Defaults to manual_id when that is given, since a filtered search
         wants the same preference.
 
-        `qv` is query_vector(query), when the caller already has it."""
+        `qv` is query_vector(query), when the caller already has it.
+
+        An empty question -- spaces, or only zero-width characters -- finds
+        nothing: it used to return 5 arbitrary chunks (BUG-29)."""
+        if not query_text(expand_banglish(query or "")).strip():
+            return []
         np = self._np
         allowed = self._allowed(manual_id, insurer, programme)
         if not allowed:
