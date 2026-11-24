@@ -68,11 +68,14 @@ st.session_state.setdefault("theme", qp.get("theme", "light"))
 st.session_state.setdefault("q", row["question_en"])
 st.session_state.setdefault("faq_open", row["id"])
 # THE CANARY'S PAGE (?canary=1): the stylesheet without its secondary-button
-# rules -- the page as it was when the defect was reported.
-if not hasattr(app, "_real_css"):
-    app._real_css = app.CSS
-app.CSS = (re.sub({strip!r}, "", app._real_css, flags=re.S)
-           if qp.get("canary") else app._real_css)
+# rules -- the page as it was when the defect was reported. The stylesheet
+# is assets/theme.css, read through ui_theme.css() (Direction B).
+import ui_theme
+if not hasattr(ui_theme, "_real_css"):
+    ui_theme._real_css = ui_theme.css
+ui_theme.css = ((lambda: re.sub({strip!r}, "", ui_theme._real_css(),
+                                flags=re.S))
+                if qp.get("canary") else ui_theme._real_css)
 app.main()
 """
 # The secondary-button rules: their comment, up to the next comment.
@@ -316,8 +319,8 @@ def canary():
     """Convention 3: with the secondary-button rules taken out -- the page
     as it was when the defect was reported -- the dark theme must fail, on
     the button under the reviewed answer."""
-    import app
-    if not re.search(STRIP, app.CSS, flags=re.S):
+    import ui_theme
+    if not re.search(STRIP, ui_theme.css(), flags=re.S):
         return False                     # nothing to take out: no canary
     bad = failures(measure(canary=True, themes=("dark",), sizes=("1280",)))
     return any("Open it in the FAQ" in r[2] for r in bad)

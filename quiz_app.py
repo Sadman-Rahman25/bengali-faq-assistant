@@ -7,8 +7,11 @@ changes to accommodate the quiz. Run this one on its own port instead:
 
     streamlit run quiz_app.py --server.port 8502
 
-app.py is imported for BRAND, the stylesheet and the manifest, so the two
-surfaces cannot drift apart visually; importing it runs nothing, per
+app.py is imported for the stylesheet (ui_theme), the page's pieces
+(ui_parts) and the manifest, so the two surfaces cannot drift apart
+visually; since Direction B the quiz's own look is in assets/theme.css and
+its one-question-at-a-time round in ui_parts.quiz_round. Importing runs
+nothing, per
 Convention 1. Nothing here calls a provider and nothing loads the index:
 the bank is a YAML file, scoring is string comparison, and the citation is
 read from the manifest. A run of this costs zero tokens by construction,
@@ -51,46 +54,6 @@ N_PER_SESSION = 10
 # and the worst draw held six. হিসাব কর্মকর্তা answers 10 of the 74 and
 # সিডিও 7, so those two alone carry most of it.
 MAX_SAME_ANSWER = 2
-
-# RIGHT AND WRONG ARE STATUS COLOURS, by meaning (BRAND.md 3.2): the teal
-# pair for a correct answer, the brick-red risk pair for a wrong one. Both
-# are official codes and both are read through app.py's theme roles, so the
-# quiz follows the light/dark switch with the rest of the page. The old
-# #1f7a4d / #8a5157 were not in the brand table and are gone.
-def quiz_css():
-    BRAND = _app().BRAND
-    return f"""
-.qz-band {{ padding: 4px 22px 22px; }}
-.qz-card {{ background: var(--card); border: 1px solid var(--card-line);
-           border-radius: 10px; padding: 18px 22px; margin-bottom: 14px; }}
-.qz-num {{ font-family: {BRAND['latin']}; font-size: var(--small);
-          font-weight: 700; letter-spacing: .14em; text-transform: uppercase;
-          color: var(--accent); margin: 0 0 10px; }}
-.qz-q {{ font-family: {BRAND['bengali']}; font-size: {BRAND['bengali_px']};
-        line-height: 1.8; color: var(--ink); }}
-.qz-score {{ font-family: {BRAND['latin']}; font-size: 15px;
-            color: var(--ink); }}
-.qz-score b {{ font-size: 26px; }}
-.qz-fb {{ font-family: {BRAND['latin']}; font-size: var(--chrome);
-         line-height: 1.7; padding: 10px 14px; margin-top: 12px;
-         border-left: 3px solid; }}
-.qz-fb.right {{ border-left-color: var(--ok-ink); background: var(--ok-bg);
-               color: var(--ok-ink); }}
-.qz-fb.wrong {{ border-left-color: var(--risk-ink); background: var(--risk-bg);
-               color: var(--risk-ink); }}
-.qz-fb .bn {{ font-family: {BRAND['bengali']}; font-size: 17px; }}
-.qz-exp {{ font-family: {BRAND['bengali']}; font-size: 16px; line-height: 1.8;
-          color: var(--ink); margin-top: 8px; }}
-.qz-cite {{ display: inline-block; background: var(--chip-bg);
-           border: 1px solid var(--chip-line); color: var(--chip-ink);
-           font-family: {BRAND['latin']}; font-size: var(--small);
-           border-radius: 999px; padding: 2px 11px; margin-top: 10px; }}
-.qz-note {{ font-family: {BRAND['latin']}; font-size: var(--small);
-           color: var(--muted); margin-top: 8px; }}
-.qz-note code {{ color: var(--muted); background: transparent; }}
-.st-key-quiz {{ padding: 0 22px; }}
-"""
-
 
 def answer_key(q):
     """The identity one session may not repeat more than MAX_SAME_ANSWER times.
@@ -270,12 +233,6 @@ def citation(q):
     return f"{name} §{disp}" if disp else name
 
 
-def _quiz_submitted(ids):
-    """The submit button's callback: the picks as they were submitted."""
-    st.session_state["quiz_submitted"] = {
-        qid: st.session_state.get(f"pick_{qid}") for qid in ids}
-
-
 def render_quiz(lang=None):
     """SURFACE 3. The quiz, with no page chrome of its own.
 
@@ -289,9 +246,8 @@ def render_quiz(lang=None):
     citations are bank data and stay as the bank holds them.
     """
     app = _app()
-    esc, t, n = app.esc, app.t, app.n
+    esc, t = app.esc, app.t
     lang = lang or app.current_lang()
-    st.markdown(f"<style>{quiz_css()}</style>", unsafe_allow_html=True)
     qs, meta = bank()
     empty = empty_state(qs)
     if empty == "quiz_awaiting_review":
@@ -334,89 +290,13 @@ def render_quiz(lang=None):
     chosen = [q for qid in st.session_state["quiz_ids"]
               for q in qs if q["id"] == qid]
 
+    # DIRECTION B: ONE QUESTION AT A TIME, an answer shown as soon as it is
+    # picked (ui_parts.quiz_round). The draw above, what ships and the score
+    # are unchanged; so is the short-draw notice, which the round's side
+    # panel carries -- a quiz that quietly serves eight looks like a quiz
+    # with two questions missing. NO PHOTO HERE (BRAND.md 6).
     with st.container(key="quiz"):
-        # NO PHOTO HERE. Ten questions on one page is copy-heavy, and
-        # BRAND.md 6 says to leave images out of copy-heavy pages; the empty
-        # slot for brac-members.webp was removed in the brand-audit pass.
-        # A SHORT DRAW IS REPORTED, NOT ABSORBED. draw() returns fewer than
-        # ten only when the cap and the bank together cannot do better, and a
-        # quiz that quietly serves eight looks like a quiz with two questions
-        # missing. Name the number and the reason instead.
-        st.markdown(
-            '<div class="qz-note">'
-            + esc(t("quiz_intro_dev" if app.DEV else "quiz_intro", lang,
-                    n=len(chosen), total=len(qs), cap=MAX_SAME_ANSWER))
-            + '</div>', unsafe_allow_html=True)
-        if len(chosen) < N_PER_SESSION:
-            st.markdown(
-                '<div class="qz-note"><b>'
-                + esc(t("quiz_short_head", lang, n=len(chosen),
-                        want=N_PER_SESSION))
-                + '</b> '
-                + (esc(t("quiz_short_body", lang, cap=MAX_SAME_ANSWER,
-                         total=len(qs), capacity=answer_capacity(qs)))
-                   if app.DEV else '')
-                + '</div>', unsafe_allow_html=True)
-
-        # ALL TEN ON ONE PAGE, ONE SUBMIT. There is no model call and so no
-        # latency to hide, and a single submit gives one score instead of
-        # ten. It also means the review below can be read end to end: the
-        # point of the quiz is the explanation and the citation, and those
-        # are more useful side by side than one at a time.
-        with st.form("quiz", border=False):
-            for i, q in enumerate(chosen, 1):
-                st.markdown(
-                    f'<div class="qz-card"><div class="qz-num">'
-                    f'{esc(t("quiz_question", lang, i=i))}'
-                    f'</div><div class="qz-q">{esc(q["question_bn"])}</div>'
-                    '</div>', unsafe_allow_html=True)
-                st.radio(
-                    t("quiz_question", lang, i=i), q["options"], index=None,
-                    key=f"pick_{q['id']}", label_visibility="collapsed")
-            st.form_submit_button(t("quiz_submit", lang), type="primary",
-                                  on_click=_quiz_submitted,
-                                  args=([q["id"] for q in chosen],))
-
-    # THE RESULTS STAY UNTIL THE NEXT SUBMIT. They were drawn only on the run
-    # the submit click started -- form_submit_button is True on that run
-    # alone -- so any later click (a tab, the language, the theme) wiped the
-    # score and the explanations, which are the point of the quiz (QA hunt
-    # 2026-11-24, BUG-26). The picks as submitted are kept in session state
-    # and the results drawn from them on every run.
-    picks = st.session_state.get("quiz_submitted")
-    if not picks:
-        return
-
-    score = sum(1 for q in chosen if picks.get(q["id"]) == q["correct"])
-    body = [f'<div class="qz-card"><div class="qz-num">'
-            f'{esc(t("quiz_score", lang))}</div>'
-            '<div class="qz-score">'
-            + t("quiz_score_of", lang, score=f"<b>{n(score, lang)}</b>",
-                n=len(chosen))
-            + '</div></div>']
-    for i, q in enumerate(chosen, 1):
-        got = picks.get(q["id"])
-        ok = got == q["correct"]
-        cls = "right" if ok else "wrong"
-        verdict = t("quiz_right" if ok else (
-            "quiz_unanswered" if got is None else "quiz_wrong"), lang)
-        chosen_line = ("" if got is None else
-                       f'<br>{esc(t("quiz_you_chose", lang))} '
-                       f'<span class="bn">{esc(got)}</span>')
-        body.append(
-            f'<div class="qz-card">'
-            f'<div class="qz-num">{esc(t("quiz_question", lang, i=i))}</div>'
-            f'<div class="qz-q">{esc(q["question_bn"])}</div>'
-            f'<div class="qz-fb {cls}"><b>{esc(verdict)}</b>{chosen_line}'
-            f'<br>{esc(t("quiz_correct_answer", lang))} '
-            f'<span class="bn">{esc(q["correct"])}</span>'
-            '</div>'
-            f'<div class="qz-exp">{esc(q["explanation"])}</div>'
-            f'<div class="qz-cite">{esc(citation(q))}</div>'
-            '</div>')
-
-    st.markdown('<div class="qz-band">' + "".join(body) + '</div>',
-                unsafe_allow_html=True)
+        app.ui_parts.quiz_round(chosen, qs, lang)
 
 def main():
     """Standalone entry point, kept working: `streamlit run quiz_app.py`.
@@ -429,20 +309,11 @@ def main():
     lang, theme = app.current_lang(), app.current_theme()
     st.set_page_config(page_title=app.t("quiz_page_title", lang),
                        layout="wide", initial_sidebar_state="collapsed")
-    st.markdown(f"<style>{app.theme_vars(theme, lang)}{app.CSS}</style>",
-                unsafe_allow_html=True)
     app.render_prefs(lang)
     lang, theme = app.current_lang(), app.current_theme()
-    st.markdown(f"<style>{app.theme_vars(theme, lang)}</style>",
+    st.markdown(app.ui_theme.page_style(theme, lang, "bar"),
                 unsafe_allow_html=True)
-    a = app.assets()
-    st.markdown(
-        '<div class="bfa-header">'
-        f'<img src="{a[app.THEMES[theme]["logo"]]}" '
-        f'alt="{app.esc(app.t("logo_alt", lang))}">'
-        f'<div class="bfa-title">{app.esc(app.t("title", lang))}</div>'
-        f'<div class="bfa-sub">{app.esc(app.t("quiz_subtitle", lang))}</div>'
-        '</div>', unsafe_allow_html=True)
+    st.markdown(app.ui_parts.top_html(lang), unsafe_allow_html=True)
     render_quiz(lang)
 
 

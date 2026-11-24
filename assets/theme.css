@@ -1,0 +1,678 @@
+/* assets/theme.css -- Direction B (2026-11-24).
+
+   ROLES ONLY. Every colour here is a var(--role); ui_theme.py binds the
+   roles per theme (Light/Dark switch), per header view ("band" or "bar")
+   and per interface language. No hex, no rgb() for brand colour, no
+   gradient. One soft shadow, on floating cards only (var(--shadow)).
+
+   SELECTORS ARE STREAMLIT 1.64's DOM: data-testid, role, aria-* and the
+   st-key-<key> class of a keyed container or widget. The emotion class
+   names are hashes and change between builds; none is used. After a
+   Streamlit upgrade, run design_screens.py before trusting this.
+
+   Sizes: cards 18-22px corners, buttons 12-14px, pills fully round.
+   Touch targets 44px. Content 1200px wide at most, 32px gutters (16px
+   below 640px). */
+
+/* ------------------------------------------------------------ the frame */
+:root { --w: 1200px; --g: 32px; --head-h: 76px; }
+@media (max-width: 640px) { :root { --g: 16px; --head-h: 60px; } }
+
+html, body, [data-testid="stApp"], [data-testid="stAppViewContainer"],
+[data-testid="stMain"] {
+    font-family: var(--font-text); color: var(--ink);
+    background: var(--bg); }
+header[data-testid="stHeader"] { display: none; }
+.block-container, [data-testid="stMainBlockContainer"] {
+    padding: 0 !important; max-width: 100% !important; }
+[data-testid="stMainBlockContainer"] > [data-testid="stVerticalBlock"] {
+    gap: 0; }
+/* Streamlit trims a markdown paragraph's margin with -16px; these blocks
+   are sections, not paragraphs. */
+[data-testid="stMarkdownContainer"] { margin-bottom: 0 !important; }
+/* Headings in markdown get a hover anchor link; these are page headings,
+   not sections of a document. */
+[data-testid="stHeaderActionElements"] { display: none !important; }
+
+/* Streamlit names its own face on every widget, so ours is named on each
+   (never `*`: the expander arrow is a Material Symbols glyph). */
+[data-testid="stMarkdownContainer"], [data-testid="stWidgetLabel"],
+[data-testid="stTextInputField"], [data-testid="stTab"] p,
+[data-testid="stExpander"] summary, [data-testid="stButtonGroup"] button,
+[data-testid^="stBaseButton"], [data-testid="stSpinner"] {
+    font-family: var(--font-text) !important; }
+[data-testid="stMarkdownContainer"] p { font-size: inherit;
+    line-height: var(--leading); }
+
+/* The width every section shares. */
+.bfa-wrap, .st-key-checked, .st-key-answer_view, .st-key-faq_list,
+.st-key-faq_more, .st-key-quiz, .bfa-footer {
+    width: calc(100% - 2 * var(--g)) !important;
+    max-width: calc(var(--w) - 2 * var(--g)); margin-inline: auto; }
+
+/* ------------------------------------------------------- the top: logo */
+/* THE LOGO AND THE NAME sit on the tab row's left end: the block takes
+   no height, and the tab row leaves room for it. The logo keeps clear
+   space of the circle in its symbol all round (BRAND.md 2.3: about 0.4 of
+   its height -- 13px at 96px wide); the name starts beyond it. */
+.bfa-top { position: relative; height: 0; z-index: 6; }
+.bfa-brand { position: absolute; top: 6px; height: calc(var(--head-h) - 12px);
+    left: max(var(--g), calc(50% - var(--w) / 2 + var(--g)));
+    display: flex; align-items: center; gap: 26px; pointer-events: none;
+    background: var(--top-bg); }
+.bfa-logo { display: block; width: 96px; height: auto;
+    aspect-ratio: 155.91 / 51.79; color: var(--top-logo); flex: none; }
+.bfa-appname { font-family: var(--font-head); font-weight: 700;
+    font-size: 17px; line-height: 1.2; color: var(--top-ink);
+    white-space: nowrap; }
+
+/* ------------------------------------------------------- the top: tabs */
+.st-key-tabs { gap: 0 !important; }
+.st-key-tabs > div > [role="tablist"], .st-key-tabs [role="tablist"] {
+    background: var(--top-bg); min-height: var(--head-h);
+    border-bottom: 1px solid var(--top-rule) !important;
+    padding-left: max(calc(var(--g) + var(--brand-w)),
+                      calc(50% - var(--w) / 2 + var(--g) + var(--brand-w)));
+    padding-right: max(calc(var(--g) + 300px),
+                       calc(50% - var(--w) / 2 + var(--g) + 300px));
+    gap: 6px; align-items: center; }
+.st-key-tabs [role="tablist"] .react-aria-SelectionIndicator {
+    display: none !important; }
+.st-key-tabs [data-testid="stTab"] {
+    min-height: 44px; padding: 0 16px; border-radius: 999px;
+    background: transparent; position: relative; }
+.st-key-tabs [data-testid="stTab"] p {
+    font-size: 16px; font-weight: 600; color: var(--tab-ink) !important; }
+.st-key-tabs [data-testid="stTab"][aria-selected="true"] {
+    background: var(--tab-on-bg); }
+.st-key-tabs [data-testid="stTab"][aria-selected="true"] p {
+    color: var(--tab-on-ink) !important; }
+/* On the band: a 3px white underline under the open tab. */
+.st-key-tabs [data-testid="stTab"][aria-selected="true"]::after {
+    content: ""; position: absolute; left: 16px; right: 16px; bottom: 2px;
+    height: 3px; border-radius: 2px; background: var(--tab-line); }
+.st-key-tabs [data-testid="stTab"]:focus-visible {
+    outline: 2px solid var(--top-ink); outline-offset: 2px; }
+[data-testid="stTabPanel"] { padding: 0 !important; }
+/* The arrows Streamlit adds when the tabs overflow (a phone, in Bangla):
+   on the header's own colour, not a white box. */
+[data-testid="stTabsScrollLeft"], [data-testid="stTabsScrollRight"] {
+    background: var(--top-bg) !important; color: var(--top-ink) !important;
+    border: 0 !important; box-shadow: none !important; min-width: 44px; }
+[data-testid="stTabsScrollLeft"] svg, [data-testid="stTabsScrollRight"] svg {
+    color: var(--top-ink) !important; }
+
+/* THE SWITCHES on the tab row's right end: the strip takes no height. */
+[data-testid="stLayoutWrapper"]:has(> .st-key-prefs) {
+    position: relative; z-index: 7; height: 0 !important;
+    min-height: 0 !important; overflow: visible; pointer-events: none; }
+.st-key-prefs { margin-top: calc((var(--head-h) - 38px) / 2) !important;
+    align-items: center !important;
+    padding-right: max(var(--g), calc(50% - var(--w) / 2 + var(--g)));
+    pointer-events: none; }
+.st-key-prefs > * { pointer-events: auto; }
+.st-key-prefs [role="radiogroup"] { gap: 0 !important; }
+.st-key-prefs button[role="radio"] {
+    min-height: 36px !important; padding: 0 12px !important;
+    background: var(--seg-bg) !important; color: var(--seg-ink) !important;
+    border: 1.5px solid var(--seg-line) !important; border-radius: 0 !important;
+    margin: 0 !important; }
+.st-key-prefs button[role="radio"]:first-child {
+    border-radius: 999px 0 0 999px !important; }
+.st-key-prefs button[role="radio"]:last-child {
+    border-radius: 0 999px 999px 0 !important; border-left-width: 0 !important; }
+.st-key-prefs button[role="radio"] * {
+    color: inherit !important; font-size: 13px; font-weight: 600; }
+.st-key-prefs button[role="radio"][aria-checked="true"] {
+    background: var(--seg-on-bg) !important; color: var(--seg-on-ink) !important; }
+.st-key-prefs button[role="radio"]:focus-visible {
+    outline: 2px solid var(--top-ink); outline-offset: 2px; }
+
+/* ------------------------------------------------------------ the band */
+.bfa-hero { position: relative; overflow: hidden; background: var(--band);
+    color: var(--on-band); }
+.bfa-hero-in { position: relative; max-width: var(--w); margin: 0 auto;
+    padding: 44px var(--g) 250px; display: grid;
+    grid-template-columns: minmax(0, 1fr) 360px; gap: 48px;
+    align-items: start; }
+.bfa-hero-text { position: relative; z-index: 1; }
+.bfa-hero .bfa-h1, .bfa-hero h1 {
+    font-family: var(--font-head) !important;
+    font-weight: var(--h1-weight) !important;
+    font-size: var(--h1) !important; line-height: var(--head-leading) !important;
+    letter-spacing: var(--h1-track); color: var(--on-band) !important;
+    margin: 0 !important; padding: 0 !important;
+    overflow-wrap: normal; word-break: normal; text-wrap: pretty; }
+.bfa-lede { font-size: 20px !important; line-height: 1.45 !important;
+    color: var(--on-band); margin: 18px 0 0 !important; max-width: 40em;
+    text-wrap: pretty; }
+.bfa-illus { position: relative; z-index: 1; display: block; width: 100%;
+    height: auto; aspect-ratio: 578.75 / 350.21; color: var(--band-illus); }
+/* THE STITCH, low in the band. The official drawing is two arcs with a
+   gap between them. The gap sits just under the question card's top
+   edge, so the left arc is behind the card and the right arc runs out
+   from behind it up to the page's right edge -- its highest point under
+   every line of text (design_screens.py tests the paths themselves).
+   Scaled uniformly, never edited: 900px keeps the stroke visible. */
+.bfa-hero .bfa-stitch { position: absolute; z-index: 0; pointer-events: none;
+    width: 900px; height: auto; aspect-ratio: 841.74 / 293.8;
+    max-width: none; bottom: -71px;
+    right: min(-10px, calc(50% - var(--w) / 2 - 50px));
+    color: var(--stitch); opacity: var(--stitch-op); }
+
+/* --------------------------------------------------- the question card */
+.st-key-qcard { position: relative; z-index: 3;
+    width: calc(100% - 2 * var(--g)) !important;
+    max-width: calc(var(--w) - 2 * var(--g));
+    margin: -110px auto 0 !important; background: var(--card);
+    border-radius: 22px; box-shadow: var(--shadow);
+    padding: 28px 32px 24px; gap: 10px !important; }
+.st-key-qcard .st-key-ask [data-testid="stForm"] { padding: 0; }
+.st-key-qcard .st-key-ask [data-testid="stForm"] > [data-testid="stVerticalBlock"] {
+    flex-direction: row; align-items: flex-end; gap: 12px; }
+.st-key-ask .st-key-q { flex: 1 1 auto; }
+.st-key-ask [data-testid="stWidgetLabel"] p {
+    font-size: 16px !important; font-weight: 600; color: var(--ink) !important; }
+.st-key-qcard [data-testid="stTextInputRootElement"] { min-height: 60px; }
+.st-key-qcard [data-testid="stTextInputField"] { font-size: 19px !important; }
+.st-key-qcard [data-testid="stBaseButton-primaryFormSubmit"] {
+    min-height: 60px; padding: 0 34px !important; }
+.st-key-ask [class*="st-key-FormSubmitter"] { flex: none; width: auto !important; }
+.st-key-ask [data-testid="stBaseButton-primaryFormSubmit"] { white-space: nowrap;
+    min-width: 112px; }
+.st-key-qcard [data-testid="stBaseButton-primaryFormSubmit"] p {
+    font-size: 18px !important; }
+.bfa-chips-label { font-size: var(--small) !important; color: var(--muted);
+    margin: 10px 0 0 !important; }
+.st-key-chips { gap: 8px !important; }
+.st-key-chips > [class*="st-key-sample_"] { flex: 1 1 auto; width: auto !important; }
+[data-testid="stMain"] .st-key-chips [data-testid="stBaseButton-secondary"] {
+    width: 100%; min-height: 44px; justify-content: flex-start;
+    background: var(--surface-2) !important; color: var(--ink) !important;
+    border: 1px solid var(--line) !important; border-radius: 999px !important;
+    padding: 8px 18px !important; text-align: left; }
+[data-testid="stMain"] .st-key-chips [data-testid="stBaseButton-secondary"] p {
+    color: var(--ink) !important; font-weight: 500 !important;
+    font-size: 15px !important; white-space: normal; text-align: left; }
+[data-testid="stMain"] .st-key-chips [data-testid="stBaseButton-secondary"]:hover {
+    background: var(--tint) !important; border-color: var(--accent) !important; }
+
+/* --------------------------------------------------- headings, notes */
+.bfa-h2, [data-testid="stMarkdownContainer"] h2.bfa-h2 {
+    font-family: var(--font-head) !important; font-weight: 700 !important;
+    font-size: 32px !important; line-height: var(--h2-leading) !important;
+    color: var(--ink) !important; margin: 0 !important; padding: 0 !important; }
+.bfa-sub { font-size: var(--chrome) !important; color: var(--muted);
+    margin: 6px 0 0 !important; }
+.bfa-kicker { font-size: var(--small) !important; font-weight: 700;
+    color: var(--muted); margin: 0 0 8px !important; }
+.bfa-note { font-size: var(--chrome) !important; color: var(--muted);
+    margin: 8px 0 0 !important; }
+.bfa-fid { font-family: var(--font-head); font-weight: 700; font-size: 13px;
+    color: var(--muted); letter-spacing: .02em; }
+.bfa-prog { display: inline-flex; align-items: center; gap: 6px;
+    font-size: var(--small); font-weight: 600; color: var(--ink); }
+.bfa-prog .sq { display: inline-block; width: 10px; height: 10px;
+    border-radius: 2px; }
+.bfa-prog .sq.dabi { background: var(--dabi); }
+.bfa-prog .sq.progoti { background: var(--progoti); }
+.bfa-faq-q { margin: 0 !important; color: var(--ink); }
+.bfa-faq-q.en { font-weight: 600; font-size: 17px !important; }
+.bfa-faq-q.bn { font-size: 17px !important; line-height: 1.6 !important; }
+.bfa-chk-top { display: flex; align-items: center; gap: 12px;
+    flex-wrap: wrap; margin-bottom: 10px; }
+
+/* ----------------------------------------------- "Already checked" */
+.st-key-checked { margin-top: 56px !important; gap: 18px !important; }
+[class*="st-key-chk_F"] { background: var(--surface); border-radius: 20px;
+    padding: 22px 22px 10px; height: 100%; gap: 8px !important; }
+.st-key-checked [data-testid="stHorizontalBlock"] { align-items: stretch; }
+.st-key-checked [data-testid="stColumn"] > [data-testid="stVerticalBlock"],
+.st-key-checked [data-testid="stColumn"] [data-testid="stLayoutWrapper"] {
+    height: 100%; }
+
+/* Tertiary buttons are links. */
+[data-testid="stMain"] [data-testid="stBaseButton-tertiary"] {
+    min-height: 44px; padding: 0 !important; background: transparent !important;
+    color: var(--accent) !important; border: 0 !important; }
+[data-testid="stMain"] [data-testid="stBaseButton-tertiary"] p {
+    color: var(--accent) !important; font-weight: 600 !important;
+    font-size: var(--chrome) !important; text-decoration: underline;
+    text-underline-offset: 3px; }
+[data-testid="stMain"] [data-testid="stBaseButton-tertiary"]:hover p {
+    text-decoration-thickness: 2px; }
+
+/* ------------------------------------------------------- the answer */
+.st-key-answer_view { margin-top: 36px !important; }
+.st-key-answer_view > [data-testid="stHorizontalBlock"] { gap: 40px; }
+.bfa-asked { display: flex; flex-direction: column; align-items: flex-start;
+    gap: 12px; }
+.bfa-asked-q { font-size: 17px !important; color: var(--muted); margin: 0 !important; }
+.bfa-asked-q .k { font-weight: 600; }
+.bfa-asked-q .bfa-quote { color: var(--ink); font-weight: 600; }
+.bfa-status-pill { display: inline-flex; align-items: center;
+    border-radius: 999px; padding: 6px 14px; font-size: var(--small);
+    font-weight: 700; line-height: 1.3; }
+.bfa-status-pill.checked { background: var(--tint); color: var(--accent); }
+.bfa-status-pill.manual { background: var(--surface-2); color: var(--ink);
+    border: 1px solid var(--line); }
+.bfa-status-pill.products { background: var(--pill); color: var(--pill-ink); }
+.bfa-answer-card { margin-top: 18px; }
+.bfa-answer, .bfa-faq-en { color: var(--ink); }
+.bfa-answer-card .bfa-answer, .bfa-answer-card .bfa-faq-en {
+    font-size: 24px; line-height: 1.6; }
+.bfa-answer p, .bfa-faq-en p { margin: 0 0 12px !important;
+    font-size: inherit !important; line-height: inherit !important; }
+.bfa-steps { list-style: none; counter-reset: step; padding: 0 !important;
+    margin: 8px 0 14px !important; }
+.bfa-steps li { counter-increment: step; position: relative;
+    padding-left: 54px; margin: 0 0 14px !important; min-height: 38px;
+    font-size: inherit !important; line-height: inherit; }
+.bfa-steps li::before { content: counter(step); position: absolute; left: 0;
+    top: .1em; width: 38px; height: 38px; border-radius: 50%;
+    background: var(--tint); color: var(--accent);
+    font: 700 18px/38px var(--font-head); text-align: center; }
+.bfa-steps.bn li::before { content: counter(step, bengali); }
+.bfa-chips { margin-top: 14px; display: flex; flex-wrap: wrap; gap: 6px; }
+.bfa-chip { display: inline-block; background: var(--tint); color: var(--accent);
+    font-size: var(--small); font-weight: 600; line-height: 1.5;
+    border-radius: 999px; padding: 3px 12px; }
+
+/* Disclosure rows (app.py): why THIS answer is not what the model said
+   (.bfa-flag), and standing conditions (.bfa-flag.note). */
+.bfa-flag { border-left: 3px solid var(--brand); background: var(--surface);
+    border-radius: 0 12px 12px 0; padding: 12px 16px; margin-top: 16px;
+    font-size: var(--chrome); line-height: var(--leading); color: var(--ink); }
+.bfa-flag.note { border-left: 2px solid var(--line); background: transparent;
+    font-size: var(--small); color: var(--muted); padding: 8px 14px; }
+.bfa-flag .k { font-weight: 700; color: var(--ink); }
+.bfa-flag code, .bfa-meta code { font-size: var(--small); color: var(--muted);
+    background: transparent; }
+.bfa-quote { font-weight: 600; }
+.bfa-meta { margin-top: 12px; font-size: var(--small); color: var(--muted); }
+.bfa-status { margin-top: 6px; }
+.bfa-name { font-size: 16px; color: var(--ink); margin-right: 8px; }
+.bfa-badge { display: inline-block; font-size: var(--small); font-weight: 600;
+    line-height: 1.5; border-radius: 999px; padding: 1px 10px; }
+.bfa-badge.ok { background: var(--ok); color: var(--ok-ink); }
+.bfa-badge.risk { background: var(--risk); color: var(--risk-ink); }
+.bfa-badge.upd { background: var(--tint); color: var(--accent); }
+.bfa-badge.neutral { background: var(--surface-2); color: var(--muted); }
+.bfa-budget .inner { border-left: 3px solid var(--muted); background: var(--surface);
+    padding: 10px 14px; margin-top: 16px; font-size: var(--chrome);
+    color: var(--ink); }
+.bfa-answer-en { font-size: 17px; line-height: var(--leading); color: var(--ink); }
+
+/* Yes / Report a problem */
+.st-key-feedback { margin-top: 22px; gap: 10px !important; }
+.bfa-fb-q, .bfa-fb-done { font-size: var(--chrome) !important;
+    color: var(--muted); margin: 0 8px 0 0 !important; }
+
+/* The follow-up box */
+.st-key-answer_view .st-key-ask { margin-top: 28px; background: var(--surface);
+    border-radius: 20px; padding: 18px 20px; }
+.st-key-answer_view .st-key-ask [data-testid="stForm"] > [data-testid="stVerticalBlock"] {
+    flex-direction: row; align-items: flex-end; gap: 10px; }
+
+/* -------------------------------------------------- the manual panel */
+.st-key-manual { background: var(--surface); border-radius: 22px;
+    padding: 24px; gap: 12px !important; }
+.bfa-panel-head, [data-testid="stMarkdownContainer"] h2.bfa-panel-head {
+    font-family: var(--font-head) !important; font-weight: 700 !important;
+    font-size: 22px !important; line-height: 1.2 !important;
+    color: var(--ink) !important; margin: 0 !important; padding: 0 !important; }
+.st-key-tabs .st-key-manual [role="tablist"] {
+    background: transparent; min-height: 0; padding: 0 !important;
+    border-bottom: 0 !important; gap: 6px; flex-wrap: wrap; }
+.st-key-tabs .st-key-manual [data-testid="stTab"] {
+    background: var(--card); border: 1px solid var(--line); min-height: 44px;
+    padding: 0 16px; }
+.st-key-tabs .st-key-manual [data-testid="stTab"] p {
+    color: var(--ink) !important; font-size: 15px; }
+.st-key-tabs .st-key-manual [data-testid="stTab"][aria-selected="true"] {
+    background: var(--nav); border-color: var(--accent); }
+.st-key-tabs .st-key-manual [data-testid="stTab"][aria-selected="true"] p {
+    color: var(--nav-ink) !important; }
+.st-key-tabs .st-key-manual [data-testid="stTab"][aria-selected="true"]::after {
+    display: none; }
+.st-key-manual [data-testid="stTabPanel"] { padding-top: 12px !important; }
+.bfa-page { background: var(--card); border: 1px solid var(--line);
+    border-radius: 18px; padding: 22px 24px; }
+.bfa-page-top { display: flex; flex-wrap: wrap; justify-content: space-between;
+    gap: 4px 12px; padding-bottom: 12px; margin-bottom: 14px;
+    border-bottom: 1px solid var(--line); }
+.bfa-manual { font-size: var(--small); font-weight: 600; color: var(--muted); }
+.bfa-clause-no { font-family: var(--font-head); font-weight: 700;
+    font-size: 15px; color: var(--accent); }
+.bfa-clause-head { font-weight: 700; font-size: 18px !important;
+    line-height: 1.5 !important; color: var(--ink); margin: 0 0 10px !important; }
+.bfa-excerpt { font-size: 17px; line-height: 1.8; color: var(--ink);
+    white-space: pre-line; }
+.bfa-whole { margin-top: 12px; }
+.bfa-whole summary, .bfa-other summary {
+    cursor: pointer; list-style: none; display: inline-flex;
+    align-items: center; min-height: 44px; font-weight: 600;
+    color: var(--accent); text-decoration: underline;
+    text-underline-offset: 3px; font-size: var(--chrome); }
+.bfa-whole summary::-webkit-details-marker,
+.bfa-other summary::-webkit-details-marker { display: none; }
+.bfa-whole summary::before { content: "+"; display: inline-block;
+    width: 1.2em; text-decoration: none; }
+.bfa-whole[open] summary::before { content: "−"; }
+.bfa-page:has(.bfa-whole[open]) > .bfa-excerpt { display: none; }
+.bfa-whole:focus-within summary, .bfa-other summary:focus-visible {
+    outline: 2px solid var(--brand); outline-offset: 3px; border-radius: 6px; }
+.st-key-related { background: var(--surface); border-radius: 20px;
+    padding: 20px 22px 14px; margin-top: 16px; gap: 8px !important; }
+.st-key-chunks { margin-top: 16px; }
+
+/* --------------------------------------------------------- the FAQ */
+.bfa-hero.faq .bfa-hero-in { grid-template-columns: minmax(0, 1fr) 420px;
+    padding-bottom: 150px; align-items: center; }
+.bfa-hero-photo .bfa-faq-fig { margin: 0; }
+.bfa-faq-photo { display: block; width: 100% !important; height: auto !important;
+    max-width: 100% !important; aspect-ratio: 3 / 2;
+    object-fit: cover !important; border-radius: 20px; }
+.bfa-hero .bfa-faq-fig figcaption { font-size: var(--small);
+    color: var(--on-band); margin-top: 8px; }
+.st-key-faq_search { position: relative; z-index: 3;
+    width: calc(100% - 2 * var(--g)) !important;
+    max-width: calc(var(--w) - 2 * var(--g));
+    margin: -96px auto 0 !important; background: var(--card);
+    border-radius: 22px; box-shadow: var(--shadow); padding: 22px 24px;
+    gap: 14px !important; }
+.st-key-faq_search [data-testid="stTextInputRootElement"] { min-height: 54px; }
+.st-key-faq_search [data-testid="stTextInputField"] { font-size: 18px !important; }
+.st-key-faq_list { margin-top: 40px !important; gap: 10px !important; }
+.st-key-faq_list .bfa-label { font-family: var(--font-head);
+    font-weight: 700; font-size: 20px; color: var(--ink); margin: 24px 0 6px; }
+.st-key-faq_list [data-testid="stExpander"] > details {
+    background: var(--surface-2) !important; border: 0 !important;
+    border-radius: 16px !important; }
+.st-key-faq_list [data-testid="stExpander"] > details > summary {
+    background: transparent !important; min-height: 56px;
+    padding: 14px 20px !important; border-radius: 16px; }
+.st-key-faq_list [data-testid="stExpander"] > details > summary p {
+    font-size: 18px !important; font-weight: 600; color: var(--ink) !important;
+    line-height: 1.45 !important; }
+.st-key-faq_list [data-testid="stExpander"] > details[open] {
+    background: var(--card) !important; box-shadow: var(--shadow);
+    border-radius: 22px !important; }
+.st-key-faq_list [data-testid="stExpanderDetails"] { padding: 4px 24px 22px !important; }
+.st-key-faq_list .bfa-answer, .st-key-faq_list .bfa-faq-en {
+    font-size: 19px; line-height: 1.65; }
+.bfa-faq-meta { display: flex; flex-wrap: wrap; align-items: center;
+    gap: 8px 14px; margin-top: 8px; }
+.bfa-faq-meta .bfa-chip { margin: 0; }
+.bfa-other { margin-top: 12px; }
+.bfa-other summary { text-decoration: none; background: var(--tint);
+    border-radius: 999px; padding: 0 18px; }
+.bfa-other[open] summary { margin-bottom: 12px; }
+.bfa-other .bfa-faq-q { margin-bottom: 8px !important; }
+.st-key-faq_more { margin-top: 48px !important; background: var(--inverse);
+    color: var(--inverse-ink); border: 1px solid var(--inverse-line);
+    border-radius: 22px; padding: 32px 36px; gap: 10px !important; }
+.st-key-faq_more [data-testid="stMarkdownContainer"] h2.bfa-h2 {
+    color: var(--inverse-ink) !important; }
+.st-key-faq_more p { color: var(--inverse-ink); font-size: 17px !important; }
+
+/* --------------------------------------------------------- the quiz */
+.st-key-quiz { margin-top: 36px !important; }
+.qz-card { margin: 0 0 18px; }
+.qz-num { font-size: var(--chrome) !important; font-weight: 700;
+    color: var(--muted); margin: 0 0 10px !important; }
+.qz-q { font-size: 32px !important; line-height: 1.45 !important;
+    font-weight: 600; color: var(--ink); margin: 0 !important; }
+.st-key-qz_tiles { gap: 12px !important; }
+.st-key-qz_tiles [data-testid="stHorizontalBlock"] { gap: 12px !important; }
+[data-testid="stMain"] .st-key-qz_tiles [data-testid="stBaseButton-secondary"] {
+    min-height: 96px; justify-content: flex-start; text-align: left;
+    background: var(--surface-2) !important; color: var(--ink) !important;
+    border: 2px solid var(--line) !important; border-radius: 18px !important;
+    padding: 16px 22px !important; }
+[data-testid="stMain"] .st-key-qz_tiles [data-testid="stBaseButton-secondary"] p {
+    font-size: 21px !important; font-weight: 600 !important;
+    color: var(--ink) !important; white-space: normal; text-align: left; }
+[data-testid="stMain"] .st-key-qz_tiles [data-testid="stBaseButton-secondary"]:hover,
+[data-testid="stMain"] .st-key-qz_tiles [data-testid="stBaseButton-secondary"]:focus-visible {
+    border-color: var(--accent) !important; background: var(--tint) !important; }
+.qz-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.qz-tile { min-height: 96px; display: flex; flex-direction: column;
+    justify-content: center; gap: 6px; padding: 16px 22px;
+    border-radius: 18px; border: 2px solid var(--line);
+    background: var(--surface-2); color: var(--ink); }
+.qz-opt { font-size: 21px; font-weight: 600; line-height: 1.4; }
+.qz-tile .tag { font-size: var(--small); font-weight: 700;
+    display: inline-flex; align-items: center; gap: 6px; }
+.qz-tile .tick { font-size: 18px; line-height: 1; }
+.qz-tile.wrong { background: var(--wrong); color: var(--wrong-ink);
+    border-color: var(--wrong); }
+.qz-tile.wrong .qz-opt { text-decoration: line-through;
+    text-decoration-thickness: 2px; }
+.qz-tile.right, .qz-tile.both { background: var(--right);
+    color: var(--right-ink); border-color: var(--right); }
+.qz-fb { background: var(--tint); border-radius: 20px; padding: 22px 24px;
+    margin: 18px 0 16px; }
+.qz-verdict { font-family: var(--font-head); font-weight: 700;
+    font-size: 24px !important; line-height: 1.3 !important;
+    color: var(--ink); margin: 0 0 10px !important; }
+.qz-exp { font-size: 18px; line-height: 1.7; color: var(--ink); }
+.qz-exp p { margin: 0 0 8px !important; }
+.qz-exp .bfa-steps li { padding-left: 44px; min-height: 30px; }
+.qz-exp .bfa-steps li::before { width: 30px; height: 30px;
+    font-size: 15px; line-height: 30px; background: var(--card); }
+.qz-cite { font-size: var(--small) !important; color: var(--accent);
+    font-weight: 600; margin: 10px 0 0 !important; }
+.qz-clause summary { font-size: var(--small); }
+.st-key-qz_next [data-testid^="stBaseButton"] {
+    min-height: 52px; padding: 0 28px !important;
+    background: var(--inverse) !important; color: var(--inverse-ink) !important;
+    border: 1px solid var(--inverse-line) !important; border-radius: 14px !important; }
+.st-key-qz_next [data-testid^="stBaseButton"] p { color: var(--inverse-ink) !important;
+    font-size: 17px !important; font-weight: 700 !important; }
+.st-key-qz_next [data-testid^="stBaseButton"]:hover,
+.st-key-qz_next [data-testid^="stBaseButton"]:focus-visible {
+    box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--brand) !important; }
+.st-key-qz_side { background: var(--surface); border-radius: 22px;
+    padding: 26px; gap: 12px !important; }
+.qz-score { font-family: var(--font-head); font-weight: 800;
+    font-size: 40px !important; line-height: 1.1 !important;
+    color: var(--ink); margin: 0 0 8px !important; }
+.qz-marks, .qz-legend { list-style: none; padding: 0 !important;
+    margin: 0 !important; display: flex; flex-wrap: wrap; gap: 8px; }
+.qz-legend { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 16px;
+    margin-top: 8px !important; }
+.qz-legend li { display: inline-flex; align-items: center; gap: 8px;
+    font-size: var(--small); color: var(--ink); margin: 0 !important; }
+.qz-marks li { margin: 0 !important; }
+.qz-mark { display: inline-block; width: 20px; height: 20px;
+    border-radius: 50%; box-sizing: border-box; flex: none; }
+.qz-mark.right { background: var(--right); }
+.qz-mark.wrong { border: 2.5px solid var(--ink); background: transparent; }
+.qz-mark.now { border: 3px solid var(--accent); background: var(--card);
+    box-shadow: 0 0 0 3px var(--tint); }
+.qz-mark.todo { background: var(--line); border: 1px solid var(--muted); }
+.qz-note { font-size: var(--small) !important; color: var(--muted);
+    margin: 4px 0 0 !important; }
+.vh { position: absolute !important; width: 1px; height: 1px; overflow: hidden;
+    clip: rect(0 0 0 0); white-space: nowrap; }
+/* The quiz's empty states (quiz_app.render_quiz) */
+.qz-band { width: calc(100% - 2 * var(--g)); max-width: calc(var(--w) - 2 * var(--g));
+    margin: 36px auto 0; }
+.qz-band .qz-card { background: var(--surface); border-radius: 20px; padding: 22px; }
+
+/* ------------------------------------------------------- the footer */
+.bfa-footer { margin-top: 72px !important; padding: 26px 0 40px;
+    border-top: 1px solid var(--line); }
+.bfa-footer .note { font-size: var(--small) !important; color: var(--muted);
+    max-width: 760px; margin: 0 0 10px !important; }
+.bfa-footer .name { font-weight: 700; font-size: var(--chrome) !important;
+    color: var(--ink); margin: 0 !important; }
+
+/* ------------------------------------------- Streamlit's own widgets */
+[data-testid="stWidgetLabel"], [data-testid="stWidgetLabel"] p {
+    color: var(--muted) !important; font-size: var(--chrome); }
+[data-testid="stTextInputRootElement"] {
+    background-color: var(--card) !important;
+    border: 1.5px solid var(--line) !important; border-radius: 14px !important; }
+[data-testid="stTextInputRootElement"]:focus-within {
+    border-color: var(--brand) !important;
+    box-shadow: 0 0 0 3px var(--tint) !important; }
+[data-testid="stTextInputField"] { font-size: 16px;
+    color: var(--ink) !important; -webkit-text-fill-color: var(--ink);
+    caret-color: var(--ink); background-color: transparent !important;
+    padding-inline: 16px !important; }
+[data-testid="stTextInputField"]::placeholder { color: var(--muted);
+    -webkit-text-fill-color: var(--muted); opacity: 1; }
+
+/* Primary buttons: the deep magenta (light) or #D1007E (dark), white
+   text -- white on #EC008C is 4.25:1, under the 4.5:1 a label needs. */
+[data-testid="stBaseButton-primaryFormSubmit"],
+[data-testid="stBaseButton-primary"] {
+    background-color: var(--btn) !important; border-color: var(--btn) !important;
+    color: var(--btn-ink) !important; border-radius: 14px !important;
+    min-height: 48px; padding: 0 22px !important; }
+[data-testid="stBaseButton-primaryFormSubmit"] p,
+[data-testid="stBaseButton-primary"] p { color: var(--btn-ink) !important;
+    font-size: 16px; font-weight: 700; }
+[data-testid="stBaseButton-primaryFormSubmit"]:hover,
+[data-testid="stBaseButton-primary"]:hover,
+[data-testid="stBaseButton-primaryFormSubmit"]:focus-visible,
+[data-testid="stBaseButton-primary"]:focus-visible {
+    box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--brand) !important; }
+
+/* SECONDARY BUTTONS: "Open it in the FAQ", Yes / Report a problem, Start a
+   new round. OUTLINED in the link colour on the page, and on hover the
+   magenta tint -- never a magenta fill, which is the page's one main
+   action. IN stMain ONLY: Streamlit's own local-server card is outside it
+   and keeps its own look. */
+[data-testid="stMain"] [data-testid="stBaseButton-secondary"] {
+    background-color: var(--card) !important; color: var(--accent) !important;
+    border: 1.5px solid var(--accent) !important; border-radius: 12px !important;
+    min-height: 44px; }
+[data-testid="stMain"] [data-testid="stBaseButton-secondary"] p {
+    color: var(--accent) !important; font-size: var(--chrome); font-weight: 700; }
+[data-testid="stMain"] [data-testid="stBaseButton-secondary"]:hover,
+[data-testid="stMain"] [data-testid="stBaseButton-secondary"]:focus-visible {
+    background-color: var(--tint) !important; }
+
+/* DISABLED, every button: must still read, and look unavailable. */
+[data-testid="stMain"] [data-testid^="stBaseButton"]:disabled,
+[data-testid="stMain"] [data-testid="stButtonGroup"] button:disabled {
+    background-color: var(--surface-2) !important; color: var(--muted) !important;
+    border-color: var(--line) !important; box-shadow: none !important;
+    cursor: not-allowed; }
+[data-testid="stMain"] [data-testid^="stBaseButton"]:disabled p {
+    color: var(--muted) !important; }
+
+/* Filter pills (the FAQ) */
+.st-key-faq_search [data-testid="stButtonGroup"] [role="radiogroup"],
+.st-key-faq_search [data-testid="stButtonGroup"] > div { gap: 8px !important;
+    flex-wrap: wrap; }
+.st-key-faq_search [data-testid="stButtonGroup"] button {
+    min-height: 44px; padding: 0 18px !important; border-radius: 999px !important;
+    background: var(--surface-2) !important; color: var(--ink) !important;
+    border: 1px solid var(--line) !important; }
+.st-key-faq_search [data-testid="stButtonGroup"] button * {
+    color: inherit !important; font-size: 15px; font-weight: 600; }
+.st-key-faq_search [data-testid="stButtonGroup"] button[aria-checked="true"],
+.st-key-faq_search [data-testid="stButtonGroup"] button[aria-pressed="true"],
+.st-key-faq_search [data-testid="stButtonGroup"] button[kind*="Active"] {
+    background: var(--btn) !important; color: var(--btn-ink) !important;
+    border-color: var(--btn) !important; }
+
+/* Expanders (the clause list; FAQ rows are styled above) */
+details:not([open]) [data-testid="stExpanderDetails"] { display: none; }
+[data-testid="stExpander"] > details { background-color: var(--card) !important;
+    border-color: var(--line) !important; border-radius: 16px !important; }
+[data-testid="stExpander"] > details > summary { color: var(--ink) !important;
+    background-color: transparent !important; min-height: 44px; }
+[data-testid="stExpander"] > details > summary p { font-size: 16px; font-weight: 600; }
+[data-testid="stExpander"] > details > summary:hover { color: var(--accent) !important; }
+[data-testid="stExpander"] > details > summary [data-testid="stIconMaterial"] {
+    color: var(--accent) !important; }
+.bfa-chunk { display: flex; flex-wrap: wrap; gap: 4px 16px;
+    align-items: baseline; padding: 9px 0; border-bottom: 1px solid var(--line);
+    font-size: var(--chrome); color: var(--ink); }
+.bfa-chunk .id { min-width: 180px; }
+.bfa-chunk .cl, .bfa-chunk .sc { color: var(--muted); }
+.bfa-chunk .cited { font-size: 11px; font-weight: 700; color: var(--accent);
+    border: 1px solid var(--accent); border-radius: 4px; padding: 1px 5px; }
+.bfa-orphan { border-left: 3px solid var(--brand); background: var(--surface);
+    padding: 10px 14px; margin: 4px 0 12px; font-size: var(--chrome);
+    color: var(--ink); }
+.bfa-orphan .k { font-weight: 700; }
+
+[data-testid="stSpinner"] span { border-top-color: var(--brand) !important; }
+[data-testid="stSpinner"] p { color: var(--muted); }
+
+/* ------------------------------------------------- narrower screens */
+@media (max-width: 1100px) {
+  .bfa-hero-in { grid-template-columns: minmax(0, 1fr) 280px; }
+  .bfa-hero .bfa-h1, .bfa-hero h1 { font-size: var(--h1-md) !important; }
+  .bfa-hero.faq .bfa-hero-in { grid-template-columns: minmax(0, 1fr) 340px; }
+}
+/* Below 900px the logo row and the tab row are two rows. */
+@media (max-width: 900px) {
+  .bfa-top { height: var(--head-h); background: var(--top-bg); }
+  .st-key-tabs [role="tablist"] {
+      padding-left: var(--g) !important; padding-right: var(--g) !important;
+      min-height: 56px; }
+}
+
+/* ------------------------------------------------------------ phones */
+@media (max-width: 640px) {
+  .bfa-logo { width: 72px; }
+  .bfa-brand { gap: 18px; }
+  .bfa-appname { font-size: 15px; }
+  /* The switches: their own row under the logo, right-aligned. */
+  [data-testid="stLayoutWrapper"]:has(> .st-key-prefs) {
+      height: auto !important; pointer-events: auto;
+      background: var(--top-bg); }
+  .st-key-prefs { height: auto; margin-top: 0 !important;
+      padding: 0 var(--g) 8px !important;
+      background: var(--top-bg); justify-content: flex-end !important; }
+  .st-key-prefs button[role="radio"] { min-height: 44px !important; }
+  /* The tabs scroll sideways rather than wrap. */
+  .st-key-tabs [role="tablist"] {
+      flex-wrap: nowrap !important; overflow-x: auto; scrollbar-width: none;
+      min-height: 56px; }
+  .st-key-tabs [data-testid="stTab"] { flex: none; }
+  .bfa-hero-in, .bfa-hero.faq .bfa-hero-in { grid-template-columns: 1fr;
+      padding: 24px var(--g) 140px; gap: 16px; }
+  .bfa-hero .bfa-h1, .bfa-hero h1 { font-size: var(--h1-sm) !important; }
+  .bfa-lede { font-size: 17px !important; margin-top: 10px !important; }
+  .bfa-illus { display: none; }
+  .bfa-hero .bfa-stitch { width: 480px; right: 0; bottom: -44px; }
+  .st-key-qcard { margin-top: -72px !important; padding: 18px 16px 14px;
+      border-radius: 20px; }
+  .st-key-qcard .st-key-ask [data-testid="stForm"] > [data-testid="stVerticalBlock"] {
+      flex-direction: column; align-items: stretch; }
+  .st-key-qcard [class*="st-key-FormSubmitter"],
+  .st-key-qcard [data-testid="stFormSubmitButton"],
+  .st-key-qcard [data-testid="stBaseButton-primaryFormSubmit"] { width: 100% !important; }
+  .st-key-qcard [data-testid="stTextInputRootElement"] { min-height: 52px; }
+  .bfa-h2, [data-testid="stMarkdownContainer"] h2.bfa-h2 { font-size: 26px !important; }
+  .st-key-checked { margin-top: 36px !important; }
+  .st-key-answer_view { margin-top: 20px !important; }
+  .bfa-answer-card .bfa-answer, .bfa-answer-card .bfa-faq-en { font-size: 20px; }
+  /* THE QUESTION BOX, FIXED AT THE BOTTOM under an answer. */
+  .st-key-answer_view .st-key-ask { position: fixed; left: 0; right: 0;
+      bottom: 0; z-index: 40; margin: 0; border-radius: 18px 18px 0 0;
+      background: var(--card); box-shadow: var(--shadow);
+      padding: 10px 16px calc(12px + env(safe-area-inset-bottom)); }
+  .st-key-answer_view .st-key-ask [data-testid="stWidgetLabel"] { display: none; }
+  .st-key-answer_view .st-key-ask [data-testid="stBaseButton-primaryFormSubmit"] {
+      min-height: 48px; }
+  .bfa-footer { padding-bottom: 120px; }
+  .st-key-manual { padding: 18px; }
+  .bfa-page { padding: 18px; }
+  .st-key-faq_search { margin-top: -80px !important; padding: 16px; }
+  .qz-q { font-size: 24px !important; }
+  .qz-grid { grid-template-columns: 1fr; }
+  .qz-tile, [data-testid="stMain"] .st-key-qz_tiles [data-testid="stBaseButton-secondary"] { min-height: 72px; }
+  .qz-opt, [data-testid="stMain"] .st-key-qz_tiles [data-testid="stBaseButton-secondary"] p {
+      font-size: 19px !important; }
+  .qz-score { font-size: 32px !important; }
+  .st-key-faq_more { padding: 24px 20px; }
+}

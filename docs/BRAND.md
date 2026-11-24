@@ -164,6 +164,24 @@ Font notes [Project standard]:
 - In Bengali text, always use **Bengali numerals** (০–৯).
 - Use an **en dash** for ranges: ১০–১৫, 90–180, ২০২৫–২৬.
 
+### 4.2 Web app pilot fonts [Pending approval]
+
+**These are pilot fonts, pending approval by BRAC Communications.** The
+brand fonts are Helvetica Neue (English) and Kohinoor Bangla (Bengali).
+Neither has a web licence on the project machines, so the Field Assistant
+web app pilots three free (SIL Open Font License) Google Fonts instead:
+
+| Use | Pilot font | Weights |
+|---|---|---|
+| English headings | Bricolage Grotesque | 700, 800 |
+| English text | Anek Latin | 400–700 |
+| All Bangla, headings and text | Hind Siliguri | 400–700 |
+| Fallback | Arial | — |
+
+- They apply to the web app only. Print, slides and documents keep the brand fonts above.
+- One setting puts the brand fonts back: `FONT_SET = "brand"` in `ui_theme.py`. It then loads nothing from Google.
+- Loading Google Fonts sends each viewer's IP address to Google, as the app's earlier Noto Sans Bengali did. Consider that in the approval.
+
 ### 4.1 Type scale
 
 | Element | Weight | A4 poster px (1240-px canvas) | A4 poster pt | 16:9 slide pt |
@@ -192,6 +210,8 @@ Line height is 1.4 for body text and 1.0–1.25 for headings.
 **File.** The motif is in `Brand motif.indd` (InDesign). Export it as SVG or PNG before using it in slides or 1-pagers. Never redraw it.
 
 **In the web app [Project standard].** `assets/stitch.svg` and `assets/brac-logo.svg` come from the official BRAC certificate template, and `assets/mf-illustration.svg` from the official BRAC social-media template, extracted as vectors unchanged. CSS sets their colour through `currentColor`, and they are only ever scaled uniformly.
+
+Since Direction B (November 2026), the stitch appears on the Ask page only. It sits low in the magenta band, in white at 55% opacity. The question card covers its left arc and the gap between its arcs. The right arc runs out from behind the card. No line of text crosses it: `design_screens.py` tests the drawn paths against every text box, in both languages, at desktop and phone widths.
 
 **Rules:**
 
@@ -345,6 +365,7 @@ The BRAC template has a ready-made **Partnership Logo** slide layout (see sectio
 | **Timeline / Gantt** | Label column on the left (bold phase name, grey description), with month ticks and rounded bars in teal → magenta → near-black → orange. |
 | **Slogan box (1-pager)** | Pink box with a lightbulb icon on the left (white on a magenta circle), the slogan centred in bold magenta, and a "people" line icon on the right. **One slogan per page only.** |
 | **Footer (1-pager)** | Magenta bar, 52 px, containing only **মাইক্রোফাইন্যান্স কর্মসূচি**, left-aligned in white. No tagline and no web address. |
+| **Footer (web app, Direction B)** | Plain text after the content, not a magenta bar: the disclaimer, then "BRAC Microfinance Programme" / "মাইক্রোফাইন্যান্স কর্মসূচি, ব্র্যাক" in the interface language. |
 
 ---
 

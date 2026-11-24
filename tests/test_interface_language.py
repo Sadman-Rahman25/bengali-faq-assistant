@@ -35,9 +35,14 @@ ALLOWED_IN_BANGLA = {"Dabi", "Progoti", "BRAC", "English"}
 CONTENT_CLASSES = {
     "bfa-answer", "bfa-faq-body", "bfa-faq-en",     # answers
     "bfa-chunk",                                    # manual excerpts
-    "bfa-quote",                                    # a quoted FAQ question
-    "qz-q", "qz-exp", "qz-cite", "bn",              # quiz content
+    "bfa-excerpt", "bfa-clause-head",               # ... in the panel
+    "bfa-quote",                                    # a quoted question
+    "bfa-faq-q",                                    # FAQ questions
+    "qz-q", "qz-exp", "qz-cite", "qz-opt", "bn",    # quiz content
+    "bfa-fid",                  # an FAQ id, F-07: data, the same in both
 }
+# Buttons whose label is content: a sample question, a quiz option.
+CONTENT_BUTTONS = ("sample_", "qz_opt_")
 SKIP_TAGS = {"style", "script", "svg"}
 TEXT_ATTRS = ("alt", "aria-label", "title", "placeholder")
 
@@ -94,7 +99,8 @@ def interface_text(at, faq_questions):
         if e.label not in faq_questions:           # an FAQ question: content
             out.append(("expander", e.label))
     for b in at.button:
-        out.append(("button", b.label))
+        if not (b.key or "").startswith(CONTENT_BUTTONS):
+            out.append(("button", b.label))
     for b in at.get("download_button"):
         out.append(("download button", b.proto.label))
     for r in at.radio:
@@ -118,7 +124,10 @@ SCRIPT = """
 import os, sys
 sys.path.insert(0, {root!r})
 os.chdir({root!r})
-import app, faq
+import app, faq, importlib, quiz_app
+# Other tests' scripts replace render_quiz with a no-op, and modules outlive
+# a script in one pytest process: the real quiz, so its words are checked.
+importlib.reload(quiz_app)
 import streamlit as st
 st.session_state.setdefault("lang", os.environ["LANG_TEST_LANG"])
 if os.environ.get("LANG_TEST_ANSWERED"):

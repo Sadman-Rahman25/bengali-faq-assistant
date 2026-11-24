@@ -52,6 +52,8 @@ import forbidden_store
 import retrieve
 from bnnorm import canon
 import ui_strings
+import ui_parts                       # Direction B: the page's pieces
+import ui_theme                       # Direction B: colours, fonts, style
 
 
 # ------------------------------------------------------------------- brand
@@ -1815,19 +1817,11 @@ def main():
     lang, theme = current_lang(), current_theme()
     st.set_page_config(page_title=t("page_title", lang),
                        layout="wide", initial_sidebar_state="collapsed")
-    st.markdown(f"<style>{theme_vars(theme, lang)}{CSS}</style>",
+    # DIRECTION B (ui_theme, assets/theme.css): the band or the white bar,
+    # by the open tab and whether a question has been asked.
+    st.markdown(ui_theme.page_style(theme, lang, ui_parts.view()),
                 unsafe_allow_html=True)
-
-
-    # The stitch is drawn first, so it sits behind the logo and the title.
-    st.markdown(
-        '<div class="bfa-mast">'
-        + svg_html(STITCH_SVG, "bfa-stitch")
-        + svg_html(LOGO_SVG, "bfa-mast-logo", label=t("logo_alt", lang))
-        + '<div class="bfa-mast-text">'
-        f'<div class="bfa-mast-title">{esc(t("title", lang))}</div>'
-        f'<div class="bfa-mast-sub">{esc(t("subtitle", lang))}</div>'
-        '</div></div>', unsafe_allow_html=True)
+    st.markdown(ui_parts.top_html(lang), unsafe_allow_html=True)
 
     # Corpus and evaluation figures: developer information only.
     cards = stat_cards() if DEV else []
@@ -1886,24 +1880,17 @@ def main():
         import quiz_app
         quiz_app.render_quiz(lang)
 
-    # The note sits on the page, above the bar, where small grey text is
-    # readable; the bar carries the programme name and nothing else.
-    st.markdown(
-        f'<div class="bfa-foot-note">{esc(t("footer_note", lang))}</div>'
-        f'<div class="bfa-footer"><div class="name {lang}">'
-        f'{esc(t("footer_bar", lang))}</div></div>', unsafe_allow_html=True)
+    # Plain text after the content: the note, then the programme's name.
+    st.markdown(ui_parts.footer_html(lang), unsafe_allow_html=True)
 
 
 
-def _pick_sample(texts):
-    """A sample question chosen: store it (keep_choice) and put it in the
-    input. A callback, so it has run before the page is drawn -- and the
-    welcome card is already gone on the run that answers it."""
-    choice_changed("gold_pick")
-    pick = st.session_state.get("gold_pick")
-    if pick:
-        st.session_state["q"] = texts[pick]
-        submitted()
+def asked():
+    """The question in the input, or "" when it has no content. Spaces or
+    zero-width characters alone are no question: they were sent to the
+    embedder and on to the model (QA hunt 2026-11-24, BUG-29). The Ask page
+    and its header (ui_parts.view) decide on this, not on the raw input."""
+    return _ZERO_WIDTH.sub("", st.session_state.get("q") or "").strip()
 
 
 def submitted():
@@ -1919,39 +1906,15 @@ def _retryable(result):
                 or result.get("infra") or result.get("unprotected"))
 
 
-def ask_controls(gold, lang):
-    """The mode switch, the sample questions and the input. Keyed, so they
-    keep their values whether they are drawn inside the welcome card or
-    above the answer."""
-    with st.container(key="mode"):
-        # The VALUES are fixed keys and the labels come from format_func,
-        # and keep_choice holds the choice across a language switch:
-        # Streamlit itself stores the label, which the switch changes.
-        mode = st.radio(
-            t("mode_label", lang), ("browse", "own"),
-            format_func=lambda v: t(f"mode_{v}", lang),
-            horizontal=True, key=keep_choice("ask_mode", "browse", ("browse", "own")),
-            on_change=choice_changed, args=("ask_mode",),
-            label_visibility="collapsed")
-        if mode == "browse" and gold:
-            texts = {qid: text for qid, text, _m in gold}
-            marks = {qid: m for qid, _text, m in gold}
-            # Set the INPUT, do not bypass it: the chosen question then
-            # travels the same path a typed one does, through the same
-            # guard, so nothing about the answer surface special-cases it.
-            # Its labels carry a translated mark ("[no answer in the
-            # manual]"), so it is kept the same way.
-            st.selectbox(
-                t("gold_select", lang, n=len(gold)),
-                list(texts), index=None,
-                key=keep_choice("gold_pick", None, [None, *texts]),
-                on_change=_pick_sample, args=(texts,),
-                # The question id is an evaluation handle: developer only.
-                format_func=lambda qid: (
-                    (f"{qid}  " if DEV else "") + texts[qid]
-                    + (f"  {t(marks[qid], lang)}" if marks[qid] else "")),
-                placeholder=t("gold_placeholder", lang))
+def ask_controls(lang, followup=False):
+    """The question input. DRAWN ON EVERY RUN -- in the question card
+    before the first question, as the follow-up box under an answer after
+    it -- because the asked question lives in its key, "q", and Streamlit
+    drops a widget's state on a run that does not draw it.
 
+    The sample questions are chips in the question card now
+    (ui_parts.sample_chips); a chip sets the INPUT, never bypasses it, so a
+    chosen question travels the same path a typed one does."""
     with st.container(key="ask"):
         # The placeholder is BANGLISH, not Bengali, and not because Bengali
         # would not fit. A Bengali example would put a bare product name in
@@ -1963,7 +1926,8 @@ def ask_controls(gold, lang):
         # the button -- rather than on every keystroke's rerun.
         with st.form("ask", border=False, clear_on_submit=False):
             st.text_input(
-                t("input_label", lang), key="q", max_chars=MAX_QUESTION_CHARS,
+                t("followup_label" if followup else "input_label", lang),
+                key="q", max_chars=MAX_QUESTION_CHARS,
                 placeholder=t("input_placeholder", lang))
             st.form_submit_button(t("submit", lang), type="primary",
                                   key="ask_submit", on_click=submitted)
@@ -1982,23 +1946,13 @@ def render_ask(lang):
     the input the card is gone and the controls sit above the answer.
     """
     gold = gold_menu()
-    if st.session_state.get("q"):
-        ask_controls(gold, lang)
-    else:
-        with st.container(key="welcome"):
-            pic, side = st.columns([5, 7], gap="large",
-                                   vertical_alignment="center")
-            with pic:
-                st.markdown(svg_html(ILLUSTRATION_SVG, "bfa-illus"),
-                            unsafe_allow_html=True)
-            with side:
-                st.markdown(f'<div class="bfa-welcome-intro">'
-                            f'{esc(t("empty", lang))}</div>',
-                            unsafe_allow_html=True)
-                ask_controls(gold, lang)
-    # Spaces or zero-width characters alone are no question: they were sent
-    # to the embedder and on to the model (QA hunt 2026-11-24, BUG-29).
-    question = _ZERO_WIDTH.sub("", st.session_state.get("q") or "").strip()
+    question = asked()
+    if not question:
+        # Before the first question: the band, the question card, the
+        # reviewed answers. After it, the input is the follow-up box under
+        # the answer (ui_parts.answer_view draws it). A blank question
+        # counts as none (BUG-29): the question card stays.
+        ui_parts.ask_start(gold, lang)
 
     # THE BUDGET, BEFORE ANYTHING IS TYPED. Warned, not enforced here: a
     # demo should say the day is nearly spent while there is still time to
@@ -2135,8 +2089,7 @@ def render_ask(lang):
         # answer states the status, as approved.
         v = result["faq"]["view"]
         cls = "bfa-answer" if v["lang_used"] == "bn" else "bfa-faq-en"
-        body.append(f'<div class="{cls} bfa-faq-body">'
-                    f'{esc_lines(v["answer"])}</div>')
+        body.append(ui_parts.answer_html(v["answer"], f"{cls} bfa-faq-body"))
         # citations in the INTERFACE language, as on the FAQ tab (faq.view)
         cites = [faq.cite_text(c, lang, manifest()[1])
                  for c in faq.cite_list(result["faq"]["row"])]
@@ -2181,7 +2134,7 @@ def render_ask(lang):
     else:
         answer, meta = result["answer"], result["meta"]
         shown = display_answer(answer["answer"], result.get("chunks") or [])
-        body.append(f'<div class="bfa-answer">{esc_lines(shown)}</div>')
+        body.append(ui_parts.answer_html(shown))
         if answer.get("citations"):
             chips = "".join(
                 f'<span class="bfa-chip">'
@@ -2261,22 +2214,33 @@ def render_ask(lang):
                 + '</div>')
 
     reviewed = (result or {}).get("faq")
-    if reviewed:
-        # A form the answer refers to, ABOVE the answer, as on the FAQ tab.
-        render_attachment(reviewed["view"], lang, "ask")
-    st.markdown(
-        '<div class="bfa-section"><div class="bfa-card">'
-        f'<div class="bfa-label">{esc(t("answer_label", lang))}</div>'
-        + "".join(body) +
-        '</div></div>' + budget_warn, unsafe_allow_html=True)
-    if reviewed:
-        st.button(t("reviewed_open", lang), key="reviewed_open",
-                  on_click=open_in_faq, args=(reviewed["id"], lang))
+    # DIRECTION B: two columns. Left, what was asked and the answer, then
+    # the follow-up box; right, the cited clauses. Below 640px the right
+    # column follows the left, so the answer comes first.
+    status = ui_parts.answer_status(result)
+    left, right = st.container(key="answer_view").columns([7, 5],
+                                                          gap="large")
+    with left:
+        st.markdown(ui_parts.asked_html(question, status, lang),
+                    unsafe_allow_html=True)
+        if reviewed:
+            # A form the answer refers to, ABOVE the answer, as on the FAQ
+            # tab.
+            render_attachment(reviewed["view"], lang, "ask")
+        st.markdown(ui_parts.answer_card_html(body) + budget_warn,
+                    unsafe_allow_html=True)
+        if status:
+            ui_parts.feedback(result, question, lang)
+        ask_controls(lang, followup=True)
+    with right:
+        ui_parts.manual_panel(result, status, lang)
+        if reviewed:
+            st.button(t("reviewed_open", lang), key="reviewed_open",
+                      on_click=open_in_faq, args=(reviewed["id"], lang))
+        elif status:
+            ui_parts.related(result, lang)
 
-    # THE DIVIDER IS GONE (BRAND.md 5: the motif is never redrawn, and no
-    # official export is in assets/). The 40px of white space that replaces
-    # it is .st-key-chunks' top padding.
-    with st.container(key="chunks"):
+    with right.container(key="chunks"):
         with st.expander(t("chunks_title", lang), expanded=False):
             chunks = (result or {}).get("chunks") or []
             cited, orphans = cite_match(
@@ -2357,38 +2321,44 @@ def render_faq(lang):
             st.markdown(f'<div class="bfa-sub">{esc(t("faq_empty", lang))}'
                         '</div>', unsafe_allow_html=True)
             return
-        with st.container(key="faq_intro"):
-            pic, side = st.columns([1, 1], gap="large",
-                                   vertical_alignment="center")
-            with pic:
-                st.markdown(faq_photo_html(lang), unsafe_allow_html=True)
-            with side:
-                st.markdown(
-                    f'<div class="bfa-faq-head">{esc(t("faq_heading", lang))}'
-                    f'</div><div class="bfa-sub">'
-                    f'{esc(t("faq_intro", lang, n=len(rows)))}</div>',
+        # DIRECTION B: the band (heading, count, photo), then a floating
+        # search card with the filter pills, the list, and a way back to Ask.
+        st.markdown(ui_parts.faq_band_html(len(rows), lang),
                     unsafe_allow_html=True)
-                query = st.text_input(
-                    t("faq_search_label", lang), key="faq_q",
-                    placeholder=t("faq_search_placeholder", lang),
-                    label_visibility="collapsed")
+        with st.container(key="faq_search"):
+            query = st.text_input(
+                t("faq_search_label", lang), key="faq_q",
+                placeholder=t("faq_search_placeholder", lang),
+                label_visibility="collapsed")
+            # The VALUES are keys and the labels come from format_func;
+            # keep_choice holds the pick across a language switch.
+            filters = ui_parts.faq_filters(rows)
+            st.pills(t("filter_label", lang), filters,
+                     format_func=lambda k: ui_parts.faq_filter_label(k, lang),
+                     key=keep_choice("faq_filter", "all", filters),
+                     on_change=choice_changed, args=("faq_filter",),
+                     label_visibility="collapsed")
+        pick = st.session_state.get("faq_filter")
         manuals = manifest()[1]
-        views = [(r, faq.view(r, lang, manuals)) for r in rows]
+        views = [(r, faq.view(r, lang, manuals)) for r in rows
+                 if ui_parts.faq_keep(r, pick)]
         if (query or "").strip():
             views = [(r, v) for r, v in views if faq_matches(r, v, query)]
             if not views:
                 st.markdown(f'<div class="bfa-sub">'
                             f'{esc(t("faq_no_match", lang, q=query.strip()))}'
                             '</div>', unsafe_allow_html=True)
-        for cat in faq.CATEGORIES:
-            items = [v for r, v in views if r["category"] == cat]
-            if not items:
-                continue
-            st.markdown(f'<div class="bfa-label">'
-                        f'{esc(t(f"faq_cat_{cat}", lang))}</div>',
-                        unsafe_allow_html=True)
-            for v in items:
-                render_faq_item(v, lang)
+        with st.container(key="faq_list"):
+            for cat in faq.CATEGORIES:
+                items = [(r, v) for r, v in views if r["category"] == cat]
+                if not items:
+                    continue
+                st.markdown(f'<div class="bfa-label">'
+                            f'{esc(t(f"faq_cat_{cat}", lang))}</div>',
+                            unsafe_allow_html=True)
+                for r, v in items:
+                    render_faq_item(v, lang, r)
+        ui_parts.faq_end(lang)
 
 
 # Zero-width characters: invisible, and typed or not depending on the
@@ -2424,10 +2394,10 @@ def render_attachment(v, lang, where):
             t(f"faq_dl_{att.stem}", lang), data=att.read_bytes(),
             file_name=att.name, key=f"{where}_dl_{v['id']}",
             mime=mimetypes.guess_type(att.name)[0]
-            or "application/octet-stream")
+            or "application/octet-stream", type="primary")
 
 
-def render_faq_item(v, lang):
+def render_faq_item(v, lang, row):
     """One question. A form the answer refers to is offered ABOVE the
     answer, because the answer's first lines point at it.
 
@@ -2436,16 +2406,8 @@ def render_faq_item(v, lang):
     with st.expander(v["question"],
                      expanded=st.session_state.get("faq_open") == v["id"]):
         render_attachment(v, lang, "faq")
-        body = "bfa-answer" if v["lang_used"] == "bn" else "bfa-faq-en"
-        parts = [f'<div class="{body} bfa-faq-body">{esc_lines(v["answer"])}</div>']
-        if v["cites"]:
-            chips = "".join(f'<span class="bfa-chip">{esc(c)}</span>'
-                            for c in v["cites"])
-            parts.append(f'<div class="bfa-chips">{chips}</div>')
-        if v["fell_back"]:
-            parts.append(f'<div class="bfa-flag note">'
-                         f'{esc(t("faq_en_pending", lang))}</div>')
-        st.markdown("".join(parts), unsafe_allow_html=True)
+        st.markdown(ui_parts.faq_item_html(v, row, lang),
+                    unsafe_allow_html=True)
 
 # Convention 1: importing this module must never write a file or call a
 # provider. Everything above is a definition; main() does the work.
