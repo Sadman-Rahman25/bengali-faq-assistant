@@ -9,16 +9,15 @@ no person had seen.
 WHAT IS CHECKED, on a temp copy of the bank: Q-020 gets an implausible
 figure distractor (the version the reviewer reads) and loses its earlier
 review; `--write --mark-reviewed Q-020,Q-022` re-picks Q-020, leaves it
-unmarked and says so, and still marks Q-022. quiz_recheck blocks sockets
-and model imports itself.
+unmarked and says so, and still marks Q-022. quiz_recheck runs in a child
+process and blocks sockets and model imports itself.
 
 CONVENTION 3. The canary stamps the re-picked Q-020 the old way and must
 see it ship as reviewed.
 """
-import contextlib
-import io
+import os
 import shutil
-import socket
+import subprocess
 import sys
 import tempfile
 from pathlib import Path
@@ -34,16 +33,13 @@ _RUN = {}
 
 
 def _run():
+    """quiz_recheck.main in a CHILD process, as the CLI runs: its offline
+    guard blocks model imports and sockets for the whole process, and
+    refuses to start where generate is already imported -- as it is
+    partway through this suite."""
     if _RUN:
         return _RUN
     tmp = Path(tempfile.mkdtemp(prefix="quiz_mark_"))
-    real = qr.BANK, qr.UNREAD
-    # main() goes offline for the whole PROCESS (an import blocker on
-    # sys.meta_path, socket patched) -- right for the CLI, a leak into every
-    # later test here. Undone in the finally.
-    hooks = sys.meta_path[:]
-    sock = {n: getattr(socket, n) for n in ("create_connection", "getaddrinfo")}
-    conn = (socket.socket.connect, socket.socket.connect_ex)
     try:
         doc = yaml.safe_load((ROOT / "quiz/bank_validated.yaml")
                              .read_text(encoding="utf-8"))
@@ -54,28 +50,22 @@ def _run():
         bank = tmp / "bank_validated.yaml"
         bank.write_text(yaml.safe_dump(doc, allow_unicode=True,
                                        sort_keys=False), encoding="utf-8")
-        qr.BANK, qr.UNREAD = bank, tmp / "quiz_unread.csv"
-        out = io.StringIO()
-        with contextlib.redirect_stdout(out):
-            rc = qr.main(["--write", "--mark-reviewed", "Q-020,Q-022",
-                          "--by", "Pilot review", "--date", "2026-11-24"])
+        argv = ["--write", "--mark-reviewed", "Q-020,Q-022",
+                "--by", "Pilot review", "--date", "2026-11-24"]
+        code = ("import sys; from pathlib import Path; sys.path.insert(0, %r); "
+                "import quiz_recheck as qr; "
+                "qr.BANK, qr.UNREAD = Path(%r), Path(%r); "
+                "sys.exit(qr.main(%r))"
+                % (str(ROOT), str(bank), str(tmp / "quiz_unread.csv"), argv))
+        p = subprocess.run([sys.executable, "-c", code], cwd=ROOT,
+                           capture_output=True, text=True, encoding="utf-8",
+                           env=dict(os.environ, PYTHONUTF8="1"), timeout=300)
         after = yaml.safe_load(bank.read_text(encoding="utf-8"))
-        _RUN.update(rc=rc, out=out.getvalue(), after=after,
+        _RUN.update(rc=p.returncode, out=p.stdout + p.stderr, after=after,
                     shown=list(q["options"]))
     finally:
-        qr.BANK, qr.UNREAD = real
-        sys.meta_path[:] = hooks
-        for n, f in sock.items():
-            setattr(socket, n, f)
-        socket.socket.connect, socket.socket.connect_ex = conn
         shutil.rmtree(tmp, ignore_errors=True)
     return _RUN
-
-
-def test_main_leaves_the_process_as_it_found_it():
-    _run()
-    assert not any(type(h).__name__ == "_NoModels" for h in sys.meta_path)
-    assert socket.getaddrinfo is not qr._no_network
 
 
 def _q(doc, qid):
