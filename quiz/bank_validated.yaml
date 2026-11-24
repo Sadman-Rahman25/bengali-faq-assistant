@@ -449,6 +449,11 @@ meta:
     date: '2026-11-24'
     reason: the English named the module in full, which spells out the answer; now by its label, as the
       Bangla names it in a form that is not the answer's
+  - id: Q-062
+    action: reworded
+    date: '2026-11-24'
+    reason: সুদ -> মুনাফা, the clause's word ("... ৬% হারে মুনাফা পাবে"); Bangla review voided; awaiting
+      review
   review_state:
     note: checked = an automated or Claude check; reviewed = a person read it and ticked it correct. Only
       reviewed counts for shipping. Each record holds the question's fingerprint at that time, including
@@ -1940,7 +1945,7 @@ questions:
   explanation_en: 'Type of office: divisional office — Budget: Tk 2,000.'
 - id: Q-062
   kind: figure
-  question_bn: সাধারণ সঞ্চয় (পাশবই সঞ্চয়) এর সুদের হার কত শতাংশ?
+  question_bn: সাধারণ সঞ্চয় (পাশবই সঞ্চয়) এর মুনাফার হার কত শতাংশ?
   question_en: What is the profit rate on general savings (passbook savings)?
   chunk_id: progoti_0024
   manual_id: progoti
