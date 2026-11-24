@@ -1866,7 +1866,12 @@ def answer_one(row, floor, system=SYSTEM_PROMPT, glossary=False,
         answer, cites, rmeta = _registry.apply_rules(
             question, answer, cites, chunks, reg, abstained=abstained)
         meta.update(rmeta)
-    labelled = programme_label(answer, cites, chunks, question)
+    # A REFUSAL GETS NO PROGRAMME LABEL: "not in the manual" followed by
+    # "this is Progoti information" -- gpt-oss refuses and still cites
+    # (QA hunt 2026-11-24, BUG-35). The page's own refusal detector.
+    from gold_eval import is_abstention
+    labelled = (answer if is_abstention(answer)
+                else programme_label(answer, cites, chunks, question))
     meta["programme_label"] = labelled != answer
     return ({"id": row["question_id"], "answer": labelled,
              "citations": cites},
