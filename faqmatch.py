@@ -227,7 +227,9 @@ def match(question, qv, model, rows=None, threshold=THRESHOLD):
     why = {"faq_candidate": fid, "faq_score": round(score, 4)}
     if score < threshold:
         return None, dict(why, faq_rejected="below threshold")
-    row = next(r for r in rows if r["id"] == fid)
+    # among APPROVED rows: a draft sharing the id must never be the answer
+    # shown as reviewed (QA hunt 2026-11-24, BUG-19)
+    row = next(r for r in faq.shown(rows) if r["id"] == fid)
     missing = uncovered(question, row)
     if missing:
         return None, dict(why, faq_rejected="not covered",

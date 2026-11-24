@@ -1560,7 +1560,7 @@ def faq_match(question, qv, ix):
         # The officer's language, and the answer as approved in it --
         # faq.view falls back to the reviewed Bengali, and says so, when
         # the English is not approved.
-        row = next(r for r in rows if r["id"] == hit["id"])
+        row = next(r for r in faq.shown(rows) if r["id"] == hit["id"])  # BUG-19
         hit["row"] = row
         hit["view"] = faq.view(row, faqmatch.answer_lang(question,
                                                          hit["lang"]),

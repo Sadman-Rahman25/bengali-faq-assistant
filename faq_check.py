@@ -295,6 +295,17 @@ def term_misses(bn, en, terms):
     return out
 
 
+def duplicate_ids(rows):
+    """Ids used by more than one row. A draft above the live row with the
+    same id was shown as the reviewed answer (BUG-19). -> [id]"""
+    seen, dup = set(), []
+    for r in rows:
+        if r["id"] in seen and r["id"] not in dup:
+            dup.append(r["id"])
+        seen.add(r["id"])
+    return dup
+
+
 def canaries(glossary, glosses, insurers, terms):
     """Convention 3: each check must be seen to fail before it is trusted."""
     ok = True
@@ -345,6 +356,8 @@ def canaries(glossary, glosses, insurers, terms):
         ("terms: the agreed wording passes",
          not term_misses(t["bn"], f"rate ({t['en']})", terms)),
     ]
+    bad.append(("ids: a repeated id is caught",
+                duplicate_ids([{"id": "F-1"}, {"id": "F-1"}]) == ["F-1"]))
     for name, good in bad:
         print("  canary %-48s %s" % (name, "OK" if good else "FAILED"))
         ok = ok and good
@@ -371,6 +384,8 @@ def main():
         hits += 1
         print("  %-6s %-9s %s" % (rid, what, detail))
 
+    for rid in duplicate_ids(rows):
+        report(rid, "id", "used by more than one row")
     allowed = corpus_latin()
     known = manifest_clauses()
     info = []
