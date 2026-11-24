@@ -63,6 +63,7 @@ import json
 from datetime import datetime, timezone
 import os
 import random
+import re
 import sys
 import time
 from pathlib import Path
@@ -1469,30 +1470,32 @@ CITE_LINE = canon_pattern("CITATIONS")
 def split_citations(text):
     """-> (answer, [citations]). The model is asked for a trailing CITATIONS
     line; parse it off rather than trusting it to be absent from the prose."""
-    lines = (text or "").splitlines()
     cites, keep = [], []
-    for ln in lines:
-        stripped = ln.strip()
+    for ln in (text or "").splitlines():
         # ...or at the END of a sentence: "… জানতে চান? CITATIONS: none"
         # reached the page that way on 2026-10-26. The part before it is
-        # prose and stays; the rest is the citations line.
-        at = stripped.upper().find("CITATIONS:")
-        if at > 0:
-            keep.append(stripped[:at].rstrip())
-            stripped = stripped[at:]
-        if stripped.upper().startswith("CITATIONS:"):
-            raw = stripped.split(":", 1)[1].strip()
-            if raw and raw.lower() != "none":
-                # Drop a per-item "none" too, not just a whole-line one:
-                # gpt-oss-120b emitted "CITATIONS: synthetic_a §9.1.1; none",
-                # which used to yield a literal 'none' citation. cite_ok
-                # tolerates extras so it scored fine, but it is noise in the
-                # answers file and would count as a citation to a reader.
-                cites = [c.strip() for c in raw.split(";")
-                         if c.strip() and c.strip().lower() != "none"]
+        # prose and stays; the rest is the citations line. Markdown around
+        # the marker ("**CITATIONS:**", a backticked line, "- CITATIONS:")
+        # and "CITATIONS :" used to leave a stray "**" in the answer, glue
+        # it to the first citation, or not parse at all (BUG-34).
+        m = _CITE_MARK.search(ln)
+        if not m:
+            keep.append(ln)
             continue
-        keep.append(ln)
+        before = ln[:m.start()].rstrip()
+        if before.strip(_MD):
+            keep.append(before)
+        # Drop a per-item "none" too, not just a whole-line one: gpt-oss-120b
+        # emitted "CITATIONS: synthetic_a §9.1.1; none", which used to yield
+        # a literal 'none' citation -- noise a reader would count.
+        items = [c.strip().strip(_MD) for c in ln[m.end():].split(";")]
+        if any(items):
+            cites = [c for c in items if c and c.lower() != "none"]
     return "\n".join(keep).strip(), cites
+
+
+_MD = " *_`>-•"
+_CITE_MARK = re.compile(r"[*_`>\-•\s]*\bCITATIONS[*_`]*\s*:[*_`\s]*", re.I)
 
 
 # THE REPLY IS BENGALI ONLY. The reason an answer was withheld is operator
