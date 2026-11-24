@@ -467,11 +467,23 @@ def main():
                   f"{','.join(sorted(question_manuals(q, manuals)))}")
         return 0
 
-    if not (Path("out/index") / "model.json").exists():
-        print("\nno index at out/index. Run:  python embed.py --build MODEL")
-        return 1
     import retrieve
-    ix = retrieve.Index()
+    # THE INDEX CHECKED IS THE INDEX LOADED. This used to check out/index
+    # and then load whatever BFA_INDEX_DIR named, and out/index itself was
+    # stale (BUG-23). Now: retrieve's own default, which is the app's index,
+    # refused unless it describes the corpus being scored.
+    if not (retrieve.INDEX_DIR / "model.json").exists():
+        print(f"\nno index at {retrieve.INDEX_DIR}. "
+              f"Run:  python embed.py --build MODEL, or set BFA_INDEX_DIR")
+        return 1
+    ix = retrieve.Index(retrieve.INDEX_DIR)   # explicit: the default binds at import
+    bad = retrieve.corpus_problems(ix.meta, corpus)
+    if bad:
+        print(f"\nREFUSING: {retrieve.INDEX_DIR} does not describe the corpus "
+              f"being scored:")
+        for b in bad:
+            print(f"  {b}")
+        return 2
     rows = evaluate(ix, corpus, questions)
     code = report(rows)
     Path(args.out).parent.mkdir(parents=True, exist_ok=True)

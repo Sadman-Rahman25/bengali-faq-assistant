@@ -62,7 +62,47 @@ from embed import (BM25, expand_banglish, index_text, is_figure_query,
 #   out/index_labse    dim  768
 #   out/index_bge_m3   dim 1024
 # Read once at import, like every other module constant here.
-INDEX_DIR = Path(os.environ.get("BFA_INDEX_DIR", "out/index"))
+#
+# THE DEFAULT IS THE APP'S INDEX (app.INDEX_DIR). It was out/index, the LaBSE
+# index the app stopped serving in October: 867 rows against an 873-chunk
+# corpus -- 16 current chunks missing, 10 rows for chunks that no longer
+# exist, 53 changed texts -- so retrieve.py --dump and retrieval_eval scored
+# an index nobody uses, which cannot return 16 live chunks (QA hunt
+# 2026-11-24, BUG-23). Index() now refuses an index marked STALE.txt or
+# whose vectors and rows disagree; corpus_problems() is the check the
+# offline tools run before scoring anything.
+INDEX_DIR = Path(os.environ.get("BFA_INDEX_DIR", "out/index_gemini_v2"))
+
+
+class IndexStale(RuntimeError):
+    """The index on disk does not describe the corpus it would be used on."""
+
+
+def corpus_problems(meta, corpus):
+    """How an index's meta rows disagree with the corpus. -> [str], empty
+    when they describe the same chunks with the same text. Chunks withheld
+    for personal data (redact.py) are left out on both sides: the deployed
+    index has dropped one that the local corpus keeps."""
+    by_id = {c["chunk_id"]: c for c in corpus
+             if not redact.is_excluded(c["chunk_id"])}
+    rows = {m["chunk_id"]: m for m in meta
+            if not redact.is_excluded(m["chunk_id"])}
+    missing = sorted(set(by_id) - set(rows))
+    dead = sorted(set(rows) - set(by_id))
+    changed = sorted(cid for cid in set(rows) & set(by_id)
+                     if rows[cid].get("display_text")
+                     != by_id[cid].get("display_text"))
+    out = []
+    if missing:
+        out.append("%d corpus chunk(s) not in the index, e.g. %s"
+                   % (len(missing), missing[:3]))
+    if dead:
+        out.append("%d index row(s) for chunks no longer in the corpus, "
+                   "e.g. %s" % (len(dead), dead[:3]))
+    if changed:
+        out.append("%d chunk(s) whose text changed since the index was "
+                   "built, e.g. %s" % (len(changed), changed[:3]))
+    return out
 CATALOGUE = Path("products_catalogue.csv")
 
 
@@ -137,12 +177,21 @@ class Index:
     def __init__(self, d=INDEX_DIR):
         import faiss
         import numpy as np
+        d = Path(d)
+        stale = d / "STALE.txt"
+        if stale.exists():
+            raise IndexStale("%s is marked stale: %s" % (
+                d, stale.read_text(encoding="utf-8").strip().splitlines()[:1]))
         cfg = json.loads((d / "model.json").read_text(encoding="utf-8"))
         self.cfg = cfg
         self.meta = [json.loads(l) for l in
                      (d / "meta.jsonl").read_text(encoding="utf-8").splitlines()
                      if l.strip()]
         self.faiss = faiss.read_index(str(d / "dense.faiss"))
+        if self.faiss.ntotal != len(self.meta):
+            raise IndexStale("%s: %d vectors but %d meta rows -- every score "
+                             "would cite the wrong chunk"
+                             % (d, self.faiss.ntotal, len(self.meta)))
         # A gemini-* index is served by the hosted embedder; anything else is
         # a local sentence-transformer, constructed EXACTLY as before.
         #
@@ -449,12 +498,19 @@ def main():
             print(f"\nno index at {INDEX_DIR}. "
                   f"Run:  python embed.py --build MODEL")
             return 1
-        from embed import load_questions
+        from embed import load_corpus, load_questions
         qs = load_questions(args.gold)
         if not qs:
             print(f"\nno gold questions in {args.gold}")
             return 1
-        ix = Index()
+        ix = Index(INDEX_DIR)
+        bad = corpus_problems(ix.meta, load_corpus())
+        if bad:
+            print(f"\nREFUSING: {INDEX_DIR} does not describe the current "
+                  f"corpus -- rebuild it or set BFA_INDEX_DIR:")
+            for b in bad:
+                print(f"  {b}")
+            return 2
         n = dump_retrieved(ix, qs, args.k, args.dump)
         print(f"\n-> {args.dump}  ({n} questions, k={args.k})")
         return 0
@@ -469,7 +525,7 @@ def main():
         print(f"\nno index at {INDEX_DIR}. Run:  python embed.py --build MODEL")
         return 1
 
-    ix = Index()
+    ix = Index(INDEX_DIR)
     hits = ix.search(args.query, k=args.k, manual_id=args.manual_id,
                      insurer=args.insurer, programme=args.programme)
     print(f"\nmodel {ix.cfg['model']}  normaliser {ix.cfg['normaliser']}")
