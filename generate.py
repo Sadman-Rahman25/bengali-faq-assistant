@@ -1680,6 +1680,7 @@ def complete_guarded(system, user):
         text, meta = call()
         if degenerate(text):
             return done(NO_ANSWER_TEXT, meta, "no_answer")
+    opts = {}
     if _cut_off(meta):
         fired.append("length")
         opts = {"max_tokens": LENGTH_RETRY_TOKENS} if takes_limit else {}
@@ -1688,7 +1689,23 @@ def complete_guarded(system, user):
             return done(NO_ANSWER_TEXT, meta, "no_answer")
         if _cut_off(meta):
             return done(TOO_LONG_TEXT, meta, "too_long")
+    # A BLANK REPLY IS NEVER SHOWN (QA hunt 2026-11-24, BUG-24). null, "",
+    # whitespace, or nothing but the CITATIONS line, stopped normally below
+    # the cap, passed both guards: the officer saw an empty answer card with
+    # no flag, logged as an answer. Checked after the length guard, so a
+    # reply cut off during reasoning still gets its higher-limit retry; one
+    # retry at the same limit, then the plain "try again".
+    if _blank(text):
+        fired.append("blank")
+        text, meta = call(**opts)
+        if _blank(text) or degenerate(text) or _cut_off(meta):
+            return done(NO_ANSWER_TEXT, meta, "no_answer")
     return done(text, meta, "retried" if fired else None)
+
+
+def _blank(text):
+    """Nothing to show once the CITATIONS line is taken off."""
+    return not split_citations(text or "")[0].strip()
 
 
 # ------------------------------------------------------- programme labels

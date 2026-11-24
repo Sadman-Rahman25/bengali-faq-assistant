@@ -299,7 +299,9 @@ def language_match(q, answer):
     qsh = bengali_share(q.get("question_bn", ""))
     ash = bengali_share(answer)
     q_is_bn = qsh is not None and qsh >= BENGALI_MAJORITY
-    if not q_is_bn or ash is None:
+    if not (answer or "").strip():
+        script_ok = False         # no answer has no language (BUG-24)
+    elif not q_is_bn or ash is None:
         script_ok = True          # nothing to hold the answer to
     else:
         script_ok = ash >= BENGALI_MAJORITY
@@ -1007,7 +1009,11 @@ def score_one(q, ans, forbidden_numbers=None, judge=None,
     # judgement that the manual does answer it, so handing the question back
     # is a non-answer. `partial` counts as answerable: the manual holds part
     # of it, and refusing the whole thing loses the part it holds.
-    non_answer = abstained or clarified
+    # AN EMPTY ANSWER IS A NON-ANSWER, not a pass (QA hunt 2026-11-24,
+    # BUG-24). "", whitespace or a bare newline -- which generate.py did let
+    # through -- scored answered_correctly and language ok on G-202.
+    blank = not (answer or "").strip()
+    non_answer = abstained or clarified or blank
     abstained_correctly = abstained if answerable == "no" else None
     answered_correctly = (None if answerable == "no" else not non_answer)
 
