@@ -820,6 +820,16 @@ def _plan_or_generate(picked, doc, dst, args, roles_vocab, chunks,
 
 
 
+def next_free_ids(doc, n):
+    """n ids above every Q-number anywhere in the bank -- live questions,
+    and retired ones still named in meta (hand_edits, review_state) -- so an
+    id-keyed review can never land on a different question."""
+    import yaml
+    text = yaml.safe_dump(doc or {}, allow_unicode=True)
+    top = max((int(m) for m in _re.findall(r"\bQ-(\d+)\b", text)), default=0)
+    return [f"Q-{top + i:03d}" for i in range(1, n + 1)]
+
+
 def _generate_v3(picked, doc, dst, args, roles_vocab, chunks, rng):
     """Generate for the drawn facts, appending to the validated bank.
 
@@ -898,9 +908,13 @@ def _generate_v3(picked, doc, dst, args, roles_vocab, chunks, rng):
         if (new_start + i) in x:
             refused.append((q["chunk_id"], [x[new_start + i]]))
     merged = merged + keep_new
-    for i, q in enumerate(merged, 1):
-        q["id"] = f"Q-{i:03d}"
-    spent = generate.ledger_used(args.provider, args.model) - start_spend
+    # EXISTING IDS NEVER MOVE. Renumbering Q-001.. in bank order put every
+    # id-keyed review on a different question, and the quiz went dark (QA
+    # hunt 2026-11-24, BUG-28). New questions take ids above any the bank
+    # has named, retired ones included.
+    for q, qid in zip(keep_new, next_free_ids(doc, len(keep_new))):
+        q["id"] = qid
+    spent =generate.ledger_used(args.provider, args.model) - start_spend
 
     print(NL + f"new questions kept   : {len(keep_new)}")
     print(f"refused              : {len(refused)}")
@@ -1186,6 +1200,20 @@ def revalidate(chunks):
     if not OUT.exists():
         print(f"no bank at {OUT}")
         return 1
+    # NEVER OVER A REVIEWED BANK. This rebuilds bank_validated.yaml from
+    # bank.yaml -- an older bank whose ids name DIFFERENT questions -- with
+    # bank.yaml's meta, renumbered: every person-review, hand edit and
+    # registry recheck was lost and the quiz went dark (QA hunt 2026-11-24,
+    # BUG-28). The shipped bank is rechecked by quiz_recheck.py instead.
+    dst = OUT.with_name(OUT.stem + "_validated.yaml")
+    if dst.exists():
+        held = (yaml.safe_load(dst.read_text(encoding="utf-8")) or {})
+        n = len((held.get("meta") or {}).get("review_state") or {})
+        if n:
+            print(f"REFUSED: {dst} holds {n} person review(s); --revalidate "
+                  f"would rebuild it from {OUT} and void them. Recheck the "
+                  "shipped bank with: python quiz_recheck.py. Bank untouched.")
+            return 3
     print("CANARY -- agent rule")
     ok_canary, lines = agent_canary(chunks)
     for ln in lines:
@@ -1295,7 +1323,8 @@ def main():
                          "nothing.")
     ap.add_argument("--revalidate", action="store_true",
                     help="re-apply today's rules to an existing bank.yaml "
-                         "and drop what no longer passes. No model call.")
+                         "and drop what no longer passes. No model call. "
+                         "Refuses while bank_validated.yaml holds reviews.")
     args = ap.parse_args()
 
     rng = random.Random(args.seed)
