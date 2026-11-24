@@ -670,10 +670,16 @@ def _today():
 
 
 def ledger_read(path=LEDGER):
-    try:
-        return json.loads(Path(path).read_text(encoding="utf-8"))
-    except (FileNotFoundError, ValueError):
-        return {}
+    # Windows refuses an open for the instant ledger_update's os.replace
+    # swaps the file in; wait that out rather than fail the question.
+    for _ in range(100):
+        try:
+            return json.loads(Path(path).read_text(encoding="utf-8"))
+        except (FileNotFoundError, ValueError):
+            return {}
+        except PermissionError:
+            time.sleep(0.01)
+    return json.loads(Path(path).read_text(encoding="utf-8"))
 
 
 def ledger_used(provider, model, path=LEDGER):
@@ -682,22 +688,69 @@ def ledger_used(provider, model, path=LEDGER):
                .get(f"{provider}:{model}", 0))
 
 
+def ledger_update(update, path=LEDGER):
+    """Read, change and write the ledger as one step. `update(doc)` changes
+    doc in place and returns a value; that value is returned.
+
+    UNDER A LOCK, WRITTEN ATOMICALLY. Every session of the app, and the
+    embedder on every question, write this one file. Unlocked, two adds
+    recorded one; a read that caught the file mid-write saw "" -> {}, and the
+    next write dropped every other key -- 151,000 Groq tokens became 1,000,
+    and tpd_preflight then let the app run into Groq's 429 instead of its
+    own refusal (QA hunt 2026-11-24, BUG-11). shared_files.py has the lock
+    and the replace."""
+    import copy
+    import shared_files
+    key = os.path.normcase(os.path.abspath(str(path)))
+    with shared_files.locked(path):
+        doc, readable = _ledger_load(path)
+        if not readable:
+            # AN UNREADABLE LEDGER IS NOT AN EMPTY ONE. Never rewrite it from
+            # less than this process last saw -- the 151,000 -> 1,000 wipe.
+            # Our own writes are atomic now, so this is a file something
+            # else truncated or corrupted.
+            doc = copy.deepcopy(_LEDGER_LAST_GOOD.get(key, {}))
+        out = update(doc)
+        # Keep the last 14 days; a ledger nobody prunes becomes a file nobody
+        # opens.
+        for old in sorted(doc)[:-14]:
+            doc.pop(old, None)
+        shared_files.atomic_write_text(
+            path, json.dumps(doc, ensure_ascii=False, indent=1) + "\n")
+        _LEDGER_LAST_GOOD[key] = copy.deepcopy(doc)
+    return out
+
+
+# path -> the last ledger this process read or wrote whole (ledger_update)
+_LEDGER_LAST_GOOD = {}
+
+
+def _ledger_load(path):
+    """-> (doc, readable). A missing file is readable and empty; an empty or
+    corrupt one is not readable."""
+    for _ in range(100):
+        try:
+            return json.loads(Path(path).read_text(encoding="utf-8")), True
+        except FileNotFoundError:
+            return {}, True
+        except ValueError:
+            return {}, False
+        except PermissionError:
+            time.sleep(0.01)
+    return {}, False
+
+
 def ledger_add(provider, model, tokens, path=LEDGER):
     """Add `tokens` to today's total. Called after a call, never on import."""
     if not tokens:
         return ledger_used(provider, model, path)
-    doc = ledger_read(path)
-    day = doc.setdefault(_today(), {})
     key = f"{provider}:{model}"
-    day[key] = int(day.get(key, 0)) + int(tokens)
-    # Keep the last 14 days; a ledger nobody prunes becomes a file nobody
-    # opens.
-    for old in sorted(doc)[:-14]:
-        doc.pop(old, None)
-    Path(path).parent.mkdir(parents=True, exist_ok=True)
-    Path(path).write_text(json.dumps(doc, ensure_ascii=False, indent=1) + "\n",
-                          encoding="utf-8")
-    return day[key]
+
+    def add(doc):
+        day = doc.setdefault(_today(), {})
+        day[key] = int(day.get(key, 0)) + int(tokens)
+        return day[key]
+    return ledger_update(add, path)
 
 
 def estimate_run_tokens(rows, system=None, reserve=1024):

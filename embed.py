@@ -904,11 +904,9 @@ def ledger_read_embed(path=None):
 def ledger_add_embed(model, items, requests=1, path=None):
     """Record one call. Never raises: a ledger write must not lose an
     embedding that was already paid for."""
-    import json as _json
-    from generate import LEDGER, ledger_read, _today
-    try:
-        p = Path(path or LEDGER)
-        doc = ledger_read(p)
+    from generate import LEDGER, ledger_update, _today
+
+    def add(doc):
         day = doc.setdefault(_today(), {})
         rec = day.get(EMBED_LEDGER_KEY)
         if not isinstance(rec, dict):
@@ -918,11 +916,10 @@ def ledger_add_embed(model, items, requests=1, path=None):
         rec["requests"] = int(rec.get("requests", 0)) + int(requests)
         rec["model"] = model
         day[EMBED_LEDGER_KEY] = rec
-        for old in sorted(doc)[:-14]:
-            doc.pop(old, None)
-        p.parent.mkdir(parents=True, exist_ok=True)
-        p.write_text(_json.dumps(doc, ensure_ascii=False, indent=1) + "\n",
-                     encoding="utf-8")
+    # the same locked, atomic update as generate.ledger_add: one file, two
+    # writers, and the embedder's ran on every question (BUG-11)
+    try:
+        ledger_update(add, Path(path or LEDGER))
     except Exception:                                    # noqa: BLE001
         pass
 
