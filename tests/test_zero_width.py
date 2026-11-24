@@ -45,6 +45,33 @@ def test_a_gold_question_with_an_invisible_character_is_found():
     assert not missed, missed
 
 
+def _khanda_word():
+    """A real word with ৎ, sliced from the corpus."""
+    import json
+    for line in (ROOT / "deploy/data/processed/chunks_dabi_2025_final.jsonl"
+                 ).read_text(encoding="utf-8").splitlines():
+        for w in json.loads(line)["display_text"].split():
+            if bnnorm.KHANDA_TA in w:
+                return w
+
+
+def test_legacy_khanda_ta_equals_the_letter():
+    """BUG-38: ত + hasant + ZWJ never equalled ৎ."""
+    import bn_shared
+    w = _khanda_word()
+    legacy = w.replace(bnnorm.KHANDA_TA, bnnorm.KHANDA_TA_LEGACY)
+    assert legacy != w
+    assert bnnorm.canon(legacy) == bnnorm.canon(w)
+    assert bn_shared.display_norm(legacy) == bn_shared.display_norm(w)
+
+
+def test_canary_khanda_ta_fires():
+    w = _khanda_word()
+    legacy = w.replace(bnnorm.KHANDA_TA, bnnorm.KHANDA_TA_LEGACY)
+    stripped_only = bnnorm._ZERO_WIDTH.sub("", unicodedata.normalize("NFC", legacy))
+    assert stripped_only != unicodedata.normalize("NFC", w)   # the old canon
+
+
 def canary():
     old = lambda s: bnnorm.strip_groups(bnnorm.fold_digits(
         unicodedata.normalize("NFC", s)))

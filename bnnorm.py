@@ -88,7 +88,15 @@ _ZERO_WIDTH = re.compile("[​‌‍⁠﻿­]")
 
 def canon(s: str) -> str:
     """The canonical form for TEXT: documents and queries."""
-    return strip_groups(fold_digits(_ZERO_WIDTH.sub("", nfc(s))))
+    return strip_groups(fold_digits(_ZERO_WIDTH.sub(
+        "", nfc(s).replace(KHANDA_TA_LEGACY, KHANDA_TA))))
+
+
+# KHANDA-TA has two spellings: U+09CE, and the legacy ত + hasant + ZWJ that
+# older keyboards type. They never matched, and stripping the ZWJ alone
+# leaves a conjunct (ত্স), not ৎ -- so map first (QA hunt 2026-11-24, BUG-38).
+KHANDA_TA = "ৎ"
+KHANDA_TA_LEGACY = "ত্‍"
 
 
 def canon_pattern(p: str) -> str:

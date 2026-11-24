@@ -357,7 +357,9 @@ def quantities_in(text: str) -> list:
 
 def display_norm(text: str) -> str:
     """ex.py's nm(): the unfolded, human-readable form stored as display_text."""
-    s = _ZW_SUB.sub("", unicodedata.normalize("NFC", text or ""))
+    from bnnorm import KHANDA_TA, KHANDA_TA_LEGACY       # BUG-38: map first
+    s = _ZW_SUB.sub("", unicodedata.normalize("NFC", text or "")
+                    .replace(KHANDA_TA_LEGACY, KHANDA_TA))
     s = s.replace(DANDA_ALT, DANDA)
     return _SPACES.sub(" ", s).strip()
 
