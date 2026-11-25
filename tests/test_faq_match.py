@@ -272,7 +272,8 @@ def _page_and_link(d):
     assert at.session_state["tabs"] == app.t("tab_faq", "en")
     assert at.session_state["faq_open"] == "F-48"
     opened = [e for e in at.expander if e.proto.expanded]
-    assert [e.label for e in opened] == [row["question_en"]]
+    assert len(opened) == 1 and opened[0].label.startswith("**F-48** ")
+    assert app.ui_parts.md_label(row["question_en"]) in opened[0].label
     # a language switch keeps the FAQ tab open
     at.session_state["lang"] = "bn"
     at.run()

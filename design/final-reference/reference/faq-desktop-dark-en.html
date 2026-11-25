@@ -1,0 +1,368 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Final design reference: faq, dark</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&amp;family=Anek+Latin:wdth,wght@75..125,300..800&amp;family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,300..800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#1A151C}
+a{color:#FF8CCB}a:hover{color:#FFB8DE}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid #FF8CCB;outline-offset:2px}
+.onband a:focus-visible,.onband button:focus-visible{outline-color:#FFFFFF}
+@keyframes word{from{opacity:0;transform:translateY(40%) rotate(2deg)}to{opacity:1;transform:none}}
+@keyframes rise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+@keyframes cardIn{from{opacity:0;transform:translateY(40px) scale(.98)}to{opacity:1;transform:none}}
+@keyframes photoIn{from{opacity:0;transform:translateY(24px) rotate(2deg)}to{opacity:1;transform:rotate(-1.5deg)}}
+@keyframes unduo{from{opacity:1}to{opacity:0}}
+@keyframes kb{from{transform:scale(1)}to{transform:scale(1.08)}}
+@keyframes drift{0%{transform:translateY(0);opacity:.15}50%{opacity:.55}100%{transform:translateY(-46px);opacity:.15}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes wipe{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+.stitch-in{animation:wipe 2s cubic-bezier(.4,0,.2,1) .4s both}
+.card-in{animation:cardIn .7s cubic-bezier(.2,.8,.2,1) .8s both}
+.dot{position:absolute;border-radius:50%;background:#241E27;animation:drift linear infinite alternate}
+.fpill{transition:background .2s,color .2s,transform .15s,border-color .2s}
+.fpill:active{transform:scale(.95)}
+.item{position:relative;border-radius:20px;background:#241E27;transition:background .25s,box-shadow .25s,transform .2s}
+.item:hover{transform:translateY(-2px)}
+.item.open{background:#241E27;box-shadow:0 0 0 1px #3A323E,0 20px 40px -24px rgba(0,0,0,0.65)}
+.chev{transition:transform .3s cubic-bezier(.2,.7,.2,1)}
+.item.open .chev{transform:rotate(180deg)}
+.acc{display:grid;transition:grid-template-rows .4s cubic-bezier(.2,.7,.2,1)}
+.acc > div{overflow:hidden;min-height:0}
+.body-in{animation:fadeUp .4s ease .1s both}
+.ask-tile{transition:transform .25s}
+.ask-tile:hover{transform:translateY(-3px)}
+@supports (animation-timeline: view()){
+  .reveal{animation:rv linear both;animation-timeline:view();animation-range:entry 0% cover 22%}
+  @keyframes rv{from{opacity:0;transform:translateY(40px)}to{opacity:1;transform:none}}
+}
+@media (prefers-reduced-motion: reduce){*{animation:none !important;transition:none !important}.stitch-in{clip-path:none}}
+@keyframes sewReveal{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+.sw1{stroke-dasharray:1;stroke-dashoffset:1;animation:sewReveal 2.6s cubic-bezier(.45,0,.3,1) .7s forwards}
+.sw2{stroke-dasharray:1;stroke-dashoffset:1;animation:sewReveal 1.5s cubic-bezier(.45,0,.3,1) 2.1s forwards}
+@media (prefers-reduced-motion: reduce){.sw1,.sw2{animation:none !important;stroke-dashoffset:0}.needle{display:none}}
+@keyframes frameIn{from{opacity:0;transform:translateY(24px) rotate(var(--tilt))}to{opacity:1;transform:rotate(var(--tilt))}}
+.frame{margin:0;background:#EDE6EC;padding:12px 12px 0;border-radius:6px;transform:rotate(var(--tilt));box-shadow:0 30px 50px -24px rgba(0,0,0,0.85),0 2px 6px rgba(0,0,0,.18);animation:frameIn .9s cubic-bezier(.2,.8,.2,1) .3s both}
+.frame img{display:block;width:100%;aspect-ratio:3 / 2;object-fit:cover;border-radius:2px}
+.frame figcaption{padding:9px 2px 11px;font-size:13px;color:#B8AEBB;text-align:right}
+.seam{position:absolute;inset:var(--si,9px);width:calc(100% - 2 * var(--si,9px));height:calc(100% - 2 * var(--si,9px));overflow:visible;pointer-events:none}
+.seam rect{fill:none;stroke:currentColor;stroke-width:1.6;stroke-dasharray:10 6 2.5 6;stroke-linecap:round}
+.stitchline{display:block;margin-top:10px}
+.item{--seamc:rgba(255,255,255,.14)}.item.open{--seamc:rgba(255,140,203,.35)}
+.item{box-shadow:0 1px 2px rgba(0,0,0,0.15),0 12px 24px -20px rgba(0,0,0,0.59)}
+.item.open{box-shadow:0 0 0 1px #3A323E,0 24px 44px -24px rgba(0,0,0,0.71)}
+.ask-tile{box-shadow:0 2px 4px rgba(0,0,0,.18), 0 22px 40px -22px rgba(0,0,0,.6)}
+.frame{box-shadow:0 2px 4px rgba(0,0,0,.16),0 32px 54px -22px rgba(0,0,0,0.85)}
+.frame img{filter:brightness(.92)}
+</style>
+</head><body><template id="tpl">
+
+<div style="min-height: 1600px; background: #1A151C; color: #F4EEF3; font-family: 'Anek Latin', 'Hind Siliguri', Arial, sans-serif; display: flex; flex-direction: column">
+
+  <section class="onband" style="position: relative; overflow: hidden; background: #4A0A2E; color: #FFFFFF; padding-bottom: 88px">
+    <sc-for list="{{ dots }}" as="d" hint-placeholder-count="42">
+      <span class="dot" aria-hidden="true" style="left: {{ d.x }}; top: {{ d.y }}; width: {{ d.s }}; height: {{ d.s }}; animation-duration: {{ d.dur }}; animation-delay: {{ d.del }}"></span>
+    </sc-for>
+    <svg aria-hidden="true" viewBox="0 0 900 310" style="position: absolute; left: 50%; margin-left: -210px; bottom: 55px; width: 850px; height: 293px; overflow: visible; opacity: 0.9; pointer-events: none"><defs><mask id="sewFaq" maskUnits="userSpaceOnUse" x="-40" y="-40" width="980" height="390"><path class="sw1" pathLength="1" d="M0 310 C60 220 140 175 260 155 C380 135 470 150 585 152 C720 160 850 90 900 0" fill="none" stroke="#FFFFFF" stroke-width="16"></path></mask></defs><g mask="url(#sewFaq)" fill="none" stroke="#FFFFFF" stroke-width="3.18" stroke-linecap="round" stroke-dasharray="10 6 2 6"><path d="M0 310 C60 220 140 175 260 155 C380 135 470 150 585 152 C720 160 850 90 900 0"></path></g><g class="needle" opacity="0"><g transform="scale(1.059)"><path d="M-14 0 L10 0" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round"></path><ellipse cx="-11" cy="0" rx="3" ry="1.6" fill="none" stroke="#FFFFFF" stroke-width="1.2"></ellipse></g><animateMotion dur="2.6s" begin="0.7s" fill="freeze" rotate="auto" keyPoints="0;1" keyTimes="0;1" calcMode="spline" keySplines=".45 0 .3 1" path="M0 310 C60 220 140 175 260 155 C380 135 470 150 585 152 C720 160 850 90 900 0"></animateMotion><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.05;.95;1" dur="2.6s" begin="0.7s" fill="freeze"></animate></g></svg>
+    <header style="position: relative; max-width: 1160px; margin: 0 auto; padding: 0 24px; height: 72px; display: flex; align-items: center; gap: 28px; flex-wrap: wrap">
+      <a href="#" style="display: flex; align-items: center; gap: 14px; text-decoration: none; color: #FFFFFF">
+        <img src="../assets/brac-logo-white.svg" alt="BRAC" style="width: 80px; height: auto; display: block">
+        <span style="width: 1px; height: 22px; background: rgba(255,255,255,0.45)"></span>
+        <span style="font-family: 'Bricolage Grotesque', sans-serif; font-size: 18px; font-weight: 700; letter-spacing: -0.3px">Field Assistant</span>
+      </a>
+      <nav aria-label="Sections" style="display: flex; gap: 4px; height: 72px; align-items: stretch">
+        <a href="#" style="display: flex; align-items: center; padding: 0 12px; font-size: 15px; color: #FFFFFF; text-decoration: none; opacity: 0.9">Ask</a>
+        <a href="#" aria-current="page" style="display: flex; align-items: center; padding: 0 12px; font-size: 15px; font-weight: 700; color: #FFFFFF; text-decoration: none; box-shadow: inset 0 -3px 0 #FFFFFF">FAQ</a>
+        <a href="#" style="display: flex; align-items: center; padding: 0 12px; font-size: 15px; color: #FFFFFF; text-decoration: none; opacity: 0.9">Test yourself</a>
+      </nav>
+      <div style="margin-left: auto; display: flex; align-items: center; gap: 10px">
+        <div role="group" aria-label="Language" style="display: flex; background: #6B1F4A; border-radius: 999px; padding: 3px">
+          <button type="button" style="font-family: 'Hind Siliguri', sans-serif; font-size: 14px; border: 0; background: transparent; color: #FFFFFF; padding: 5px 12px; border-radius: 999px; cursor: pointer">বাংলা</button>
+          <button type="button" aria-pressed="true" style="font-family: inherit; font-size: 14px; font-weight: 700; border: 0; background: #FFFFFF; color: #4A0A2E; padding: 5px 12px; border-radius: 999px; cursor: pointer">English</button>
+        </div>
+        <button type="button" aria-label="Switch to light theme" style="width: 38px; height: 38px; border: 0; border-radius: 999px; background: #6B1F4A; display: flex; align-items: center; justify-content: center; cursor: pointer; color: #FFFFFF">
+          <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path></svg>
+        </button>
+      </div>
+    </header>
+
+    <div style="position: relative; max-width: 1160px; margin: 0 auto; padding: 36px 24px 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 40px; align-items: center">
+      <div style="display: flex; flex-direction: column; gap: 16px">
+        <h1 style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-size: 84px; line-height: 0.92; font-weight: 800; letter-spacing: -3px; padding-bottom: 6px">
+          Checked<br>answers.
+        </h1>
+        <p style="margin: 0; max-width: 34ch; font-size: 20px; line-height: 1.45">The 48 questions field officers ask most, each checked against the Dabi and Progoti manuals.</p>
+      </div>
+      <figure class="frame" style="--tilt: -3deg; justify-self: end; width: 100%; max-width: 400px; position: relative; z-index: 1">
+        <img src="../assets/faq-textile.webp" alt="Two entrepreneurs spreading yellow fabric across a long table in a workshop" style="object-position: center">
+        <figcaption>Photo: BRAC</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <div style="position: relative; z-index: 1; margin: -44px auto 0; width: min(1112px, calc(100% - 48px))">
+    <div style="background: #241E27; border-radius: 20px; box-shadow: 0 24px 50px -22px rgba(0,0,0,0.65), 0 2px 6px rgba(0,0,0,0.24); padding: 12px; display: flex; flex-wrap: wrap; gap: 12px; align-items: center">
+      <div style="position: relative; flex: 1 1 320px; min-width: 0">
+        <label for="fqd" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Search the FAQ</label>
+        <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#B8AEBB" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="position: absolute; left: 16px; top: 18px"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg>
+        <input id="fqd" type="search" value="{{ query }}" onChange="{{ onSearch }}" placeholder="Search in Bangla or English, e.g. সঞ্চয় or insurance" style="width: 100%; height: 56px; box-sizing: border-box; padding: 0 16px 0 46px; font: inherit; font-size: 17px; color: #F4EEF3; border: 0; border-radius: 14px; background: #1A151C">
+      </div>
+      <div role="group" aria-label="Topic" style="display: flex; flex-wrap: wrap; gap: 6px">
+        <sc-for list="{{ filters }}" as="f" hint-placeholder-count="7">
+          <button type="button" class="fpill" aria-pressed="{{ f.pressed }}" onClick="{{ f.pick }}" style="height: 40px; padding: 0 15px; font: inherit; font-size: 15px; font-weight: {{ f.weight }}; color: {{ f.fg }}; background: {{ f.bg }}; border: 1px solid {{ f.border }}; border-radius: 999px; cursor: pointer; display: inline-flex; align-items: center; gap: 7px">
+            <sc-if value="{{ f.hasMark }}" hint-placeholder-val="{{ false }}"><span style="width: 9px; height: 9px; border-radius: 3px; background: {{ f.mark }}"></span></sc-if>
+            {{ f.label }}
+            <span style="font-size: 12px; opacity: .7">{{ f.count }}</span>
+          </button>
+        </sc-for>
+      </div>
+    </div>
+  </div>
+
+  <main style="flex: 1; max-width: 1160px; width: 100%; box-sizing: border-box; margin: 0 auto; padding: 40px 24px 56px; display: flex; flex-direction: column; gap: 28px">
+    <p aria-live="polite" style="margin: 0; font-size: 15px; color: #B8AEBB">{{ resultText }}</p>
+
+    <sc-for list="{{ groups }}" as="g" hint-placeholder-count="3">
+      <section style="display: flex; flex-direction: column; gap: 10px">
+        <h2 class="reveal" style="margin: 0 0 4px; font-family: 'Bricolage Grotesque', sans-serif; font-size: 26px; font-weight: 800; letter-spacing: -0.6px">{{ g.name }}<svg class="stitchline" aria-hidden="true" width="84" height="6"><line x1="2" y1="3" x2="82" y2="3" stroke="#FF8CCB" stroke-width="2.4" stroke-dasharray="10 6 2.5 6" stroke-linecap="round"></line></svg></h2>
+        <sc-for list="{{ g.items }}" as="it" hint-placeholder-count="2">
+          <article class="item reveal {{ it.openCls }}">
+            <svg class="seam" aria-hidden="true" style="color: var(--seamc); --si: 7px"><rect width="100%" height="100%" rx="13"></rect></svg>
+            <button type="button" aria-expanded="{{ it.expanded }}" onClick="{{ it.toggle }}" style="width: 100%; font: inherit; text-align: left; background: transparent; border: 0; padding: 18px 24px; cursor: pointer; display: flex; gap: 16px; align-items: center; color: #F4EEF3">
+              <span style="flex: none; width: 50px; font-family: 'Bricolage Grotesque', sans-serif; font-size: 14px; font-weight: 800; color: #FF8CCB">{{ it.id }}</span>
+              <span style="flex: 1; font-family: {{ it.qFont }}; font-size: 19px; line-height: 1.4; font-weight: 600">{{ it.qText }}</span>
+              <span style="flex: none; display: flex; gap: 6px; align-items: center">
+                <sc-for list="{{ it.marks }}" as="m" hint-placeholder-count="1"><span title="{{ m.name }}" style="display: inline-flex; align-items: center; gap: 5px; font-size: 13px; color: #B8AEBB"><span style="width: 9px; height: 9px; border-radius: 3px; background: {{ m.color }}"></span>{{ m.name }}</span></sc-for>
+              </span>
+              <svg class="chev" aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#FF8CCB" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M6 9l6 6 6-6"></path></svg>
+            </button>
+            <div class="acc" style="grid-template-rows: {{ it.rows }}">
+              <div>
+                <sc-if value="{{ it.isOpen }}" hint-placeholder-val="{{ false }}">
+                  <div class="body-in" style="padding: 0 28px 26px 90px; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 28px; align-items: start">
+                  <div lang="{{ it.lang }}" style="grid-column: span 2; min-width: 0; display: flex; flex-direction: column; gap: 14px; font-family: {{ it.qFont }}">
+                    <sc-if value="{{ it.status }}" hint-placeholder-val="{{ false }}">
+                      <span style="align-self: flex-start; display: inline-flex; align-items: center; gap: 8px; padding: 5px 12px; border-radius: 999px; background: #3A2E14; color: #FFD58A; font-size: 14px; font-weight: 700">{{ it.statusText }}</span>
+                    </sc-if>
+                    <sc-if value="{{ it.hasRows }}" hint-placeholder-val="{{ true }}">
+                      <dl style="margin: 0; display: flex; flex-direction: column; border-top: 1px solid #3A323E">
+                        <sc-for list="{{ it.rowsList }}" as="r" hint-placeholder-count="4">
+                          <div style="display: grid; grid-template-columns: minmax(120px, 180px) minmax(0, 1fr); gap: 16px; padding: 10px 0; border-bottom: 1px solid #3A323E">
+                            <dt style="font-size: 15px; color: #B8AEBB">{{ r.k }}</dt>
+                            <dd style="margin: 0; font-size: 17px; font-weight: 600; line-height: 1.5">{{ r.v }}</dd>
+                          </div>
+                        </sc-for>
+                      </dl>
+                    </sc-if>
+                    <p style="margin: 0; font-size: 17px; line-height: 1.65; color: #B8AEBB; max-width: 70ch">{{ it.note }}</p>
+                    <div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center; font-family: 'Anek Latin', 'Hind Siliguri', sans-serif">
+                      <sc-if value="{{ it.form }}" hint-placeholder-val="{{ false }}">
+                        <a href="#" style="height: 44px; padding: 0 18px; display: inline-flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 700; color: #FFFFFF; background: #D1007E; border-radius: 12px; text-decoration: none">
+                          <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"></path></svg>
+                          {{ it.formLabel }}
+                        </a>
+                      </sc-if>
+                      <a href="#" style="display: inline-flex; align-items: center; gap: 7px; font-size: 15px; font-weight: 700"><span style="width: 9px; height: 9px; border-radius: 3px; background: {{ it.clauseColor }}"></span>{{ it.clause }}</a>
+                      <button type="button" onClick="{{ it.flip }}" style="font-family: {{ it.flipFont }}; font-size: 14px; font-weight: 700; color: #FF8CCB; background: transparent; border: 1px solid #3A323E; border-radius: 999px; padding: 6px 14px; cursor: pointer">{{ it.flipLabel }}</button>
+                      <a href="#" style="font-size: 15px; font-weight: 700; color: #F4EEF3">Ask a follow-up</a>
+                    </div>
+                  </div>
+                  <div aria-hidden="true" style="align-self: center; justify-self: center; display: flex; align-items: center; justify-content: center; padding: 8px"><svg class="" aria-hidden="true" viewBox="-82 -82 164 164" width="210" height="210" style="display: block; opacity: 0.4"><g fill="none" stroke="#FF8CCB" stroke-width="2" stroke-linecap="round" stroke-dasharray="7 4.5 1.8 4.5"><path d="M0 -16 C 15 -32, 15 -52, 0 -66 C -15 -52, -15 -32, 0 -16 Z" transform="rotate(0)"></path><path d="M0 -16 C 15 -32, 15 -52, 0 -66 C -15 -52, -15 -32, 0 -16 Z" transform="rotate(45)"></path><path d="M0 -16 C 15 -32, 15 -52, 0 -66 C -15 -52, -15 -32, 0 -16 Z" transform="rotate(90)"></path><path d="M0 -16 C 15 -32, 15 -52, 0 -66 C -15 -52, -15 -32, 0 -16 Z" transform="rotate(135)"></path><path d="M0 -16 C 15 -32, 15 -52, 0 -66 C -15 -52, -15 -32, 0 -16 Z" transform="rotate(180)"></path><path d="M0 -16 C 15 -32, 15 -52, 0 -66 C -15 -52, -15 -32, 0 -16 Z" transform="rotate(225)"></path><path d="M0 -16 C 15 -32, 15 -52, 0 -66 C -15 -52, -15 -32, 0 -16 Z" transform="rotate(270)"></path><path d="M0 -16 C 15 -32, 15 -52, 0 -66 C -15 -52, -15 -32, 0 -16 Z" transform="rotate(315)"></path><circle r="76"></circle></g><g fill="none" stroke="#FF8CCB" stroke-width="1.6" stroke-linecap="round" stroke-dasharray="4 3.5"><path d="M0 -14 C 6 -22, 6 -30, 0 -36 C -6 -30, -6 -22, 0 -14 Z" transform="rotate(22.5)"></path><path d="M0 -14 C 6 -22, 6 -30, 0 -36 C -6 -30, -6 -22, 0 -14 Z" transform="rotate(67.5)"></path><path d="M0 -14 C 6 -22, 6 -30, 0 -36 C -6 -30, -6 -22, 0 -14 Z" transform="rotate(112.5)"></path><path d="M0 -14 C 6 -22, 6 -30, 0 -36 C -6 -30, -6 -22, 0 -14 Z" transform="rotate(157.5)"></path><path d="M0 -14 C 6 -22, 6 -30, 0 -36 C -6 -30, -6 -22, 0 -14 Z" transform="rotate(202.5)"></path><path d="M0 -14 C 6 -22, 6 -30, 0 -36 C -6 -30, -6 -22, 0 -14 Z" transform="rotate(247.5)"></path><path d="M0 -14 C 6 -22, 6 -30, 0 -36 C -6 -30, -6 -22, 0 -14 Z" transform="rotate(292.5)"></path><path d="M0 -14 C 6 -22, 6 -30, 0 -36 C -6 -30, -6 -22, 0 -14 Z" transform="rotate(337.5)"></path><circle r="8"></circle></g></svg></div>
+                  </div>
+                </sc-if>
+              </div>
+            </div>
+          </article>
+        </sc-for>
+      </section>
+    </sc-for>
+
+    <sc-if value="{{ empty }}" hint-placeholder-val="{{ false }}">
+      <div style="padding: 32px; border-radius: 20px; background: #241E27; text-align: center; display: flex; flex-direction: column; gap: 10px; align-items: center">
+        <p style="margin: 0; font-size: 18px; font-weight: 600">No checked answer matches “{{ query }}”.</p>
+        <a href="#" style="font-size: 16px; font-weight: 700">Ask it instead</a>
+      </div>
+    </sc-if>
+
+    <a href="#" class="ask-tile reveal" style="margin-top: 12px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; padding: 28px 32px; border-radius: 24px; background: #2A232D; color: #FFFFFF; text-decoration: none; position: relative; overflow: hidden">
+      <svg class="seam" aria-hidden="true" style="color: rgba(255,255,255,.32)"><rect width="100%" height="100%" rx="16"></rect></svg>
+      <span style="display: flex; flex-direction: column; gap: 6px; position: relative">
+        <span style="font-family: 'Bricolage Grotesque', sans-serif; font-size: 30px; font-weight: 800; letter-spacing: -0.8px">Not in the list?</span>
+        <span style="font-size: 16px; color: #D9D4DA">Ask it in your own words. The answer comes with its clause.</span>
+      </span>
+      <span style="height: 52px; padding: 0 24px; display: inline-flex; align-items: center; gap: 10px; font-size: 17px; font-weight: 700; color: #FFFFFF; background: #D1007E; border-radius: 14px; position: relative">Ask a question</span>
+    </a>
+  </main>
+
+  <footer style="border-top: 1px solid #3A323E">
+    <div style="max-width: 1160px; margin: 0 auto; padding: 20px 24px 28px; display: flex; flex-wrap: wrap; gap: 8px 32px; justify-content: space-between; font-size: 14px; line-height: 1.55; color: #B8AEBB">
+      <p style="margin: 0; max-width: 640px">Answers come from the operations manuals and may be incomplete. Check the printed manual before acting.</p>
+      <p style="margin: 0; font-weight: 700; color: #F4EEF3">BRAC Microfinance Programme</p>
+    </div>
+  </footer>
+</div>
+</template><div id="root"></div>
+<script>class DCLogic{constructor(p){this.props=p}setState(o){Object.assign(this.state,o)}}
+
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    var seed = 11;
+    function rnd() { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; }
+    var dots = [];
+    for (var k = 0; k < 42; k++) {
+      var s = 2 + Math.round(rnd() * 3);
+      dots.push({ x: (rnd() * 100).toFixed(1) + "%", y: (10 + rnd() * 80).toFixed(1) + "%", s: s + "px",
+                  dur: (6 + rnd() * 8).toFixed(1) + "s", del: (-rnd() * 8).toFixed(1) + "s" });
+    }
+    this.dots = dots;
+    this.state = { filter: "all", query: "", open: { "F-01": true }, lang: {} };
+  }
+  data() {
+    return [
+      { id: "F-01", srcName: "Dabi manual", srcSec: "§ 1.1.1", cat: "loans", prog: ["dabi"],
+        qEn: "What is the Dabi General Loan, who can take it, and how much is available, for what term?",
+        qBn: "দাবি+ সাধারণ লোন কী, কারা নিতে পারেন, কত টাকা ও কত মেয়াদে পাওয়া যায়?",
+        rowsEn: [["Ceiling", "Tk 20,000 to 5 lakh+"], ["Term", "12 months"], ["Service charge", "24% (declining rate)"], ["Savings", "5% compulsory on a new loan; 10% of each instalment"], ["Who can take it", "Working women aged 18–70, one per family"]],
+        rowsBn: [["ঋণসীমা", "২০,০০০ থেকে ৫ লাখ+ টাকা"], ["মেয়াদ", "১২ মাস"], ["সার্ভিস চার্জ", "২৪% (ক্রমহ্রাসমান হারে)"], ["সঞ্চয়", "নতুন ঋণে ৫% বাধ্যতামূলক; প্রতি কিস্তির ১০%"], ["কারা নিতে পারেন", "১৮–৭০ বছর বয়সী কর্মজীবী নারী, পরিবারে একজন"]],
+        noteEn: "Repayment can be monthly, weekly or fortnightly. Part of the Group Financing (Dabi) programme, which began in 1974.",
+        noteBn: "কিস্তি মাসিক, সাপ্তাহিক বা পাক্ষিক হতে পারে। গ্রুপ ফাইন্যান্সিং (দাবি) কর্মসূচির অংশ, যা ১৯৭৪ সালে শুরু হয়।",
+        clause: "Read Dabi §1.1.1" },
+      { id: "F-[nn]", srcName: "Product list", srcSec: "[date]", cat: "loans", prog: [], status: true, statusEn: "From the product list", statusBn: "পণ্যের তালিকা থেকে",
+        qEn: "What is the Sadhin Loan, and is it available now?",
+        qBn: "স্বাধীন ঋণ কী, এবং এটি কি এখন চালু আছে?",
+        rowsEn: [["Status", "Suspended: no new loans"], ["Source", "Field team's product list, updated [date]"]],
+        rowsBn: [["অবস্থা", "স্থগিত: নতুন ঋণ দেওয়া যাবে না"], ["উৎস", "মাঠ দলের পণ্য তালিকা, হালনাগাদ [তারিখ]"]],
+        noteEn: "The manual's rules for this product still apply to existing loans. [Rest of the reviewed answer]",
+        noteBn: "[যাচাই করা উত্তরের বাকি অংশ]",
+        clause: "Read the product list" },
+      { id: "F-08", srcName: "Dabi and Progoti", srcSec: "§ [n]", cat: "loans", prog: ["dabi", "progoti"],
+        qEn: "How is the declining rate service charge worked out?",
+        qBn: "ক্রমহ্রাসমান হারে সার্ভিস চার্জ কীভাবে হিসাব হয়?",
+        rowsEn: [], rowsBn: [],
+        noteEn: "[Reviewed answer F-08 from the FAQ file]", noteBn: "[এফএকিউ ফাইল থেকে যাচাই করা উত্তর F-08]",
+        clause: "Read [Dabi §, Progoti §]" },
+      { id: "F-17", srcName: "Progoti manual", srcSec: "§ [n]", cat: "savings", prog: ["progoti"],
+        qEn: "What is Sadharon Shonchoi (general savings), who can open it, and what profit does it pay?",
+        qBn: "সাধারণ সঞ্চয় কী, কারা খুলতে পারেন এবং মুনাফা কত?",
+        rowsEn: [], rowsBn: [],
+        noteEn: "[Reviewed answer F-17 from the FAQ file]", noteBn: "[এফএকিউ ফাইল থেকে যাচাই করা উত্তর F-17]",
+        clause: "Read Progoti §[n]" },
+      { id: "F-25", srcName: "Dabi manual", srcSec: "§ [n]", cat: "insurance", prog: ["dabi"],
+        qEn: "What is Credit Shield Insurance, who is covered, and who is not?",
+        qBn: "ঋণ নিরাপত্তা বিমা কী, কারা এর আওতায় আসেন এবং কারা আসেন না?",
+        rowsEn: [], rowsBn: [],
+        noteEn: "[Reviewed answer F-25 from the FAQ file]", noteBn: "[এফএকিউ ফাইল থেকে যাচাই করা উত্তর F-25]",
+        clause: "Read Dabi §[n]" },
+      { id: "F-32", srcName: "Dabi manual", srcSec: "§ 5.4", cat: "insurance", prog: ["dabi"],
+        qEn: "Whose policy covers a client's insured animal?",
+        qBn: "গ্রাহকের বিমা করা প্রাণী কোন পলিসির আওতায় থাকে?",
+        rowsEn: [], rowsBn: [],
+        noteEn: "Claims follow the policy of the insurer covering the animal. [Rest of the reviewed answer]",
+        noteBn: "প্রাণীটির বিমা প্রতিষ্ঠানের পলিসি অনুযায়ী দাবি নিষ্পত্তি হয়। [যাচাই করা উত্তরের বাকি অংশ]",
+        clause: "Read Dabi §5.4" },
+      { id: "F-48", srcName: "Forms list", srcSec: "F-48", cat: "forms", prog: [], form: true,
+        qEn: "Where do I get the travelling bill form?",
+        qBn: "ভ্রমণ ভাতার বিলের ফর্ম কোথায় পাব?",
+        rowsEn: [], rowsBn: [],
+        noteEn: "Download the form below, fill it in and hand it in as your branch asks.",
+        noteBn: "নিচের বোতাম থেকে ফর্মটি নামিয়ে নিন, পূরণ করে শাখার নিয়ম অনুযায়ী জমা দিন।",
+        clause: "Forms list" }
+    ];
+  }
+  toggle(id) {
+    var o = Object.assign({}, this.state.open);
+    o[id] = !o[id];
+    this.setState({ open: o });
+  }
+  flip(id) {
+    var l = Object.assign({}, this.state.lang);
+    l[id] = l[id] === "bn" ? "en" : "bn";
+    this.setState({ lang: l });
+  }
+  renderVals() {
+    var self = this;
+    var s = this.state;
+    var all = this.data();
+    var progMeta = { dabi: { name: "Dabi", color: "#B275C9" }, progoti: { name: "Progoti", color: "#4FB8A4" } };
+    var catNames = { loans: "Loans", savings: "Savings", insurance: "Insurance", forms: "Forms" };
+    var q = (s.query || "").toLowerCase().trim();
+    function matchFilter(d) {
+      if (s.filter === "all") return true;
+      if (s.filter === "dabi" || s.filter === "progoti") return d.prog.indexOf(s.filter) >= 0;
+      return d.cat === s.filter;
+    }
+    function matchQuery(d) {
+      if (!q) return true;
+      return (d.qEn + " " + d.qBn + " " + d.noteEn + " " + d.noteBn).toLowerCase().indexOf(q) >= 0;
+    }
+    var shown = all.filter(function (d) { return matchFilter(d) && matchQuery(d); });
+    var defs = [["all", "All"], ["dabi", "Dabi"], ["progoti", "Progoti"], ["loans", "Loans"], ["savings", "Savings"], ["insurance", "Insurance"], ["forms", "Forms"]];
+    var filters = defs.map(function (f) {
+      var key = f[0];
+      var on = s.filter === key;
+      var count = all.filter(function (d) {
+        if (key === "all") return true;
+        if (key === "dabi" || key === "progoti") return d.prog.indexOf(key) >= 0;
+        return d.cat === key;
+      }).length;
+      return { label: f[1], count: String(count), pressed: on ? "true" : "false",
+               bg: on ? "#F4EEF3" : "#2A232D", fg: on ? "#1A151C" : "#F4EEF3", border: on ? "#F4EEF3" : "#3A323E",
+               weight: on ? "700" : "500", hasMark: key === "dabi" || key === "progoti",
+               mark: key === "dabi" ? "#B275C9" : "#4FB8A4",
+               pick: function () { self.setState({ filter: key }); } };
+    });
+    var order = ["loans", "savings", "insurance", "forms"];
+    var groups = [];
+    order.forEach(function (c) {
+      var items = shown.filter(function (d) { return d.cat === c; }).map(function (d) {
+        var bn = s.lang[d.id] === "bn";
+        var isOpen = !!s.open[d.id];
+        var rows = bn ? d.rowsBn : d.rowsEn;
+        return {
+          id: d.id, isOpen: isOpen, openCls: isOpen ? "open" : "", expanded: isOpen ? "true" : "false",
+          rows: isOpen ? "1fr" : "0fr", lang: bn ? "bn" : "en",
+          qText: bn ? d.qBn : d.qEn, qFont: bn ? "'Hind Siliguri', sans-serif" : "'Anek Latin', 'Hind Siliguri', sans-serif",
+          marks: d.prog.map(function (p) { return progMeta[p]; }),
+          status: !!d.status, statusText: bn ? d.statusBn : d.statusEn,
+          hasRows: rows.length > 0, rowsList: rows.map(function (r) { return { k: r[0], v: r[1] }; }),
+          note: bn ? d.noteBn : d.noteEn,
+          form: !!d.form, formLabel: bn ? "ফর্ম নামান (PDF)" : "Download the form (PDF)",
+          srcName: d.srcName || "Manual", srcSec: d.srcSec || "", clause: d.clause, clauseColor: d.prog.length === 1 ? progMeta[d.prog[0]].color : "#FF8CCB",
+          flipLabel: bn ? "Read in English" : "বাংলায় পড়ুন",
+          flipFont: bn ? "'Anek Latin', sans-serif" : "'Hind Siliguri', sans-serif",
+          toggle: function () { self.toggle(d.id); },
+          flip: function () { self.flip(d.id); }
+        };
+      });
+      if (items.length) groups.push({ name: catNames[c], items: items });
+    });
+    var n = shown.length;
+    return {
+      dots: this.dots,
+      query: s.query,
+      onSearch: function (e) { self.setState({ query: e.target.value }); },
+      filters: filters,
+      groups: groups,
+      empty: n === 0,
+      resultText: n === all.length ? "Showing a sample of 7 of the 48 checked answers" : (n + " matching " + (n === 1 ? "answer" : "answers"))
+    };
+  }
+}
+
+const c=new Component({}); if(c.componentDidMount){} const v=c.renderVals();
+function get(ctx,p){return p.split('.').reduce((o,k)=>o==null?undefined:o[k],ctx)}
+function sub(s,ctx){return s.replace(/\{\{\s*([\w.]+)\s*\}\}/g,(m,p)=>{const x=get(ctx,p);return typeof x==='function'?'':(x==null?'':x)})}
+function walk(node,ctx){
+ for(const ch of [...node.childNodes]){
+  if(ch.nodeType===3){ch.textContent=sub(ch.textContent,ctx);continue}
+  if(ch.nodeType!==1)continue;
+  const tag=ch.tagName.toLowerCase();
+  if(tag==='sc-for'){const m=ch.getAttribute('list').match(/[\w.]+/);const list=get(ctx,m[0])||[];const as=ch.getAttribute('as');
+    const frag=document.createDocumentFragment();
+    for(const it of list){const cl=document.createElement('div');cl.innerHTML=ch.innerHTML;const c2=Object.assign({},ctx,{[as]:it});walk(cl,c2);while(cl.firstChild)frag.appendChild(cl.firstChild)}
+    ch.replaceWith(frag);continue}
+  if(tag==='sc-if'){const m=ch.getAttribute('value').match(/[\w.]+/);const val=get(ctx,m[0]);
+    if(val){const cl=document.createElement('div');cl.innerHTML=ch.innerHTML;walk(cl,ctx);const frag=document.createDocumentFragment();while(cl.firstChild)frag.appendChild(cl.firstChild);ch.replaceWith(frag)}else ch.remove();continue}
+  for(const a of [...ch.attributes]){if(/^on[A-Z]/.test(a.name)){ch.removeAttribute(a.name);continue}a.value=sub(a.value,ctx)}
+  walk(ch,ctx)}}
+const root=document.getElementById('root');root.innerHTML=document.getElementById('tpl').innerHTML;walk(root,v);
+</script></body></html>

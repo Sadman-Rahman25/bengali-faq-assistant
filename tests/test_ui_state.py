@@ -91,9 +91,11 @@ def _choices_survive():
                 pills = at.button_group(key="faq_filter_w")
                 assert pills.value == pick, (pick, lang, pills.value)
                 assert at.session_state["faq_filter"] == pick
-                # and the page shows it in this language's words
+                # and the page shows it in this language's words, with
+                # its count after two spaces ("Dabi  26")
                 shown = [o.content for o in pills.proto.options]
-                assert ui_parts.faq_filter_label(pick, lang) in shown, \
+                word = ui_parts.faq_filter_label(pick, lang) + "  "
+                assert any(o.startswith(word) for o in shown), \
                     (pick, lang, shown)
         # THE THEME BUTTON: the choice is stored as its key, and after each
         # language switch the button offers the other theme, in that

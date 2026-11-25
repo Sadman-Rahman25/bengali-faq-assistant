@@ -34,6 +34,7 @@ widths -- are photographed and checked by design_screens.py, which needs a
 browser; this file needs none.
 """
 import os
+import re
 import shutil
 import sys
 import tempfile
@@ -158,20 +159,21 @@ def _page(question):
         shutil.rmtree(d, ignore_errors=True)
 
 
-def test_the_band_goes_after_the_first_question():
-    """DIRECTION B. Before a question: the magenta band, with the heading,
-    the illustration and the stitch, and the question card. After it: the
-    white top bar, the answer with its status pill -- and no illustration
-    or stitch (the welcome goes, as it always did). The logo stays."""
+def test_the_hero_goes_after_the_first_question():
+    """THE LOCKED DESIGN. Before a question: Home's hero on the magenta
+    band, with the heading, the illustration and the needle stitch, and the
+    question card. After it: the answer with its status pill -- and no
+    illustration or stitch (the welcome goes, as it always did). The header
+    is the band on every page now; the logo stays."""
     before = _page("")
-    assert 'class="bfa-hero"' in before and 'class="bfa-illus"' in before
-    assert 'class="bfa-stitch"' in before and 'class="bfa-logo"' in before
+    assert 'class="bfa-hero home' in before and 'class="bfa-illus"' in before
+    assert 'class="bfa-sew home"' in before and 'class="bfa-logo"' in before
     assert "--top-bg: var(--band);" in before          # the band header
     after = _page("a question")
     assert 'class="bfa-illus"' not in after
-    assert 'class="bfa-stitch"' not in after
+    assert 'class="bfa-sew home"' not in after   # every tab draws: FAQ's is there
     assert 'class="bfa-logo"' in after
-    assert "--top-bg: var(--bg);" in after             # the white bar
+    assert "--top-bg: var(--band);" in after
     assert 'class="bfa-status-pill checked"' in after
 
 
@@ -288,6 +290,11 @@ def _md(at):
     return " ".join(m.value for m in at.markdown)
 
 
+def _text(md):
+    """The markdown's words, tags dropped: the score is spans now."""
+    return re.sub(r"<[^>]+>", "", md)
+
+
 def test_the_quiz_is_one_question_at_a_time():
     """Four tiles; a wrong pick turns that tile dark and struck through
     with "Your answer" and the right one magenta with "Right answer" --
@@ -308,7 +315,7 @@ def test_the_quiz_is_one_question_at_a_time():
         md = _md(at)
         assert 'class="qz-tile wrong"' in md and "Your answer" in md
         assert 'class="qz-tile right"' in md and "Right answer" in md
-        assert "Not this time." in md and "0/1 right so far" in md
+        assert "Not this time." in md and "0/1 right so far" in _text(md)
         assert not [b for b in at.button if (b.key or "").startswith("qz_opt_")]
         at.button(key="qz_next").click().run()
         second = qs[ids[1]]
@@ -316,7 +323,7 @@ def test_the_quiz_is_one_question_at_a_time():
         right = second["options"].index(second["correct"])
         at.button(key=f"qz_opt_{second['id']}_{right}").click().run()
         md = _md(at)
-        assert 'class="qz-tile both"' in md and "1/2 right so far" in md
+        assert 'class="qz-tile both"' in md and "1/2 right so far" in _text(md)
         at.button(key="qz_restart").click().run()
         assert at.session_state["quiz_answers"] == {}
         assert len(at.session_state["quiz_ids"]) == len(ids)

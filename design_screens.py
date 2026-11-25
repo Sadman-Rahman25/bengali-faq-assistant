@@ -3,6 +3,8 @@
     python design_screens.py                    # all screens -> out/screens/
     python design_screens.py --only ask_answer  # one state
     python design_screens.py --dom ask_start    # the DOM, condensed
+    python design_screens.py --only ask_start faq_open quiz_start \
+        --size 1280 390 --out design/final-check  # the locked design's 24
 
 NO PROVIDER CALL. ask() is replaced by a stub that replays a REAL answer
 from the demo's own logs (out/demo_answers.jsonl), with the real clauses it
@@ -15,19 +17,21 @@ is already set), so no real key can reach the process.
 FOR EACH SCREEN -- Ask before and after a question, the FAQ with one item
 open, the quiz before an answer and after a wrong one; English and Bangla;
 light and dark;
-1280px, 390px and 360px -- a full-page screenshot, and these checks:
+1280px, 390px and 360px -- a full-page screenshot, under reduced motion
+(every animation at its end: the stitch drawn, nothing mid-move), and
+these checks:
 
   contrast   every run of text in the page body, composited through every
              ancestor's background and opacity (the method of
              tests/test_button_contrast.py), under 4.5:1 fails
   cut        text an overflow:hidden box clips; any horizontal page scroll
-  stitch     no text inside the stitch's box (the question card, opaque
-             and in front of it, excepted)
+  stitch     the needle stitch's drawn line touches no text (6px clear)
+             and no line of the illustration (4px clear); the card and
+             the framed photo are opaque and in front of it, as the
+             locked reference places it
   logo       nothing inside the logo's clear space (BRAND.md 2.3)
   tabs       the three tabs fit the row, none scrolled out of sight, no
              scroll arrow shown, each at least 44px tall
-  stitch on  below 640px the stitch is not shown at all (BRAND.md 5)
-  phone
   note       "The clauses were read, and they do not give an answer": never
              under the product-list answer (the registry's sentence, no
              model), always under the model's own refusal (NOTE)
@@ -258,40 +262,57 @@ CHECK_JS = r"""() => {
   }
   out.hscroll = Math.max(0, document.documentElement.scrollWidth - window.innerWidth);
   const hit = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
-  // THE STITCH: is any of its drawn paths under a line of text? Each text
-  // box is sampled every 3px and tested against the paths themselves --
-  // the stitch's box is mostly empty, so a box test would say little.
-  const stitch = document.querySelector('.bfa-hero .bfa-stitch');
-  out.stitch_on_phone = !!(stitch && innerWidth <= 640 && visible(stitch));
+  // THE STITCH: is its drawn line near a line of text, or across the
+  // illustration? Each box, 6px larger all round, is sampled every 3px and
+  // tested against the stroke itself -- the stitch's box is mostly empty,
+  // so a box test would say little. The question card and the framed photo
+  // are opaque and in front of it (the reference passes it behind them).
+  const stitch = document.querySelector('.bfa-hero .bfa-sew');
   if (stitch && visible(stitch)) {
     const hero = stitch.closest('.bfa-hero').getBoundingClientRect();
     const inv = stitch.getScreenCTM().inverse();
-    const paths = [...stitch.querySelectorAll('path')];
+    const paths = [...stitch.querySelectorAll('path')]
+      .filter(e => !e.closest('mask, .bfa-needle'));
     const pt = stitch.createSVGPoint();
     const under = (x, y) => {
-      if (y > hero.bottom || y < hero.top) return false;   // clipped away
+      if (y > hero.bottom || y < hero.top || x < hero.left || x > hero.right)
+        return false;                                    // clipped away
       pt.x = x; pt.y = y;
       const p = pt.matrixTransform(inv);
-      return paths.some(path => path.isPointInFill(p));
+      return paths.some(path => path.isPointInStroke(p));
+    };
+    const near = (r, m) => {
+      for (let x = r.left - m; x <= r.right + m; x += 3)
+        for (let y = r.top - m; y <= r.bottom + m; y += 3)
+          if (under(x, y)) return true;
+      return false;
     };
     for (const el of texts) {
-      if (el.closest('.st-key-qcard')) continue;     // opaque, in front of it
-      const r = el.getBoundingClientRect();
-      let found = false;
-      for (let x = r.left; x <= r.right && !found; x += 3)
-        for (let y = r.top; y <= r.bottom && !found; y += 3)
-          found = under(x, y);
-      if (found) out.stitch.push({text: el.textContent.trim().slice(0, 50)});
+      if (el.closest('.st-key-qcard, .bfa-frame')) continue;
+      if (near(el.getBoundingClientRect(), 6))
+        out.stitch.push({text: el.textContent.trim().slice(0, 50)});
     }
-    // and how close the nearest drawn point comes to the text above it
-    const s = stitch.getBoundingClientRect();
-    let top = Infinity;
-    for (let y = Math.max(s.top, hero.top); y < Math.min(s.bottom, hero.bottom) && top === Infinity; y += 2)
-      for (let x = Math.max(s.left, 0); x < Math.min(s.right, innerWidth); x += 2)
-        if (under(x, y)) { top = y; break; }
-    const textBottom = Math.max(...texts.filter(e => e.closest('.bfa-hero'))
-                                      .map(e => e.getBoundingClientRect().bottom));
-    out.stitch_gap = Math.round(top - textBottom);
+    // The illustration is line art on the band: its box is mostly empty,
+    // so the test is against its drawn shapes, 4px clear.
+    for (const svg of document.querySelectorAll('.bfa-hero .bfa-illus')) {
+      if (!visible(svg)) continue;
+      const box = svg.getBoundingClientRect();
+      const shapes = [...svg.querySelectorAll(
+        'path, polygon, polyline, rect, circle, ellipse, line')];
+      const q = svg.createSVGPoint();
+      const drawn = (x, y) => shapes.some(sh => {
+        q.x = x; q.y = y;
+        const l = q.matrixTransform(sh.getScreenCTM().inverse());
+        return sh.isPointInFill(l) || sh.isPointInStroke(l);
+      });
+      const around = [[0, 0], [4, 0], [-4, 0], [0, 4], [0, -4]];
+      let crossed = false;
+      for (let x = box.left; x <= box.right && !crossed; x += 2)
+        for (let y = box.top; y <= box.bottom && !crossed; y += 2)
+          if (under(x, y) && around.some(([dx, dy]) => drawn(x + dx, y + dy)))
+            crossed = true;
+      if (crossed) out.stitch.push({crosses: 'the illustration'});
+    }
   }
   // THE TABS: all three inside the row, nothing to scroll to, 44px tall.
   const list = document.querySelector('.st-key-tabs [role="tablist"]');
@@ -420,14 +441,16 @@ def _open(page, url, state):
     if state == "quiz_wrong":
         page.wait_for_selector(".qz-grid", state="visible")
     if state == "quiz_start":
-        page.wait_for_selector(".st-key-qz_tiles", state="visible")
+        page.wait_for_selector('[class*="st-key-qz_tiles"]', state="visible")
     page.wait_for_timeout(400)
 
 
-def run(states, langs, themes, sizes, dom=None):
+def run(states, langs, themes, sizes, dom=None, out=None):
+    """`out`: another folder for the full-page shots only (no fold shot)."""
     from playwright.sync_api import sync_playwright
     import ui_strings
-    OUT.mkdir(parents=True, exist_ok=True)
+    folder = Path(out) if out else OUT
+    folder.mkdir(parents=True, exist_ok=True)
     server = Server()
     report = {}
     try:
@@ -439,7 +462,8 @@ def run(states, langs, themes, sizes, dom=None):
                         for theme in themes:
                             w, h = SIZES[size]
                             page = browser.new_page(
-                                viewport={"width": w, "height": h})
+                                viewport={"width": w, "height": h},
+                                reduced_motion="reduce")
                             q = "&".join(f"{k}={v}" for k, v in dict(
                                 params, state=state, lang=lang,
                                 theme=theme).items())
@@ -455,12 +479,14 @@ def run(states, langs, themes, sizes, dom=None):
                             # What a reader sees first, then the whole page.
                             # Streamlit scrolls inside its own container, so
                             # "full page" means a viewport as tall as it.
-                            page.screenshot(path=str(OUT / f"{name}_fold.png"))
+                            if not out:
+                                page.screenshot(
+                                    path=str(OUT / f"{name}_fold.png"))
                             tall = page.evaluate(TALL_JS)
                             page.set_viewport_size({"width": w,
                                                     "height": max(h, tall)})
                             page.wait_for_timeout(700)
-                            page.screenshot(path=str(OUT / f"{name}.png"))
+                            page.screenshot(path=str(folder / f"{name}.png"))
                             page.close()
             browser.close()
     finally:
@@ -477,6 +503,7 @@ def main(argv=None):
     ap.add_argument("--theme", nargs="*", default=["light", "dark"])
     ap.add_argument("--size", nargs="*", default=list(SIZES))
     ap.add_argument("--dom", help="print the condensed DOM of one state")
+    ap.add_argument("--out", help="write the full-page shots here instead")
     args = ap.parse_args(argv)
     os.chdir(ROOT)
     every = {**STATES, **EXTRA}
@@ -485,30 +512,27 @@ def main(argv=None):
             dom=True)
         return 0
     states = {k: every[k] for k in (args.only or STATES)}
-    report = run(states, args.lang, args.theme, args.size)
+    report = run(states, args.lang, args.theme, args.size, out=args.out)
     if args.extra:
         report.update(run(EXTRA, ["en", "bn"], ["light"], ["1280"]))
     bad = 0
     for name, r in report.items():
         problems = {k: v for k, v in r.items()
-                    if v and k not in ("hscroll", "fonts", "stitch_gap",
-                                       "note")}
+                    if v and k not in ("hscroll", "fonts", "note")}
         state = next((s for s in NOTE if name.startswith(s + "_")), None)
         if state and r["note"] != NOTE[state]:
             problems["note"] = "shown" if r["note"] else "missing"
-        # (stitch_on_phone is a plain true/false: true is the problem.)
-        if r.get("stitch_gap") is not None and r["stitch_gap"] < 8:
-            problems["stitch_gap"] = r["stitch_gap"]
         if r["hscroll"]:
             problems["hscroll"] = r["hscroll"]
         bad += bool(problems)
         print(("FAIL  " if problems else "ok    ") + name
               + ("" if not problems else "  " + json.dumps(problems,
                                                            ensure_ascii=False)[:900]))
-    (OUT / "report.json").write_text(json.dumps(report, ensure_ascii=False,
+    folder = Path(args.out) if args.out else OUT
+    (folder / "report.json").write_text(json.dumps(report, ensure_ascii=False,
                                                 indent=1), encoding="utf-8")
     print(f"{len(report) - bad}/{len(report)} screens clean; "
-          f"screenshots in {OUT}")
+          f"screenshots in {folder}")
     return 1 if bad else 0
 
 

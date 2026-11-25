@@ -7,8 +7,8 @@ design_screens.py; this is the fast check that a palette edit cannot get
 past.
 
   - every pair in ui_theme.TEXT_PAIRS, in both themes, and every header
-    pair in ui_theme.VIEW_PAIRS, in both themes and both views (the band
-    and the white bar), is at least 4.5:1 (WCAG 2.x, normal text)
+    pair in ui_theme.VIEW_PAIRS, in both themes and every view (the band
+    only, since the locked design), is at least 4.5:1 (WCAG 2.x, normal text)
   - assets/theme.css names roles only: no hex colour, no rgb()/hsl()
     colour, no gradient (the brief: "No gradients")
   - every var(--role) the stylesheet uses is a role ui_theme binds, so a
@@ -34,7 +34,7 @@ def _pairs():
     out = []
     for theme in ui_theme.THEMES:
         for fg, bg in ui_theme.TEXT_PAIRS:
-            a, b = (ui_theme.resolve(theme, "bar", r) for r in (fg, bg))
+            a, b = (ui_theme.resolve(theme, "band", r) for r in (fg, bg))
             out.append((theme, "-", fg, bg, ui_theme.contrast(a, b)))
         for view in ui_theme.VIEWS:
             for fg, bg in ui_theme.VIEW_PAIRS:
@@ -71,10 +71,11 @@ def test_every_role_used_is_bound():
     # Roles theme.css defines for itself (layout), and those ui_theme binds.
     own = set(re.findall(r"--([a-z0-9-]+)\s*:", css))
     bound = (set(ui_theme.THEMES["light"]) | set(ui_theme.VIEWS["band"])
-             | set(ui_theme.TYPE["en"]) | {"font-head", "font-text"})
+             | set(ui_theme.TYPE["en"]) | {"font-head", "font-text", "lotus"})
     assert set(ui_theme.THEMES["light"]) == set(ui_theme.THEMES["dark"])
     assert set(ui_theme.TYPE["en"]) == set(ui_theme.TYPE["bn"])
-    assert set(ui_theme.VIEWS["band"]) == set(ui_theme.VIEWS["bar"])
+    assert all(set(v) == set(ui_theme.VIEWS["band"])
+               for v in ui_theme.VIEWS.values())
     missing = used - own - bound
     assert not missing, f"var() of roles nothing binds: {sorted(missing)}"
 

@@ -248,6 +248,8 @@ def render_quiz(lang=None):
     app = _app()
     esc, t = app.esc, app.t
     lang = lang or app.current_lang()
+    # THE HERO, above every state of the quiz (the locked design).
+    st.markdown(app.ui_parts.quiz_hero_html(lang), unsafe_allow_html=True)
     qs, meta = bank()
     empty = empty_state(qs)
     if empty == "quiz_awaiting_review":
@@ -311,7 +313,7 @@ def main():
                        layout="wide", initial_sidebar_state="collapsed")
     app.render_prefs(lang)
     lang, theme = app.current_lang(), app.current_theme()
-    st.markdown(app.ui_theme.page_style(theme, lang, "bar"),
+    st.markdown(app.ui_theme.page_style(theme, lang, "band"),
                 unsafe_allow_html=True)
     st.markdown(app.ui_parts.top_html(lang), unsafe_allow_html=True)
     render_quiz(lang)

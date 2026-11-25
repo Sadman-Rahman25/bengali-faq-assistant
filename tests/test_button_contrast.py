@@ -210,6 +210,20 @@ def _browser(p):
     raise Skip("no Edge or Chromium for Playwright")
 
 
+SETTLED_JS = """() => !document.querySelector('[data-stale="true"]')
+    && !document.querySelector('[data-testid="stStatusWidget"]')"""
+
+
+def _settle(page):
+    """Wait out the rerun a tab click starts. Every tab is drawn on every
+    run, so the new tab's content is on the page before the rerun ends; and
+    while the script runs Streamlit dims each element (data-stale) to a
+    third of its contrast. Measured then, a readable control fails."""
+    page.wait_for_timeout(300)
+    page.wait_for_function(SETTLED_JS, timeout=60000)
+    page.wait_for_timeout(400)
+
+
 def _measure_tab(page, where):
     """[(where, state, control, text, ratio, problems)] for one tab."""
     page.mouse.move(0, 0)
@@ -265,11 +279,11 @@ def measure(canary=False, themes=THEMES, sizes=tuple(SIZES)):
                         page.get_by_role("tab", name="FAQ").click()
                         page.wait_for_selector(".bfa-faq-photo",
                                                state="visible")
-                        page.wait_for_timeout(800)
+                        _settle(page)
                         rows += _measure_tab(page, f"{theme} {size}px faq")
                         page.get_by_role("tab", name="Test yourself").click()
                         page.wait_for_selector(".qz-card", state="visible")
-                        page.wait_for_timeout(800)
+                        _settle(page)
                         rows += _measure_tab(page, f"{theme} {size}px quiz")
                     page.close()
             browser.close()

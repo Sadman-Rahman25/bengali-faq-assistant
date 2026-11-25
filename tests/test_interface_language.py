@@ -40,9 +40,12 @@ CONTENT_CLASSES = {
     "bfa-faq-q",                                    # FAQ questions
     "qz-q", "qz-exp", "qz-cite", "qz-opt", "bn",    # quiz content
     "bfa-fid",                  # an FAQ id, F-07: data, the same in both
+    "bfa-tile-ans",             # Home's clause tile: a real reviewed answer
 }
-# Buttons whose label is content: a sample question, a quiz option.
-CONTENT_BUTTONS = ("sample_", "qz_opt_")
+# Buttons whose label is content: a quiz option; a topic chip (Bangla in
+# both languages, as the locked reference draws them: the words a field
+# officer searches the manuals by).
+CONTENT_BUTTONS = ("topic_", "qz_opt_")
 SKIP_TAGS = {"style", "script", "svg"}
 TEXT_ATTRS = ("alt", "aria-label", "title", "placeholder")
 
@@ -95,9 +98,16 @@ def interface_text(at, faq_questions):
         out += [(kind, e.value) for e in at.get(kind)]
     for tab in at.tabs:
         out.append(("tab", tab.label))
+    from ui_parts import md_label
+    labels = {md_label(q) for q in faq_questions if q}
     for e in at.expander:
-        if e.label not in faq_questions:           # an FAQ question: content
-            out.append(("expander", e.label))
+        lab = e.label
+        hit = next((q for q in labels if q in lab), None)
+        if hit:     # an FAQ row: its question is content, its marks are not
+            lab = re.sub(r"[*][*]F-[0-9]+[*][*]", "", lab.replace(hit, "")).strip()
+            if not lab:
+                continue
+        out.append(("expander", lab))
     for b in at.button:
         if not (b.key or "").startswith(CONTENT_BUTTONS):
             out.append(("button", b.label))

@@ -32,7 +32,6 @@ Run:
   BFA_DEV=1 streamlit run app.py     # with the developer diagnostics
 """
 
-import base64
 import html
 import json
 import os
@@ -178,7 +177,6 @@ FLOOR = INDEX_FLOOR.get(str(INDEX_DIR).replace("\\", "/"),
 GOLD_FILES = ("gold/bootstrap.yaml", "gold/bootstrap_livestock_grow.yaml")
 FORBIDDEN_NUMBERS = Path("out/forbidden.json")
 EVAL_REPORT = Path("out/eval_report.json")
-GOLD_MAIN = Path("gold/bootstrap.yaml")
 # Where dedupe.py persists clause_display and the manual labels.
 MANIFEST = Path("data/processed/chunk_manifest.json")
 
@@ -204,11 +202,6 @@ ASSETS = Path("assets")
 
 
 # ------------------------------------------------------------------ assets
-def _data_uri(path, mime):
-    return f"data:{mime};base64," + base64.b64encode(
-        Path(path).read_bytes()).decode("ascii")
-
-
 # THE OFFICIAL VECTORS, UNCHANGED. Extracted as vectors from the official
 # BRAC certificate template (the logo and the "Always a way" stitch) and
 # the social-media template (the group-meeting illustration), and copied
@@ -252,11 +245,25 @@ def svg_html(path, cls, label=None):
     return f'{head} class="{cls}" focusable="false"{a11y}>{rest}'
 
 
-@st.cache_data(show_spinner=False)
-def _photo_uri(path, mtime):
-    """Inline one photo. `mtime` is in the cache key on purpose: a photo
-    that is replaced is picked up on the next run, not after a restart."""
-    return _data_uri(path, "image/webp")
+@st.cache_resource(show_spinner=False)
+def svg_markup(path):
+    """An official SVG's markup, read from disk once per process. -> str"""
+    return Path(path).read_text(encoding="utf-8")
+
+
+_SVG_ROOT_A11Y = re.compile(r'\s(?:role|aria-label)="[^"]*"')
+
+
+def svg_html(path, cls, label=None):
+    """The SVG inline, so currentColor follows the theme. Only the root
+    tag changes: a class, and either the label a screen reader reads or,
+    for a decorative drawing, aria-hidden. The drawing is untouched."""
+    markup = svg_markup(str(path))
+    head, rest = markup.split(">", 1)
+    head = _SVG_ROOT_A11Y.sub("", head)
+    a11y = (f' role="img" aria-label="{esc(label)}"' if label
+            else ' aria-hidden="true"')
+    return f'{head} class="{cls}" focusable="false"{a11y}>{rest}'
 
 
 def faq_photo_html(lang):
@@ -264,15 +271,10 @@ def faq_photo_html(lang):
     FAQ_PHOTOS. '' when the file is absent -- never a broken-image icon.
     A photo missing from FAQ_PHOTOS raises: tests/test_design.py renders
     the tab with each one, in both languages."""
-    p = Path(FAQ_PHOTO)
-    if not p.exists():
-        return ""
-    uri = _photo_uri(str(p), p.stat().st_mtime)
-    return ('<figure class="bfa-faq-fig">'
-            f'<img class="bfa-faq-photo" src="{uri}" '
-            f'alt="{esc(t(FAQ_PHOTOS[FAQ_PHOTO], lang))}">'
-            f'<figcaption>{esc(t("photo_credit", lang))}</figcaption>'
-            '</figure>')
+    import ui_deco
+    return ui_deco.framed_photo(FAQ_PHOTO, t(FAQ_PHOTOS[FAQ_PHOTO], lang),
+                                t("photo_credit", lang), "tilt-l",
+                                img_cls="bfa-faq-photo")
 
 
 # --------------------------------------------------------------- the parts
@@ -468,34 +470,6 @@ def stat_cards():
                               ("stat_citation_note",
                                {"hit": hit, "scored": scored})))
     return cards
-
-
-@st.cache_data(show_spinner=False)
-def gold_menu():
-    """[(id, question, mark_key)] for the browse dropdown. Read, never typed.
-
-    The unanswerable ones are marked. A viewer who picks one and sees a
-    refusal should be able to tell that the refusal is CORRECT -- the
-    manual has no answer -- rather than reading it as the demo failing.
-
-    The mark is a ui_strings key, translated at render: this is cached
-    and the interface language is not. The widget's VALUE is the id, so
-    switching language relabels the options without changing the pick.
-    """
-    import yaml
-    if not GOLD_MAIN.exists():
-        return []
-    doc = yaml.safe_load(GOLD_MAIN.read_text(encoding="utf-8")) or {}
-    out = []
-    for q in doc.get("questions") or []:
-        text = (q.get("question_bn") or "").strip()
-        if not text:
-            continue
-        ans = str(q.get("answerable", "")).lower()
-        mark = {"no": "gold_mark_no",
-                "partial": "gold_mark_partial"}.get(ans)
-        out.append((q["id"], text, mark))
-    return out
 
 
 def _mf_manual(c):
@@ -1256,9 +1230,9 @@ def ask_controls(lang, followup=False):
     it -- because the asked question lives in its key, "q", and Streamlit
     drops a widget's state on a run that does not draw it.
 
-    The sample questions are chips in the question card now
-    (ui_parts.sample_chips); a chip sets the INPUT, never bypasses it, so a
-    chosen question travels the same path a typed one does."""
+    In the question card the visible label is the card's own line (the
+    locked design: "Your question in Bangla, English or Banglish" and its
+    example tag); the widget keeps its label for a screen reader."""
     with st.container(key="ask"):
         # The placeholder is BANGLISH, not Bengali, and not because Bengali
         # would not fit. A Bengali example would put a bare product name in
@@ -1272,7 +1246,8 @@ def ask_controls(lang, followup=False):
             st.text_input(
                 t("followup_label" if followup else "input_label", lang),
                 key="q", max_chars=MAX_QUESTION_CHARS,
-                placeholder=t("input_placeholder", lang))
+                placeholder=t("input_placeholder", lang),
+                label_visibility="visible" if followup else "collapsed")
             st.form_submit_button(t("submit", lang), type="primary",
                                   key="ask_submit", on_click=submitted)
 
@@ -1289,14 +1264,13 @@ def render_ask(lang):
     illustration beside the intro and the controls. Once a question is in
     the input the card is gone and the controls sit above the answer.
     """
-    gold = gold_menu()
     question = asked()
     if not question:
         # Before the first question: the band, the question card, the
         # reviewed answers. After it, the input is the follow-up box under
         # the answer (ui_parts.answer_view draws it). A blank question
         # counts as none (BUG-29): the question card stays.
-        ui_parts.ask_start(gold, lang)
+        ui_parts.ask_start(lang)
 
     # THE BUDGET, BEFORE ANYTHING IS TYPED. Warned, not enforced here: a
     # demo should say the day is nearly spent while there is still time to
@@ -1678,7 +1652,8 @@ def render_faq(lang):
             # keep_choice holds the pick across a language switch.
             filters = ui_parts.faq_filters(rows)
             st.pills(t("filter_label", lang), filters,
-                     format_func=lambda k: ui_parts.faq_filter_label(k, lang),
+                     format_func=lambda k: ui_parts.faq_filter_label(k, lang,
+                                                                     rows),
                      key=keep_choice("faq_filter", "all", filters),
                      on_change=choice_changed, args=("faq_filter",),
                      label_visibility="collapsed")
@@ -1693,12 +1668,18 @@ def render_faq(lang):
                             f'{esc(t("faq_no_match", lang, q=query.strip()))}'
                             '</div>', unsafe_allow_html=True)
         with st.container(key="faq_list"):
+            shown = (t("faq_showing_all", lang, total=n(len(rows), lang))
+                     if len(views) == len(rows) else
+                     t("faq_showing", lang, n=n(len(views), lang),
+                       total=n(len(rows), lang)))
+            st.markdown(f'<p class="bfa-count" aria-live="polite">'
+                        f'{esc(shown)}</p>', unsafe_allow_html=True)
             for cat in faq.CATEGORIES:
                 items = [(r, v) for r, v in views if r["category"] == cat]
                 if not items:
                     continue
-                st.markdown(f'<div class="bfa-label">'
-                            f'{esc(t(f"faq_cat_{cat}", lang))}</div>',
+                st.markdown(f'<h2 class="bfa-h2 bfa-sec sm faq">'
+                            f'{esc(t(f"faq_cat_{cat}", lang))}</h2>',
                             unsafe_allow_html=True)
                 for r, v in items:
                     render_faq_item(v, lang, r)
@@ -1747,11 +1728,10 @@ def render_faq_item(v, lang, row):
 
     Open when the officer came here from a reviewed answer on the ask tab
     (open_in_faq); that one only."""
-    with st.expander(v["question"],
+    with st.expander(ui_parts.faq_item_label(v, row, lang),
                      expanded=st.session_state.get("faq_open") == v["id"]):
         render_attachment(v, lang, "faq")
-        st.markdown(ui_parts.faq_item_html(v, row, lang),
-                    unsafe_allow_html=True)
+        ui_parts.faq_item_body(v, row, lang)
 
 # Convention 1: importing this module must never write a file or call a
 # provider. Everything above is a definition; main() does the work.

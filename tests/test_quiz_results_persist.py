@@ -85,7 +85,11 @@ def _check(at, lang, q2, picks, after):
     assert not at.exception, (after, at.exception)
     md = _md(at)
     score = re.search(r'<p class="qz-score">(.*?)</p>', md)
-    want = ui_parts.esc(ui_parts.t("quiz_so_far", lang, score=1, n=2))
+    # The big score, "/2" after it, and the words (the locked design).
+    n = ui_parts._app().n
+    want = (f'<span class="big">{n(1, lang)}<span class="of">/{n(2, lang)}'
+            f'</span></span> <span class="sofar">'
+            f'{ui_parts.esc(ui_parts.t("quiz_right_so_far", lang))}</span>')
     assert score and score.group(1) == want, (after, "score",
                                               score and score.group(1), want)
     marks = re.findall(r'<li class="qz-mark (\w+)"', md)

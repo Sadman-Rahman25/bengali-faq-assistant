@@ -23,6 +23,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 import faq  # noqa: E402
+import ui_parts  # noqa: E402
 
 REAL = ROOT / faq.PATH
 
@@ -151,15 +152,19 @@ def test_the_tab_renders_both_languages():
         # its label is the English question once that is approved too
         q = att["question_en"] if lang == "en" and faq.approved(att, "en") \
             else att["question_bn"]
-        exp = next(e for e in at.expander if e.label == q)
+        # the row's label: "**F-xx** question" and its programme marks
+        exp = next(e for e in at.expander if ui_parts.md_label(q) in e.label)
         first = next(iter(exp.children.values()))
         assert type(first).__name__ == "DownloadButton", "button not first"
         if lang == "en":
-            assert en["question_en"] in labels
+            assert any(ui_parts.md_label(en["question_en"]) in lab
+                       for lab in labels)
             assert "waiting for review" in md
             assert "Operations Manual" in md
         else:
-            assert not any(r["question_en"] in labels for r in rows)
+            assert not any(ui_parts.md_label(r["question_en"]) in lab
+                           for r in rows if r["question_en"]
+                           for lab in labels)
     shutil.rmtree(tmp.parent, ignore_errors=True)
 
 

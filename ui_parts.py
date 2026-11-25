@@ -22,14 +22,20 @@ from urllib.parse import quote, urlsplit
 
 import streamlit as st
 
-# How many sample questions the question card shows before "Show all".
-N_CHIPS = 4
+import ui_deco
+
 # How much of a clause the manual panel shows before "Open the whole clause".
 EXCERPT_CHARS = 420
 # The programme each manual belongs to, for the programme marks. Manual ids
 # are the corpus's own keys; a manual with no programme gets no mark.
 MANUAL_PROGRAMME = {"dabi_2025": "dabi", "progoti": "progoti"}
 PROGRAMMES = ("dabi", "progoti")
+# The locked design's content: the reviewed answer the clause tile quotes,
+# the three "Already checked" cards, and the two photos it adds.
+TILE_FAQ = "F-01"
+CHECKED_IDS = ("F-08", "F-32", "F-48")
+QUIZ_TILE_PHOTO = "assets/faq-poultry.webp"
+QUIZ_PHOTO = "assets/quiz-photo-boat.jpg"
 
 
 def _app():
@@ -80,14 +86,9 @@ def active_tab():
 
 
 def view():
-    """ "band" -- the magenta band: Ask before a question, and the FAQ.
-    "bar" -- the white top bar: an answer, and the quiz. -> str"""
-    tab = active_tab()
-    if tab == "tab_faq":
-        return "band"
-    if tab == "tab_quiz":
-        return "bar"
-    return "bar" if _app().asked() else "band"     # a blank one is none
+    """The header's look: the magenta band on every page (the locked
+    design). -> "band"."""
+    return "band"
 
 
 def goto(tab_key, lang):
@@ -97,14 +98,15 @@ def goto(tab_key, lang):
 
 # ------------------------------------------------------------ shared bits
 def top_html(lang):
-    """The logo and the app's name, top left. The logo is the official
-    vector; theme.css gives it its colour (white on the band, magenta on
-    the white bar) and its clear space."""
+    """The logo, a thin divider and the app's name, top left, on the band.
+    The logo is the official vector; theme.css colours it white and keeps
+    its clear space."""
     app = _app()
     return ('<div class="bfa-top"><div class="bfa-brand">'
             + app.svg_html(app.LOGO_SVG, "bfa-logo",
                            label=t("logo_alt", lang))
-            + f'<span class="bfa-appname">{esc(t("title", lang))}</span>'
+            + '<span class="bfa-divider" aria-hidden="true"></span>'
+            f'<span class="bfa-appname">{esc(t("title", lang))}</span>'
             '</div></div>')
 
 
@@ -209,60 +211,40 @@ def answer_html(text, cls="bfa-answer"):
 
 
 # --------------------------------------------------------------- the ask
+def sewn(tab_key):
+    """Draw this page's needle stitch still? Every page is drawn still
+    except the open one the first time it is open: that run sews it (the
+    reveal and the needle, once). A rerun then draws it still, so no click
+    sews it again; a page opened later is re-rendered and sewn then."""
+    if active_tab() != tab_key:
+        return True
+    key = f"_sewn_{tab_key}"
+    done = st.session_state.get(key, False)
+    st.session_state[key] = True
+    return done
+
+
+def _hero(page, tab_key, title_html, lede, art):
+    """A page's hero: the band, its stars and stitch, the heading and one
+    line on the left, the art on the right. -> html"""
+    return (f'<div class="bfa-hero {page}">' + ui_deco.stars(page)
+            + ui_deco.needle_stitch(page, sewn(tab_key))
+            + '<div class="bfa-hero-in"><div class="bfa-hero-text">'
+            f'<h1 class="bfa-h1">{title_html}</h1>'
+            f'<p class="bfa-lede">{esc(lede)}</p></div>'
+            f'<div class="bfa-hero-art">{art}</div></div></div>')
+
+
 def hero_html(lang):
-    """The band's lower half on the Ask tab: the heading, one line, the
-    official illustration on the right, and the stitch low in the band.
-    The stitch is drawn first, so it sits behind everything after it."""
+    """Home's hero: "Ask the manual.", its words rising in; the official
+    illustration on the right, floating; stars, and the stitch low behind
+    the question card."""
     app = _app()
-    return ('<div class="bfa-hero"><div class="bfa-hero-in">'
-            + app.svg_html(app.STITCH_SVG, "bfa-stitch")
-            + '<div class="bfa-hero-text">'
-            f'<h1 class="bfa-h1">{esc(t("hero_title", lang))}</h1>'
-            f'<p class="bfa-lede">{esc(t("hero_sub", lang))}</p></div>'
-            + app.svg_html(app.ILLUSTRATION_SVG, "bfa-illus")
-            + '</div></div>')
-
-
-def _pick_sample(text):
-    """A sample chip: its question goes into the input and is submitted,
-    as Ask would -- counted (app.submitted), so render_ask's once-per-
-    question rule (BUG-04) treats a tap exactly as a press of Ask: one
-    paid call, and a second tap shows the answer again unpaid."""
-    st.session_state["q"] = text
-    _app().submitted()
-
-
-def _toggle_chips():
-    st.session_state["chips_all"] = not st.session_state.get("chips_all")
-
-
-def sample_chips(gold, lang):
-    """The sample questions, as chips inside the question card. A chip puts
-    its question in the input, exactly as choosing it from the old list
-    did, so it travels the same path a typed question does."""
-    if not gold:
-        return
-    dev = _app().DEV
-    every = st.session_state.get("chips_all")
-    # The answerable ones first (a stable sort: the file's order within
-    # each), so the first chips are questions the manual answers.
-    order = {None: 0, "gold_mark_partial": 1, "gold_mark_no": 2}
-    gold = sorted(gold, key=lambda g: order.get(g[2], 3))
-    shown = gold if every else gold[:N_CHIPS]
-    st.markdown(f'<p class="bfa-chips-label">'
-                f'{esc(t("samples_label", lang))}</p>',
-                unsafe_allow_html=True)
-    with st.container(key="chips", horizontal=True, gap="small"):
-        for qid, text, mark in shown:
-            label = ((f"{qid}  " if dev else "") + text
-                     + (f"  ·  {t(mark, lang)}" if mark else ""))
-            st.button(md_label(label), key=f"sample_{qid}",
-                      on_click=_pick_sample, args=(text,))
-        if len(gold) > N_CHIPS:
-            st.button(t("samples_fewer" if every else "samples_more", lang,
-                        n=len(gold)),
-                      key="chips_toggle", on_click=_toggle_chips,
-                      type="tertiary")
+    words = "".join(f'<span class="w" style="animation-delay:{.05 + .12 * i:.2f}s">'
+                    f'{esc(w)}</span> '
+                    for i, w in enumerate(t("hero_title", lang).split()))
+    return _hero("home", "tab_ask", words.strip(), t("hero_sub", lang),
+                 app.svg_html(app.ILLUSTRATION_SVG, "bfa-illus"))
 
 
 def _faq_rows():
@@ -288,48 +270,179 @@ def faq_question_html(row, lang):
     return en + bn if lang == "en" else bn + en
 
 
-def checked_cards(lang):
-    """ "Already checked": three reviewed answers, one from each of the
-    first three topics, as cards; and the way to all of them."""
-    app = _app()
+def _first_line(text):
+    """An answer's first sentence, without its list mark or bold. -> str"""
+    line = next((ln for ln in (text or "").splitlines() if ln.strip()), "")
+    line = _BULLET.sub("", _NUMBERED.sub("", line)).replace("**", "").strip()
+    m = re.search(r"^(.+?[.।?!])(\s|$)", line)
+    return m.group(1) if m else line
+
+
+def _clause_tile_html(lang):
+    """"Every answer shows its clause", from a real reviewed answer: its
+    first sentence, the clause it cites, and that clause's heading and
+    first lines as the manual prints them (never edited). '' when the
+    answer or its clause text is missing. -> html"""
     import faq
+    app = _app()
+    row = next((r for r in _faq_rows() if r["id"] == TILE_FAQ), None)
+    cites = faq.cite_list(row) if row else []
+    if not cites:
+        return ""
+    mid, _sep, clause = cites[0].partition(" §")
+    prog = MANUAL_PROGRAMME.get(mid)
+    cids = _clause_chunks(cites[0])
+    texts = chunk_texts()
+    if not (prog and cids and cids[0] in texts):
+        return ""
+    heading, body = texts[cids[0]]
+    head = heading[-1] if heading else ""
+    excerpt = body if len(body) <= 150 else body[:150].rstrip() + " …"
+    v = faq.view(row, lang, app.manifest()[1])
+    alang = v["lang_used"]
+    sq = f'<i class="sq {prog}" aria-hidden="true"></i>'
+    return (
+        f'<div class="bfa-tile-text"><h3 class="bfa-h3">'
+        f'{esc(t("tile_clause_head", lang))}</h3>'
+        f'<p class="bfa-tile-body">{esc(t("tile_clause_body", lang))}</p>'
+        '<div class="bfa-ans-card">'
+        f'<span class="k">{esc(t("tile_answer", lang))}</span>'
+        f'<span class="v bfa-tile-ans {alang}" lang="{alang}">{esc(_first_line(v["answer"]))}</span>'
+        f'<span class="bfa-from">{sq}{esc(t("tile_from", lang, prog=t(f"prog_{prog}", lang), clause=app.n(clause, lang)))}</span>'
+        '</div></div>'
+        '<div class="bfa-sheets"><span class="sheet a" aria-hidden="true"></span>'
+        '<span class="sheet b" aria-hidden="true"></span>'
+        '<div class="bfa-pagecard">'
+        f'<div class="top"><span>{sq}{esc(_manual_name(mid, lang))}</span>'
+        f'<span>§ {esc(app.n(clause, lang))}</span></div>'
+        f'<p class="hd bn" lang="bn"><span class="hl">{esc(head)}</span></p>'
+        f'<p class="ex bn" lang="bn">{esc(excerpt)}</p></div>'
+        '<svg class="bfa-link" viewBox="0 0 60 100" aria-hidden="true" '
+        'focusable="false"><path d="M4 92 C 40 92, 18 10, 54 10"/>'
+        '<circle cx="4" cy="92" r="3.5"/><circle cx="54" cy="10" r="3.5"/>'
+        '</svg></div>')
+
+
+def open_topic(filt, query, lang):
+    """A topic chip: the FAQ, filtered by a topic or searched for a word."""
+    st.session_state["faq_filter"] = filt or "all"
+    st.session_state["faq_q"] = query or ""
+    goto("tab_faq", lang)
+
+
+def home_tiles(lang):
+    """"What you can do here": four tiles on a six-column grid (theme.css
+    stacks them below 900px, in this order)."""
+    import quiz_app
+    import ui_strings
+    app = _app()
+    with st.container(key="tiles"):
+        st.markdown(f'<h2 class="bfa-h2 bfa-sec">{esc(t("tiles_head", lang))}'
+                    '</h2>', unsafe_allow_html=True)
+        wide, narrow = st.columns([4, 2], gap="small")
+        with wide.container(key="tile_clause"):
+            st.markdown(_clause_tile_html(lang), unsafe_allow_html=True)
+        with narrow.container(key="tile_quiz"):
+            st.markdown(
+                ui_deco.framed_photo(QUIZ_TILE_PHOTO,
+                                     t("faq_photo_alt_poultry", lang),
+                                     t("photo_credit", lang), "tilt-l small")
+                + f'<h3 class="bfa-h3 sm">{esc(t("tile_quiz_head", lang))}</h3>'
+                f'<p class="bfa-tile-body sm">{esc(t("tile_quiz_body", lang, n=app.n(quiz_app.N_PER_SESSION, lang)))}</p>',
+                unsafe_allow_html=True)
+            st.button(t("tile_quiz_link", lang), key="tile_quiz_go",
+                      on_click=goto, args=("tab_quiz", lang), type="tertiary")
+        wide, narrow = st.columns([4, 2], gap="small")
+        with wide.container(key="tile_topic"):
+            st.markdown(
+                f'<h3 class="bfa-h3">{esc(t("tile_topic_head", lang))}</h3>'
+                f'<p class="bfa-tile-body">{esc(t("tile_topic_body", lang))}</p>'
+                + ui_deco.kantha([(18, 7, 0, "faint"), (44, 7, 1.6, "mag"),
+                                  (70, 7, 3.1, "faint"), (96, 7, 4.4, "fainter")]),
+                unsafe_allow_html=True)
+            with st.container(key="topic_chips", horizontal=True, gap="small"):
+                for key, label, filt, query in ui_strings.TOPIC_CHIPS:
+                    st.button(label or t(f"prog_{key}", "bn"),
+                              key=f"topic_{key}", on_click=open_topic,
+                              args=(filt, query, lang))
+        with narrow.container(key="tile_talk"):
+            bubble = ('<p class="bfa-bubble {side}"><span class="q {cls}" '
+                      'lang="{ql}">{q}</span><span class="lab">{lab}</span></p>')
+            st.markdown(
+                f'<h3 class="bfa-h3">{esc(t("tile_talk_head", lang))}</h3>'
+                + bubble.format(side="in", cls="bn", ql="bn",
+                                q=esc(t("talk_ex_bangla", lang)),
+                                lab=esc(t("talk_bangla", lang)))
+                + bubble.format(side="out", cls="en", ql="en",
+                                q=esc(t("talk_ex_english", lang)),
+                                lab=esc(t("talk_english", lang)))
+                + bubble.format(side="in", cls="en", ql="en",
+                                q=esc(t("talk_ex_banglish", lang)),
+                                lab=esc(t("talk_banglish", lang))),
+                unsafe_allow_html=True)
+
+
+def checked_cards(lang):
+    """ "Already checked": three reviewed answers as cards -- the design's
+    F-08, F-32 and F-48 (the form), or the first three if one is missing --
+    each opening its FAQ entry; and the way to all of them."""
+    import faq
+    app = _app()
     rows = _faq_rows()
-    picks = []
-    for cat in faq.CATEGORIES:
-        r = next((r for r in rows if r["category"] == cat), None)
-        if r:
-            picks.append(r)
-        if len(picks) == 3:
-            break
+    by_id = {r["id"]: r for r in rows}
+    picks = [by_id[i] for i in CHECKED_IDS if i in by_id] or rows[:3]
     if not picks:
         return
     with st.container(key="checked"):
-        st.markdown(f'<h2 class="bfa-h2">{esc(t("checked_head", lang))}</h2>'
-                    f'<p class="bfa-sub">{esc(t("checked_sub", lang))}</p>',
-                    unsafe_allow_html=True)
-        cols = st.columns(len(picks), gap="medium")
-        for col, r in zip(cols, picks):
-            with col.container(key=f"chk_{r['id']}"):
+        with st.container(key="checked_head", horizontal=True,
+                          vertical_alignment="bottom"):
+            st.markdown(f'<h2 class="bfa-h2 bfa-sec sm">'
+                        f'{esc(t("checked_head", lang))}</h2>',
+                        unsafe_allow_html=True)
+            st.button(t("checked_all", lang, n=app.n(len(rows), lang)),
+                      key="checked_all", on_click=goto,
+                      args=("tab_faq", lang), type="tertiary")
+        looks = ("pink", "grey", "dark")
+        for col, r, look in zip(st.columns(len(picks), gap="small"), picks,
+                                looks):
+            form = bool(r.get("attachment"))
+            look = "dark" if form else look
+            with col.container(key=f"chk_{r['id']}_{look}"):
+                marks = (f'<span>{esc(t("checked_form", lang))}</span>' if form
+                         else programme_marks(_manual_ids(r), lang))
+                en_ok = faq.approved(r, "en") and r["question_en"]
+                main = r["question_en"] if lang == "en" and en_ok else r["question_bn"]
+                mlang = "en" if lang == "en" and en_ok else "bn"
+                foot = (f'<span class="bfa-card-foot pdf">'
+                        f'{esc(t("checked_pdf", lang))}</span>' if form else
+                        f'<span class="bfa-card-foot bn" lang="bn">'
+                        f'{esc(r["question_bn"])}</span>' if mlang == "en" else "")
                 st.markdown(
-                    '<div class="bfa-chk-top">'
-                    f'<span class="bfa-fid">{esc(r["id"])}</span>'
-                    + programme_marks(_manual_ids(r), lang) + '</div>'
-                    + faq_question_html(r, lang), unsafe_allow_html=True)
-                st.button(t("checked_open", lang), key=f"chk_open_{r['id']}",
+                    f'<div class="bfa-chk"><span class="bfa-chk-top">'
+                    f'<span class="bfa-fid">{esc(r["id"])}</span>{marks}</span>'
+                    f'<span class="bfa-chk-q {mlang}" lang="{mlang}">{esc(main)}</span>'
+                    f'{foot}</div>', unsafe_allow_html=True)
+                st.button(t("checked_open", lang) + f" {r['id']}",
+                          key=f"chk_open_{r['id']}",
                           on_click=app.open_in_faq, args=(r["id"], lang),
                           type="tertiary")
-        st.button(t("checked_all", lang), key="checked_all", on_click=goto,
-                  args=("tab_faq", lang), type="tertiary")
 
 
-def ask_start(gold, lang):
-    """The Ask tab before the first question: the band's hero, the
-    question card over its lower edge, and the reviewed answers below."""
+def ask_start(lang):
+    """Home before the first question: the hero, the question card over
+    its lower edge, what you can do here, and the reviewed answers."""
     app = _app()
     st.markdown(hero_html(lang), unsafe_allow_html=True)
     with st.container(key="qcard"):
+        st.markdown(
+            '<div class="bfa-qhead"><p class="bfa-qlabel">'
+            f'<b>{esc(t("q_label_main", lang))}</b> '
+            f'{esc(t("q_label_rest", lang))}</p>'
+            f'<span class="bfa-extag" aria-hidden="true">'
+            f'{esc(t("example_tag", lang))}</span></div>',
+            unsafe_allow_html=True)
         app.ask_controls(lang)
-        sample_chips(gold, lang)
+    home_tiles(lang)
     checked_cards(lang)
 
 
@@ -489,10 +602,13 @@ def feedback(result, question, lang):
 
 
 # ------------------------------------------------------ the manual panel
-@st.cache_data(show_spinner=False)
+@st.cache_resource(show_spinner=False)
 def _texts(path, mtime):
     """{chunk_id: (heading_path, display_text)} from the live index's
-    metadata -- the text the answer was drawn from. Read only."""
+    metadata -- the text the answer was drawn from. READ ONLY: a shared
+    object (cache_resource), not a copy -- cache_data unpickled the whole
+    index on every call, and the FAQ's clause links call it 60 times a
+    run."""
     out = {}
     p = Path(path)
     if not p.exists():
@@ -510,25 +626,39 @@ def chunk_texts():
     return _texts(str(p), p.stat().st_mtime if p.exists() else 0)
 
 
+@st.cache_resource(show_spinner=False)
+def _clause_index(path, mtime):
+    """({(manual_id, clause): [chunk_id]}, {manual_id: name}) from the
+    manifest, built once per manifest file; a chunk is listed under its
+    clause and its clause_display. READ ONLY (shared, not copied: see
+    _texts). `mtime` is in the key so a rebuilt manifest is picked up."""
+    rows, manuals = _app().manifest(path)
+    idx = {}
+    for cid, r in rows.items():
+        for c in {r.get("clause"), r.get("clause_display")} - {None}:
+            idx.setdefault((r.get("manual_id"), c), []).append(cid)
+    return idx, manuals
+
+
+def _manifest_index():
+    p = Path(_app().MANIFEST)
+    return _clause_index(str(p), p.stat().st_mtime if p.exists() else 0)
+
+
 def _clause_chunks(cite):
     """The chunk ids a "manual §clause" citation names, from the manifest.
     -> [chunk_id]"""
-    rows, _manuals = _app().manifest()
     mid, sep, clause = cite.partition(" §")
     if not sep:
         return []
-    clause = clause.strip()
-    return [cid for cid, r in rows.items()
-            if r.get("manual_id") == mid and (r.get("clause") == clause
-                                              or r.get("clause_display")
-                                              == clause)]
+    return list(_manifest_index()[0].get((mid, clause.strip()), []))
 
 
 def _manual_name(mid, lang):
     import faq
     if lang == "en":
         return faq.MANUAL_EN.get(mid, mid)
-    return _app().manifest()[1].get(mid, mid)
+    return _manifest_index()[1].get(mid, mid)
 
 
 def _clause_label(cid, lang):
@@ -654,33 +784,40 @@ def related(result, lang):
 
 # ------------------------------------------------------------------ FAQ
 def faq_band_html(n, lang):
-    """The FAQ's band: the heading and the count, the photo at 3:2."""
+    """The FAQ's hero: the heading and the count; the framed photo, tilted
+    -3 degrees; stars and the stitch rising behind the photo."""
     app = _app()
-    return ('<div class="bfa-hero faq"><div class="bfa-hero-in">'
-            '<div class="bfa-hero-text">'
-            f'<h1 class="bfa-h1">{esc(t("faq_heading", lang))}</h1>'
-            f'<p class="bfa-lede">{esc(t("faq_intro", lang, n=n))}</p></div>'
-            f'<div class="bfa-hero-photo">{app.faq_photo_html(lang)}</div>'
-            '</div></div>')
+    return _hero("faq", "tab_faq", esc(t("faq_heading", lang)),
+                 t("faq_intro", lang, n=app.n(n, lang)),
+                 app.faq_photo_html(lang))
 
 
 def faq_filters(rows):
-    """The filter pills' option keys: All, the programmes, and the topics
-    the reviewed answers actually have. -> tuple"""
+    """The filter pills' option keys: All, the programmes, the topics the
+    reviewed answers actually have, and Forms where an answer carries
+    one. -> tuple"""
     import faq
     progs = [p for p in PROGRAMMES
              if any(MANUAL_PROGRAMME.get(m) == p
                     for r in rows for m in _manual_ids(r))]
     cats = [c for c in faq.CATEGORIES if any(r["category"] == c for r in rows)]
-    return ("all", *progs, *cats)
+    forms = ["forms"] if any(r.get("attachment") for r in rows) else []
+    return ("all", *progs, *cats, *forms)
 
 
-def faq_filter_label(key, lang):
+def faq_filter_label(key, lang, rows=None):
+    """A pill's words, and with `rows` its count: "Dabi 26". -> str"""
     if key == "all":
-        return t("filter_all", lang)
-    if key in PROGRAMMES:
-        return t(f"prog_{key}", lang)
-    return t(f"faq_cat_{key}", lang)
+        label = t("filter_all", lang)
+    elif key in PROGRAMMES:
+        label = t(f"prog_{key}", lang)
+    elif key == "forms":
+        label = t("filter_forms", lang)
+    else:
+        label = t(f"faq_cat_{key}", lang)
+    if rows is None:
+        return label
+    return f"{label}  {_app().n(sum(faq_keep(r, key) for r in rows), lang)}"
 
 
 def faq_keep(row, key):
@@ -689,24 +826,62 @@ def faq_keep(row, key):
         return True
     if key in PROGRAMMES:
         return any(MANUAL_PROGRAMME.get(m) == key for m in _manual_ids(row))
+    if key == "forms":
+        return bool(row.get("attachment"))
     return row["category"] == key
 
 
-def faq_item_html(v, row, lang):
-    """An open FAQ answer: the answer, then its F-ID, programmes and
-    clauses, then the other language's text behind a pill."""
+def clause_link_html(cite, lang, cls=""):
+    """"Read Dabi §1.1.1", with the programme's mark, opening on the
+    clause's text as the manual prints it. The programme stays in the
+    words: both manuals number their clauses alike. -> html"""
+    import faq
+    app = _app()
+    mid, _sep, clause = cite.partition(" §")
+    prog = MANUAL_PROGRAMME.get(mid)
+    if prog and clause:
+        label = t("quiz_read_clause", lang, prog=t(f"prog_{prog}", lang),
+                  clause=app.n(clause, lang))
+    elif clause:
+        label = faq.cite_text(cite, lang)
+    else:
+        label = _manual_name(mid, lang)
+    texts = chunk_texts()
+    body = "\n\n".join(texts[c][1] for c in _clause_chunks(cite) if c in texts)
+    sq = f'<i class="sq {prog}" aria-hidden="true"></i>' if prog else ""
+    if not body:
+        return f'<p class="bfa-clause-link {cls}">{sq}{esc(label)}</p>'
+    # Open, it names the manual (and its edition) above the clause's text.
+    src = _manual_name(mid, lang) + (f" · § {app.n(clause, lang)}" if clause else "")
+    return (f'<details class="bfa-whole bfa-clause-link {cls}"><summary>{sq}'
+            f'{esc(label)}</summary><p class="bfa-excerpt-src">{esc(src)}</p>'
+            f'<div class="bfa-excerpt" lang="bn">{esc(body)}</div></details>')
+
+
+def faq_item_label(v, row, lang):
+    """The closed row's words, as markdown: the F-number in bold, the
+    question, and each programme as inline code (Dabi) or emphasis
+    (Progoti), which theme.css draws as the programme's mark. -> str"""
+    progs = {MANUAL_PROGRAMME.get(m) for m in _manual_ids(row)}
+    marks = "".join(f" `{t('prog_dabi', lang)}`" if p == "dabi"
+                    else f" *{t('prog_progoti', lang)}*"
+                    for p in PROGRAMMES if p in progs)
+    return f"**{v['id']}** {md_label(v['question'])}{marks}"
+
+
+def faq_item_body(v, row, lang):
+    """An open FAQ answer: the answer (label/value rows where it lists
+    facts), a note if its English is pending, the clause links and the
+    other language; then a follow-up. The lotus on the right is theme.css's
+    (the details' ::after, hidden on a phone): no column block and no
+    drawing per row, 48 times a run."""
     import faq
     cls = "bfa-answer" if v["lang_used"] == "bn" else "bfa-faq-en"
     parts = [answer_html(v["answer"], f"{cls} bfa-faq-body")]
     if v["fell_back"]:
         parts.append(f'<p class="bfa-note">{esc(t("faq_en_pending", lang))}'
                      '</p>')
-    chips = "".join(f'<span class="bfa-chip">{esc(c)}</span>'
-                    for c in v["cites"])
-    parts.append('<div class="bfa-faq-meta">'
-                 f'<span class="bfa-fid">{esc(v["id"])}</span>'
-                 + programme_marks(_manual_ids(row), lang)
-                 + chips + '</div>')
+    links = "".join(clause_link_html(c, lang) for c in faq.cite_list(row))
     # THE OTHER LANGUAGE, only where a person approved it: Bengali always,
     # English only with its own approval (faq.view's rule).
     other = None
@@ -717,12 +892,14 @@ def faq_item_html(v, row, lang):
     if other:
         q, a, ol = other
         ocls = "bfa-answer" if ol == "bn" else "bfa-faq-en"
-        parts.append(
-            '<details class="bfa-other">'
-            f'<summary>{esc(t("faq_other_lang", lang))}</summary>'
-            f'<p class="bfa-faq-q {ol}" lang="{ol}">{esc(q)}</p>'
-            + answer_html(a, f"{ocls} bfa-faq-body") + '</details>')
-    return "".join(parts)
+        links += ('<details class="bfa-other">'
+                  f'<summary>{esc(t("faq_other_lang", lang))}</summary>'
+                  f'<p class="bfa-faq-q {ol}" lang="{ol}">{esc(q)}</p>'
+                  + answer_html(a, f"{ocls} bfa-faq-body") + '</details>')
+    parts.append(f'<div class="bfa-faq-actions">{links}</div>')
+    st.markdown("".join(parts), unsafe_allow_html=True)
+    st.button(t("faq_followup", lang), key=f"fu_{v['id']}",
+              on_click=goto, args=("tab_ask", lang), type="tertiary")
 
 
 def faq_end(lang):
@@ -751,32 +928,32 @@ def _quiz_restart():
         st.session_state.pop(k, None)
 
 
-def _tile_html(option, state, lang):
-    """One answered tile. The state is in WORDS as well as colour: the
-    words are what a reader without the colour reads. -> html"""
-    # A right pick: one tag, "✓ Right answer" (the verdict says it was yours).
-    tag = {"right": "quiz_right_answer", "wrong": "quiz_your_answer",
-           "both": "quiz_right_answer"}.get(state)
-    tick = ('<span class="tick" aria-hidden="true">✓</span>'
-            if state in ("right", "both") else "")
-    word = f'<span class="tag">{tick}{esc(t(tag, lang))}</span>' if tag else ""
-    return (f'<div class="qz-tile {state}">{word}'
-            f'<span class="qz-opt" lang="bn">{esc(option)}</span></div>')
+def _tile_html(i, option, state, lang):
+    """One answered option: its key, the value, and a tag. The state is in
+    WORDS as well as colour; the layout is the unanswered tile's, so
+    nothing moves when an answer lands. -> html"""
+    tag = {"right": "quiz_right_answer", "both": "quiz_right_answer",
+           "wrong": "quiz_your_answer"}.get(state)
+    tick = '<span aria-hidden="true">✓ </span>' if state in ("right", "both") else ""
+    word = f'<span class="tag">{tick}{esc(t(tag, lang))}</span>' if tag else '<span class="tag"></span>'
+    return (f'<div class="qz-tile {state or "dim"}"><span class="qz-key">{"ABCD"[i]}</span>'
+            f'<span class="qz-opt" lang="bn">{esc(option)}</span>{word}</div>')
 
 
-def quiz_round(chosen, qs, lang):
-    """SURFACE 3, one question at a time. Left: the question and four
-    tiles; after an answer, the tiles say which was yours and which was
-    right, then the explanation and the clause. Right: the score so far,
-    one mark per question, and a new round.
-
-    THE QUIZ'S RULES ARE quiz_app's, untouched: the draw (one per session,
-    quiz_app.draw), what ships (quiz_app.shippable) and the score -- an
-    answer is right when it equals the question's `correct`, the same
-    comparison the one-submit form made."""
+def quiz_hero_html(lang):
+    """The quiz's hero: the heading, one line, the framed boat photo
+    tilted +3 degrees, stars and the stitch."""
     import quiz_app
-    answers = st.session_state.setdefault("quiz_answers", {})
-    pos = min(st.session_state.get("quiz_pos", 0), len(chosen))
+    app = _app()
+    return _hero("quiz", "tab_quiz", esc(t("quiz_hero_title", lang)),
+                 t("quiz_hero_sub", lang,
+                   n=app.n(quiz_app.N_PER_SESSION, lang)),
+                 ui_deco.framed_photo(QUIZ_PHOTO, t("quiz_photo_alt", lang),
+                                      t("photo_credit", lang), "tilt-r"))
+
+
+def _marks(chosen, answers, pos):
+    """One state per question, the score and how many are answered."""
     marks, right = [], 0
     for i, q in enumerate(chosen):
         got = answers.get(q["id"])
@@ -784,10 +961,28 @@ def quiz_round(chosen, qs, lang):
         right += ok
         marks.append("right" if ok else "wrong" if got is not None
                      else "now" if i == pos else "todo")
-    done = sum(1 for q in chosen if q["id"] in answers)
+    return marks, right, sum(1 for q in chosen if q["id"] in answers)
 
-    left, side = st.columns([8, 4], gap="large")
+
+def quiz_round(chosen, qs, lang):
+    """SURFACE 3, one question at a time. Left: the question and four
+    options; after an answer, the options say which was yours and which was
+    right, then the explanation, the clause and Next. Right: "This round"
+    -- the score, a mark per question, a new round, how a round works. On
+    a phone the score and marks become a strip above the question and "how
+    a round works" moves below the options.
+
+    THE QUIZ'S RULES ARE quiz_app's, untouched: the draw (one per session,
+    quiz_app.draw), what ships (quiz_app.shippable) and the score -- an
+    answer is right when it equals the question's `correct`."""
+    import quiz_app
+    answers = st.session_state.setdefault("quiz_answers", {})
+    pos = min(st.session_state.get("quiz_pos", 0), len(chosen))
+    marks, right, done = _marks(chosen, answers, pos)
+    left, side = st.columns([7, 3], gap="large")
     with left:
+        st.markdown(_score_html(marks, right, done, lang, "strip"),
+                    unsafe_allow_html=True)
         if pos >= len(chosen):
             st.markdown(
                 '<div class="qz-card qz-done">'
@@ -796,80 +991,107 @@ def quiz_round(chosen, qs, lang):
                 '</p></div>', unsafe_allow_html=True)
         else:
             _quiz_question(chosen[pos], pos, len(chosen), answers, lang)
+        with st.container(key="qz_how_m"):
+            st.markdown(_how_html(len(chosen), lang), unsafe_allow_html=True)
+            st.button(t("quiz_new_round", lang), key="qz_restart_m",
+                      on_click=_quiz_restart)
     with side:
         _quiz_side(chosen, qs, marks, right, done, lang, quiz_app)
 
 
 def _quiz_question(q, pos, total, answers, lang):
+    app = _app()
     got = answers.get(q["id"])
+    prog = MANUAL_PROGRAMME.get(q["manual_id"])
+    num = t("quiz_q_of", lang, i=app.n(pos + 1, lang), n=app.n(total, lang))
+    if prog:
+        num += f", {t(f'prog_{prog}', lang)}"
+    size = ("xl" if len(q["question_bn"]) <= 60 else
+            "l" if len(q["question_bn"]) <= 110 else "m")
     st.markdown(
-        '<div class="qz-card">'
-        f'<p class="qz-num">{esc(t("quiz_q_of", lang, i=pos + 1, n=total))}'
-        f'</p><p class="qz-q" lang="bn">{esc(q["question_bn"])}</p></div>',
+        f'<div class="qz-card"><p class="qz-num">{esc(num)}</p>'
+        f'<h2 class="qz-q {size}" lang="bn">{esc(q["question_bn"])}</h2></div>',
         unsafe_allow_html=True)
+    opts = list(q["options"])
+    short = "s" if all(len(o) <= 12 for o in opts) else "l"
     if got is None:
-        with st.container(key="qz_tiles"):
-            opts = list(q["options"])
+        with st.container(key=f"qz_tiles_{short}"):
             for row in (opts[:2], opts[2:4]):
                 for col, opt in zip(st.columns(2, gap="small"), row):
                     i = opts.index(opt)
                     col.button(md_label(opt), key=f"qz_opt_{q['id']}_{i}",
                                on_click=_quiz_pick, args=(q["id"], opt),
                                width="stretch")
+        st.markdown(
+            '<div class="qz-hint">' + ui_deco.lotus("hint")
+            + f'<div><p>{esc(t("quiz_pick_hint", lang))}</p>'
+            + ui_deco.kantha([(8, 5, 0, "mag"), (26, 5, 2.2, "faint")],
+                             width=600, height=36, cls="thin")
+            + '</div></div>', unsafe_allow_html=True)
         return
     ok = got == q["correct"]
     tiles = []
-    for opt in q["options"]:
+    for i, opt in enumerate(opts):
         state = ("both" if opt == got and ok else "right"
                  if opt == q["correct"] else "wrong" if opt == got else "")
-        tiles.append(_tile_html(opt, state, lang))
-    st.markdown('<div class="qz-grid">' + "".join(tiles) + '</div>',
+        tiles.append(_tile_html(i, opt, state, lang))
+    st.markdown(f'<div class="qz-grid {short}">' + "".join(tiles) + '</div>',
                 unsafe_allow_html=True)
     correct = f'<span class="bn" lang="bn">{esc(q["correct"])}</span>'
     verdict = _mark("x", correct, "quiz_got_it" if ok else "quiz_not_this_time",
                     lang)
-    # The clause it comes from, in the INTERFACE language, opening on the
-    # clause's text: "Read Progoti §3.3.3". The programme stays in the name:
-    # both manuals number their clauses alike.
-    import faq
-    prog = MANUAL_PROGRAMME.get(q["manual_id"])
-    if prog and q.get("clause"):
-        cite = t("quiz_read_clause", lang, prog=t(f"prog_{prog}", lang),
-                 clause=_app().n(q["clause"], lang))
-    else:
-        cite = (faq.cite_text(f'{q["manual_id"]} §{q["clause"]}', lang)
-                if q.get("clause") else _manual_name(q["manual_id"], lang))
-    text = chunk_texts().get(q.get("chunk_id"), ([], ""))[1]
-    clause = (f'<details class="bfa-whole qz-clause"><summary>'
-              f'{esc(cite)}</summary>'
-              f'<div class="bfa-excerpt" lang="bn">{esc(text)}</div>'
-              '</details>' if text else
-              f'<p class="qz-cite">{esc(cite)}</p>')
-    st.markdown(
-        f'<div class="qz-fb {"right" if ok else "wrong"}">'
-        f'<p class="qz-verdict">{verdict}</p>'
-        + answer_html(q["explanation"], "qz-exp") + clause + '</div>',
-        unsafe_allow_html=True)
-    last = pos + 1 >= total
-    st.button(t("quiz_finish" if last else "quiz_next", lang),
-              key="qz_next", on_click=_quiz_next, type="primary")
+    cite = (f'{q["manual_id"]} §{q["clause"]}' if q.get("clause")
+            else q["manual_id"])
+    with st.container(key=f"qz_fb_{'right' if ok else 'wrong'}",
+                      horizontal=True, vertical_alignment="center"):
+        st.markdown(
+            f'<div class="qz-fb-text"><p class="qz-verdict">{verdict}</p>'
+            + answer_html(q["explanation"], "qz-exp")
+            + clause_link_html(cite, lang, "qz-clause") + '</div>',
+            unsafe_allow_html=True)
+        last = pos + 1 >= total
+        st.button(t("quiz_finish" if last else "quiz_next", lang),
+                  key="qz_next", on_click=_quiz_next, type="primary")
+
+
+def _score_html(marks, right, done, lang, where):
+    """The big score and one mark per question: "right" a magenta square,
+    "wrong" an outlined circle, "now" a ringed circle, "todo" grey. On the
+    side panel (`where` "side") or as the phone's strip ("strip"). -> html"""
+    app = _app()
+    cls = "qz-mark" if where == "side" else "qz-dot"
+    dots = "".join(
+        f'<li class="{cls} {m}" title="{esc(t(f"quiz_mark_{m}", lang, i=i + 1))}">'
+        f'<span class="vh">{esc(t(f"quiz_mark_{m}", lang, i=i + 1))}</span></li>'
+        for i, m in enumerate(marks))
+    return (f'<div class="qz-score-wrap {where}">'
+            f'<p class="qz-score"><span class="big">{esc(app.n(right, lang))}'
+            f'<span class="of">/{esc(app.n(done, lang))}</span></span> '
+            f'<span class="sofar">{esc(t("quiz_right_so_far", lang))}</span></p>'
+            f'<ol class="qz-marks">{dots}</ol></div>')
+
+
+def _how_html(n, lang):
+    """"How a round works": three numbered steps. -> html"""
+    app = _app()
+    steps = "".join(
+        f'<li><span class="no">{esc(app.n(i, lang))}</span>'
+        f'{esc(t(f"quiz_how_{i}", lang, n=app.n(n, lang)))}</li>'
+        for i in (1, 2, 3))
+    return (f'<div class="qz-how"><h3 class="bfa-h4">'
+            f'{esc(t("quiz_how_head", lang))}</h3><ol>{steps}</ol></div>')
 
 
 def _quiz_side(chosen, qs, marks, right, done, lang, quiz_app):
     app = _app()
-    score = (t("quiz_so_far", lang, score=right, n=done) if done
-             else f"{app.n(0, lang)} / {app.n(len(chosen), lang)}")
-    dots = "".join(
-        f'<li class="qz-mark {m}" title="{esc(t(f"quiz_mark_{m}", lang, i=i + 1))}">'
-        f'<span class="vh">{esc(t(f"quiz_mark_{m}", lang, i=i + 1))}</span></li>'
-        for i, m in enumerate(marks))
     legend = "".join(
         f'<li><span class="qz-mark {m}" aria-hidden="true"></span>'
         f'{esc(t(f"quiz_legend_{m}", lang))}</li>'
-        for m in ("right", "wrong", "now", "todo"))
-    notes = [esc(t("quiz_intro_dev" if app.DEV else "quiz_intro", lang,
-                   n=len(chosen), total=len(qs),
-                   cap=quiz_app.MAX_SAME_ANSWER))]
+        for m in ("right", "wrong", "todo"))
+    notes = []
+    if app.DEV:
+        notes.append(esc(t("quiz_intro_dev", lang, n=len(chosen),
+                           total=len(qs), cap=quiz_app.MAX_SAME_ANSWER)))
     if len(chosen) < quiz_app.N_PER_SESSION:
         notes.append("<b>" + esc(t("quiz_short_head", lang, n=len(chosen),
                                    want=quiz_app.N_PER_SESSION)) + "</b> "
@@ -879,11 +1101,13 @@ def _quiz_side(chosen, qs, marks, right, done, lang, quiz_app):
                         if app.DEV else ""))
     with st.container(key="qz_side"):
         st.markdown(
-            f'<p class="bfa-kicker">{esc(t("quiz_side_head", lang))}</p>'
-            f'<p class="qz-score">{esc(score)}</p>'
-            f'<ol class="qz-marks">{dots}</ol>'
-            f'<ul class="qz-legend">{legend}</ul>'
+            f'<h2 class="bfa-h4">{esc(t("quiz_side_head", lang))}</h2>'
+            + _score_html(marks, right, done, lang, "side")
+            + f'<ul class="qz-legend">{legend}</ul>'
             + "".join(f'<p class="qz-note">{x}</p>' for x in notes),
             unsafe_allow_html=True)
         st.button(t("quiz_new_round", lang), key="qz_restart",
                   on_click=_quiz_restart)
+        st.markdown('<div class="qz-divider" aria-hidden="true"></div>'
+                    + _how_html(len(chosen), lang)
+                    + ui_deco.lotus("corner"), unsafe_allow_html=True)
