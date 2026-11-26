@@ -30,6 +30,20 @@ def test_a_plural_loses_one_s():
     assert fm._covered("class", "class rules")
 
 
+def test_either_i_reaches_the_answer():
+    """গবাদিপ্রাণি (the manuals) and গবাদিপ্রাণী (the FAQ since the wording
+    review): either spelling is covered by the other, and nothing else
+    is covered by the fold."""
+    def row(q):
+        return {"question_bn": q, "answer_bn": "", "question_en": "",
+                "answer_en": ""}
+    assert fm.uncovered("গবাদিপ্রাণি সুরক্ষা বিমা কী?",
+                        row("গবাদিপ্রাণী সুরক্ষা বিমা কী?")) == []
+    assert fm.uncovered("গবাদিপ্রাণী বিমার দাবি",
+                        row("গবাদিপ্রাণি বিমার দাবি")) == []
+    assert fm.uncovered("ছাগল বিমা", row("গবাদিপ্রাণী বিমা")) == ["ছাগল"]
+
+
 def canary():
     old = re.search(r"(?<![a-z])" + re.escape("20".rstrip("s")), "a fee of 200 taka")
     print("  canary number_prefix  old rule covers 20 with 200: %s  [%s]"

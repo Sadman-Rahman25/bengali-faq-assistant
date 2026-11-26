@@ -295,6 +295,28 @@ def _text(md):
     return re.sub(r"<[^>]+>", "", md)
 
 
+def test_a_cut_explanation_ends_on_a_whole_sentence():
+    """quiz_build cuts a long explanation at 400 characters mid-word and
+    adds "..."; the page shows it back to its last ।, or its last whole
+    word when it has none. A whole explanation is left alone."""
+    import yaml
+    import ui_parts
+    ws = ui_parts.whole_sentences
+    assert ws("প্রথম বাক্য। দ্বিতীয় বাক্য অর্ধেক জম...") == "প্রথম বাক্য।"
+    assert ws("কোনো দাঁড়ি নেই এখানে জম...") == "কোনো দাঁড়ি নেই এখানে …"
+    assert ws("পুরো বাক্য।") == "পুরো বাক্য।"
+    assert ws("তালিকা শেষ-") == "তালিকা শেষ-"
+    bank = yaml.safe_load((ROOT / "quiz" / "bank_validated.yaml")
+                          .read_text(encoding="utf-8"))["questions"]
+    cut = [q["explanation"] for q in bank
+           if q["explanation"].rstrip().endswith(("...", "…"))]
+    assert cut, "no cut explanation left to check"
+    for e in cut:
+        shown = ws(e)
+        assert shown.endswith(("।", "…")) and not shown.endswith("..."), shown[-30:]
+        assert e.startswith(shown.rstrip(" …"))
+
+
 def test_the_quiz_is_one_question_at_a_time():
     """Four tiles; a wrong pick turns that tile dark and struck through
     with "Your answer" and the right one magenta with "Right answer" --

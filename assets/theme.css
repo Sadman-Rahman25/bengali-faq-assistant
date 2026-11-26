@@ -1160,6 +1160,10 @@ details:not([open]) [data-testid="stExpanderDetails"] { display: none; }
   .st-key-checked_head { flex-direction: column !important;
       align-items: flex-start !important; }
   .st-key-checked { margin-top: 40px !important; }
+  /* the frame is tilted: its corner reaches 5px below its box */
+  .st-key-tile_quiz .bfa-frame { margin-bottom: 17px !important; }
+  [class*="st-key-chk_F"] { min-height: 0; height: auto; }
+  .bfa-chk { min-height: 0; }
   .bfa-footer { padding-bottom: 32px; }
   /* The answer: the follow-up box fixed above the tab bar. */
   .st-key-answer_view { margin-top: 20px !important; }
@@ -1220,7 +1224,11 @@ details:not([open]) [data-testid="stExpanderDetails"] { display: none; }
       min-height: 72px; padding: 12px 16px !important; }
   .qz-opt, [data-testid="stMain"] [class*="st-key-qz_tiles_"] [data-testid="stBaseButton-secondary"] p {
       font-size: 19px !important; }
-  [class*="st-key-qz_fb_"] { flex-direction: column !important; align-items: stretch !important; }
+  /* Next right under the clause link: its 44px box is the only space */
+  [class*="st-key-qz_fb_"] { flex-direction: column !important; align-items: stretch !important;
+      gap: 0 !important; }
+  /* the desktop's 320px basis is a width; in a column it became a height */
+  [class*="st-key-qz_fb_"] > :first-child { flex: 0 0 auto; }
   [class*="st-key-qz_fb_"] .st-key-qz_next,
   [class*="st-key-qz_fb_"] .st-key-qz_next [data-testid^="stBaseButton"] { width: 100% !important; }
 }

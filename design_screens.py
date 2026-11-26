@@ -59,6 +59,7 @@ MANUAL_ID = "D-20261112T033552193058Z"     # Banglish, a list, one clause
 MULTI_ID = "D-20261026T173450247488Z"      # four clauses, both manuals
 PRODUCTS_Q = "সোনার তরী লোনের সুদের হার কত?"   # no such product: rule 6
 CHECKED_FAQ = "F-48"                        # a reviewed answer with a form
+FAQ_OPEN = "F-01"                           # faq_open: rows, lotus, links
 REFUSAL_ID = "D-20261026T173215689544Z"     # the model's own refusal, no product
 
 STATES = {
@@ -193,7 +194,7 @@ if state.startswith("ask_") and state != "ask_start":
     st.session_state.setdefault("q", ds.question(kind))
 elif state == "faq_open":
     st.session_state.setdefault("tabs", app.t("tab_faq", lang))
-    st.session_state.setdefault("faq_open", ds.CHECKED_FAQ)
+    st.session_state.setdefault("faq_open", ds.FAQ_OPEN)
 elif state.startswith("quiz_"):
     st.session_state.setdefault("tabs", app.t("tab_quiz", lang))
     ds.quiz_state(st, answered=state != "quiz_start",

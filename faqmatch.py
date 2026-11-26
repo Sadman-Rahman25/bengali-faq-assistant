@@ -201,13 +201,22 @@ def _covered(word, text):
     return re.search(r"(?<![a-z])" + re.escape(w), text.lower()) is not None
 
 
+def fold_i(s):
+    """ী read as ি. The manuals print গবাদিপ্রাণি, the reviewed FAQ says
+    গবাদিপ্রাণী (Pilot review, 2026-11-26), and an officer types either:
+    a spelling must not turn a reviewed answer into "not covered"."""
+    return s.replace("\u09c0", "\u09bf")
+
+
 def uncovered(question, row):
     """Content words of `question` that the FAQ row's question and answer,
     in the question's script, do not contain. -> [word]"""
     bn = bool(_BN.search(question or ""))
     text = canon((row["question_bn"] + "\n" + row["answer_bn"]) if bn
                  else (row["question_en"] + "\n" + row["answer_en"]))
-    return [w for w in content_words(question) if not _covered(w, text)]
+    text = fold_i(text)
+    return [w for w in content_words(question)
+            if not _covered(fold_i(w), text)]
 
 
 def best(qv, model, rows=None):

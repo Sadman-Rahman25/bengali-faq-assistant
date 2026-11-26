@@ -1047,12 +1047,28 @@ def _quiz_question(q, pos, total, answers, lang):
                       horizontal=True, vertical_alignment="center"):
         st.markdown(
             f'<div class="qz-fb-text"><p class="qz-verdict">{verdict}</p>'
-            + answer_html(q["explanation"], "qz-exp")
+            + answer_html(whole_sentences(q["explanation"]), "qz-exp")
             + clause_link_html(cite, lang, "qz-clause") + '</div>',
             unsafe_allow_html=True)
         last = pos + 1 >= total
         st.button(t("quiz_finish" if last else "quiz_next", lang),
                   key="qz_next", on_click=_quiz_next, type="primary")
+
+
+def whole_sentences(text):
+    """An explanation quiz_build cut at 400 characters ("...") taken back to
+    its last whole sentence (ending ।), or to its last whole word when it
+    has none. Never mid-word: the clause link below carries the rest.
+    -> str"""
+    t = (text or "").rstrip()
+    if not t.endswith(("...", "…")):
+        return text
+    body = t.rstrip(".…").rstrip()
+    i = body.rfind("।")
+    if i > 0:
+        return body[:i + 1]
+    j = body.rfind(" ")
+    return (body[:j] if j > 0 else body) + " …"
 
 
 def _score_html(marks, right, done, lang, where):

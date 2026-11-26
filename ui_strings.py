@@ -539,17 +539,17 @@ STRINGS = {
         "en": ("Reviewed answer – checked against the operations manuals by "
                "a person. It is the FAQ answer to: “{q}”"),
         "bn": ("যাচাই করা উত্তর – একজন মানুষ অপারেশন ম্যানুয়ালের সাথে "
-               "মিলিয়ে দেখেছেন। এটি সাধারণ প্রশ্নের এই প্রশ্নের উত্তর: “{q}”")},
+               "মিলিয়ে দেখেছেন। এটি প্রশ্নোত্তরের এই প্রশ্নের উত্তর: “{q}”")},
     "reviewed_open": {"en": "Open it in the FAQ",
-                      "bn": "সাধারণ প্রশ্নে দেখুন"},
+                      "bn": "প্রশ্নোত্তরে দেখুন"},
     "reviewed_meta": {
         "en": ("No model call: approved FAQ {id}, similarity {score} "
                "(threshold {threshold}) · {rid} · logged to {path}"),
-        "bn": ("মডেল ডাকা হয়নি: অনুমোদিত সাধারণ প্রশ্ন {id}, মিল {score} "
+        "bn": ("মডেল ডাকা হয়নি: অনুমোদিত প্রশ্নোত্তর {id}, মিল {score} "
                "(সীমা {threshold}) · {rid} · লগ: {path}")},
     "chunks_faq": {
         "en": "Nothing was searched – this is a reviewed FAQ answer.",
-        "bn": "কিছু খোঁজা হয়নি – এটি সাধারণ প্রশ্নের যাচাই করা উত্তর।"},
+        "bn": "কিছু খোঁজা হয়নি – এটি প্রশ্নোত্তরের যাচাই করা উত্তর।"},
 
     # ------------------------------------------------------------ the quiz
     "quiz_no_bank": {"en": "No bank", "bn": "প্রশ্নভান্ডার নেই"},
