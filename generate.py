@@ -1458,10 +1458,30 @@ def glossary_block(chunks):
             "facts)\n" + "\n".join(lines))
 
 
-def build_user_prompt(question, chunks, glossary=False):
+def status_block(question, reg):
+    """The registry's status and note for each product the question names
+    that carries a status note. The manuals still list such a product as
+    active; this says what the field team says now. -> str or ''"""
+    if reg is None:
+        return ""
+    lines = []
+    for p in reg.products_named(question or ""):
+        if (p.get("status_note_bn") or "").strip():
+            lines.append(f"{p['name_bn']}: {p['status']}. "
+                         f"{p['status_note_bn']} {p['status_note_en']}")
+    if not lines:
+        return ""
+    return ("--- PRODUCT STATUS (the field team's registry; it overrides the "
+            "manual)\n" + "\n".join(lines) + "\nNever say such a product "
+            "can be given or taken now.")
+
+
+def build_user_prompt(question, chunks, glossary=False, status=""):
     gloss = glossary_block(chunks) if glossary else ""
     mid = f"{gloss}\n\n" if gloss else ""
-    return (f"{format_context(chunks)}\n\n{mid}--- QUESTION\n{question}\n")
+    stat = f"{status}\n\n" if status else ""
+    return (f"{format_context(chunks)}\n\n{mid}{stat}"
+            f"--- QUESTION\n{question}\n")
 
 
 CITE_LINE = canon_pattern("CITATIONS")
@@ -1858,7 +1878,8 @@ def answer_one(row, floor, system=SYSTEM_PROMPT, glossary=False,
                     model=None, provider=None, retries=0,
                     prompt_tokens=None, output_tokens=None)
     else:
-        user = build_user_prompt(question, chunks, glossary)
+        user = build_user_prompt(question, chunks, glossary,
+                                 status_block(question, reg))
         text, mmeta = complete_guarded(system, user)
         answer, cites = split_citations(text)
         meta = dict(floor_fired=False, **mmeta)

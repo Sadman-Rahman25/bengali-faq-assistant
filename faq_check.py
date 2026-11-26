@@ -374,7 +374,7 @@ def canaries(glossary, glosses, insurers, terms):
 
 def main():
     sys.stdout.reconfigure(encoding="utf-8")
-    from faqmatch import fold_i   # local: the lint baseline names faq_check.py:147
+    from faqmatch import fold_i   # local: the lint baseline names faq_check.py:155
     rows = faq.load()
     glossary = role_glossary()
     reg = registry()

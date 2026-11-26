@@ -95,6 +95,41 @@ def status_notes(question, products, answer=""):
     return [p[col] for p in products if (p.get(col) or "").strip()]
 
 
+# AN ANSWER THAT SAYS A PRODUCT CAN BE HAD NOW. Plain phrases, compared
+# after canon() (no regex: these are not product names, and a negation is
+# read off the words beside them). Bengali negates after the verb
+# ("দেওয়া যাবে না"); English before it ("no new loans can be given").
+_AVAILABLE_BN = ("দেওয়া যাবে", "দেওয়া যায়", "দেওয়া হচ্ছে", "নেওয়া যাবে",
+                 "নেওয়া যায়", "পাওয়া যাবে", "পাওয়া যায়", "চালু আছে",
+                 "চালু রয়েছে")
+_AVAILABLE_EN = ("can be given", "can be taken", "can be availed",
+                 "can be disbursed", "can be applied for", "can apply",
+                 "can still be given", "is available", "are available",
+                 "is currently available", "available now", "is open")
+_NEGATION_EN = {"no", "not", "cannot", "can't", "never", "nor", "none"}
+
+
+def claims_available(text):
+    """True if `text` says a product can be given, taken or had now. -> bool"""
+    from bnnorm import canon
+    s = " ".join(canon(text or "").split())
+    for w in (canon(w) for w in _AVAILABLE_BN):
+        i = s.find(w)
+        while i >= 0:
+            if not s[i + len(w):].lstrip().startswith(canon("না")):
+                return True
+            i = s.find(w, i + 1)
+    low = " ".join((text or "").lower().replace("n't", " not").split())
+    for w in _AVAILABLE_EN:
+        i = low.find(w)
+        while i >= 0:
+            before = set(low[:i].split()[-5:])
+            if not before & _NEGATION_EN:
+                return True
+            i = low.find(w, i + 1)
+    return False
+
+
 def _chunk_scope(chunks):
     """-> (clauses, manuals) of retrieved chunks. The one reading of them,
     shared by apply_rules and generate.py's pre-check -- two readings once
@@ -1132,6 +1167,17 @@ def apply_rules(question, answer, citations=(), chunks=(), reg=None,
                              if p["status"] == "suspended"]
         parts += [p["status_line_bn"] for p in named if p["status_line_bn"]]
         parts += status_notes(question, named, "" if abstained else answer)
+        # THE MODEL MUST NOT CONTRADICT A STATUS NOTE. The manuals still list
+        # a suspended product as active, so a model reading them can say it
+        # "can be given now" under the note that says it cannot. Its text is
+        # dropped then; the status line and the note stand alone.
+        noted = [p["product_id"] for p in named if p["status"] == "suspended"
+                 and (p.get("status_note_bn") or "").strip()]
+        if noted and answer and not abstained and claims_available(answer):
+            meta["rules_fired"].append("1:status_contradicted")
+            meta["status_contradicted"] = noted
+            meta["contradicted_original"] = answer
+            answer = ""
         if abstained:
             # The status line answered the question, or it did not. Either
             # way the abstention must not simply follow it: see

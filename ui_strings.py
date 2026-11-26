@@ -554,6 +554,12 @@ STRINGS = {
 
     # ------------------------------------------------------------ the quiz
     "quiz_no_bank": {"en": "No bank", "bn": "প্রশ্নভান্ডার নেই"},
+    # A PRODUCT'S STATUS PILL, by product_id: the short form of its status
+    # note (products.csv status_note_*), beside its FAQ question and on a
+    # Home card. Never the note itself.
+    "status_pill_shadhin_loan": {
+        "en": "Suspended, being redesigned",
+        "bn": "সাময়িকভাবে স্থগিত, নতুনভাবে সাজানো হচ্ছে"},
     # Under a question shown in Bangla in English mode: its English is not
     # reviewed yet (quiz_app.view), as faq_en_pending says for the FAQ.
     "quiz_en_pending": {"en": "English version not yet reviewed",

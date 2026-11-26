@@ -410,6 +410,9 @@ def checked_cards(lang):
             with col.container(key=f"chk_{r['id']}_{look}"):
                 marks = (f'<span>{esc(t("checked_form", lang))}</span>' if form
                          else programme_marks(_manual_ids(r), lang))
+                pill = status_pill(r, lang)
+                if pill:
+                    marks += f'<span class="bfa-status-tag">{esc(pill)}</span>'
                 en_ok = faq.approved(r, "en") and r["question_en"]
                 main = r["question_en"] if lang == "en" and en_ok else r["question_bn"]
                 mlang = "en" if lang == "en" and en_ok else "bn"
@@ -858,6 +861,60 @@ def clause_link_html(cite, lang, cls=""):
             f'<div class="bfa-excerpt" lang="bn">{esc(body)}</div></details>')
 
 
+def noted_products(text):
+    """The registry's products named in `text` that carry a status note
+    (products.csv status_note_bn / status_note_en). -> [row]"""
+    import registry
+    return [p for p in registry.load().products_named(text or "")
+            if (p.get("status_note_bn") or "").strip()]
+
+
+def status_pill(row, lang):
+    """The short status of the product an FAQ row asks about, when it has
+    a status note and a pill string (status_pill_<product_id>). -> str"""
+    import ui_strings
+    for p in noted_products(row["question_bn"]):
+        key = f"status_pill_{p['product_id']}"
+        if key in ui_strings.STRINGS:
+            return t(key, lang)
+    return ""
+
+
+def status_note(question, answer, row=None, lang_used=None):
+    """The status note an Ask answer leads with, in a box: of a product the
+    question names, or the reviewed FAQ answer's question does. In the
+    reviewed answer's language when there is one, else the reply's as the
+    registry chose it (registry.status_notes). '' when there is none."""
+    import registry
+    named = noted_products(question)
+    if row is not None:
+        named += [p for p in noted_products(row["question_bn"])
+                  if p not in named]
+    if not named:
+        return ""
+    if lang_used:
+        col = "status_note_bn" if lang_used == "bn" else "status_note_en"
+        return named[0][col]
+    notes = registry.status_notes(question, named, answer)
+    return notes[0] if notes else ""
+
+
+def status_box_html(note):
+    """The note above an answer, in the amber of the status pill. -> html"""
+    return f'<div class="bfa-status-box" role="note">{esc(note)}</div>'
+
+
+def without_note(text, note):
+    """`text` with the note it carries taken out once: the box above says
+    it. -> str"""
+    if not note:
+        return text
+    for piece in (note + " ", " " + note, note):
+        if piece in text:
+            return text.replace(piece, "", 1).strip()
+    return text
+
+
 def faq_item_label(v, row, lang):
     """The closed row's words, as markdown: the F-number in bold, the
     question, and each programme as inline code (Dabi) or emphasis
@@ -866,7 +923,10 @@ def faq_item_label(v, row, lang):
     marks = "".join(f" `{t('prog_dabi', lang)}`" if p == "dabi"
                     else f" *{t('prog_progoti', lang)}*"
                     for p in PROGRAMMES if p in progs)
-    return f"**{v['id']}** {md_label(v['question'])}{marks}"
+    pill = status_pill(row, lang)
+    # Streamlit's badge directive: a span theme.css draws as the amber pill
+    badge = f" :orange-badge[{md_label(pill)}]" if pill else ""
+    return f"**{v['id']}** {md_label(v['question'])}{badge}{marks}"
 
 
 def faq_item_body(v, row, lang):

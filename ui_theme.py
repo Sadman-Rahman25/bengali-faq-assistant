@@ -50,7 +50,8 @@ THEMES = {
         "nav": "#FBEFF6", "nav-ink": "#B8006B",   # the phone tab bar's pill
         "logo": "#FFFFFF",        # white, reversed out of the band
         "dabi": "#80379B", "progoti": "#007161",  # programme marks
-        "pill": "#FFF1D6", "pill-ink": "#6B4100",  # "From the product list"
+        # amber: "From the product list", a product's status pill and box
+        "pill": "#FFF1D6", "pill-ink": "#6B4100",
         "inverse": "#231F20", "inverse-ink": "#FFFFFF",  # dark tiles
         "inverse-muted": "#D9D4DA", "inverse-line": "#231F20",
         "chip-dark": "#3A323E",   # topic chips on the dark tile
@@ -111,7 +112,7 @@ THEMES = {
         "nav": "#3A1830", "nav-ink": "#FF8CCB",
         "logo": "#FFFFFF",
         "dabi": "#B275C9", "progoti": "#4FB8A4",
-        "pill": "#3D2E10", "pill-ink": "#FFD48A",
+        "pill": "#3A2E14", "pill-ink": "#FFD58A",
         "inverse": "#2A232D", "inverse-ink": "#FFFFFF",
         "inverse-muted": "#D9D4DA", "inverse-line": "#2A232D",
         "chip-dark": "#3A323E",

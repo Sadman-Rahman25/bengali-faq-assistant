@@ -536,6 +536,19 @@ header[data-testid="stHeader"] { display: none; }
 .bfa-status-pill.manual { background: var(--surface-2); color: var(--ink);
     border: 1px solid var(--line); }
 .bfa-status-pill.products { background: var(--pill); color: var(--pill-ink); }
+/* A PRODUCT'S STATUS: the amber pill beside an FAQ question (Streamlit's
+   badge, restyled) and on a Home card, and the full note in a box above an
+   Ask answer. The pill's look is .bfa-status-pill's. */
+.bfa-status-tag, [data-testid="stExpander"] summary .stMarkdownBadge {
+    display: inline-flex; align-items: center; border-radius: 999px;
+    padding: 2px 10px; font-size: var(--small) !important; font-weight: 700;
+    line-height: 1.4; background: var(--pill) !important;
+    color: var(--pill-ink) !important; vertical-align: 2px;
+    margin-left: 6px; white-space: nowrap; }
+.bfa-chk-top .bfa-status-tag { margin-left: 0; white-space: normal; }
+.bfa-status-box { background: var(--pill); color: var(--pill-ink);
+    border-radius: 14px; padding: 12px 16px; margin: 0 0 16px;
+    font-size: var(--chrome); line-height: var(--leading); font-weight: 600; }
 .bfa-answer-card { margin-top: 18px; }
 .bfa-answer, .bfa-faq-en { color: var(--ink); }
 .bfa-answer-card .bfa-answer, .bfa-answer-card .bfa-faq-en {

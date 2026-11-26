@@ -60,12 +60,21 @@ MULTI_ID = "D-20261026T173450247488Z"      # four clauses, both manuals
 PRODUCTS_Q = "সোনার তরী লোনের সুদের হার কত?"   # no such product: rule 6
 CHECKED_FAQ = "F-48"                        # a reviewed answer with a form
 FAQ_OPEN = "F-01"                           # faq_open: rows, lotus, links
+# The suspended product with a status note (2026-11-26): its FAQ answer
+# open, and the Ask page answering about it -- in Bangla the model's answer
+# to a Banglish question, in English its reviewed FAQ answer, both from the
+# live app's own log.
+STATUS_FAQ = "F-02"
+STATUS_GEN_ID = "D-20261126T060702037660Z"    # the model, Banglish question
+STATUS_FAQ_ID = "D-20261126T060723765215Z"    # matched F-02, English
 REFUSAL_ID = "D-20261026T173215689544Z"     # the model's own refusal, no product
 
 STATES = {
     "ask_start": {},
     "ask_answer": {"kind": "manual"},
     "faq_open": {},
+    "faq_status": {},     # F-02 open: its status pill and note
+    "ask_status": {},     # an answer about that product: the note's box
     "quiz_wrong": {},
     "quiz_right": {},     # the same round, its third answer right
     "quiz_start": {},     # the same round, before its first answer
@@ -78,7 +87,8 @@ EXTRA = {   # 1280px, light, English and Bangla: the other answer kinds
 }
 # Whether the "clauses were read" note must show (app.model_refused).
 NOTE = {"ask_products": False, "ask_refusal": True}
-DEMO_IDS = {"multi": MULTI_ID, "refusal": REFUSAL_ID}
+DEMO_IDS = {"multi": MULTI_ID, "refusal": REFUSAL_ID,
+            "status_bn": STATUS_GEN_ID}
 SIZES = {"1280": (1280, 900), "390": (390, 844), "360": (360, 800)}
 
 
@@ -124,7 +134,19 @@ def _chunks_for(citations, extra=3):
             for i, cid in enumerate(out)]
 
 
+def _logged_question(rid):
+    """The question a logged demo answer was asked, from its meta row."""
+    with open(ROOT / "out" / "demo_meta.jsonl", encoding="utf-8") as fh:
+        for line in fh:
+            rec = json.loads(line)
+            if rec["id"] == rid:
+                return rec["question_bn"]
+    raise KeyError(rid)
+
+
 def question(kind):
+    if kind == "status_en":
+        return _logged_question(STATUS_FAQ_ID)
     if kind == "checked":
         import faq
         row = next(r for r in faq.load() if r["id"] == CHECKED_FAQ)
@@ -137,6 +159,12 @@ def question(kind):
 def stub_ask(kind):
     """An ask() that returns, for any question, the answer of `kind`."""
     def ask(q):
+        if kind == "status_en":
+            import faq
+            row = next(r for r in faq.load() if r["id"] == STATUS_FAQ)
+            return {"id": STATUS_FAQ_ID, "chunks": [], "meta": {},
+                    "faq": {"id": row["id"], "score": 0.95, "lang": "en",
+                            "row": row, "view": faq.view(row, "en")}}
         if kind == "checked":
             import faq
             row = next(r for r in faq.load() if r["id"] == CHECKED_FAQ)
@@ -189,12 +217,15 @@ lang = qp.get("lang", "en")
 st.session_state.setdefault("lang", lang)
 st.session_state.setdefault("theme", qp.get("theme", "light"))
 state, kind = qp.get("state", "ask_start"), qp.get("kind", "manual")
+if state == "ask_status":
+    kind = "status_" + lang
 app.ask = ds.stub_ask(kind)
 if state.startswith("ask_") and state != "ask_start":
     st.session_state.setdefault("q", ds.question(kind))
-elif state == "faq_open":
+elif state in ("faq_open", "faq_status"):
     st.session_state.setdefault("tabs", app.t("tab_faq", lang))
-    st.session_state.setdefault("faq_open", ds.FAQ_OPEN)
+    st.session_state.setdefault("faq_open", ds.FAQ_OPEN if state == "faq_open"
+                                else ds.STATUS_FAQ)
 elif state.startswith("quiz_"):
     st.session_state.setdefault("tabs", app.t("tab_quiz", lang))
     ds.quiz_state(st, answered=state != "quiz_start",
@@ -440,7 +471,7 @@ def _open(page, url, state):
     page.wait_for_selector(".bfa-footer", timeout=120000)
     page.wait_for_function("() => document.fonts.ready.then(() => true)")
     page.wait_for_timeout(1200)
-    if state == "faq_open":
+    if state in ("faq_open", "faq_status"):
         page.wait_for_selector(".bfa-faq-photo", state="visible")
         page.locator('details[open]').first.scroll_into_view_if_needed()
     if state in ("quiz_wrong", "quiz_right"):

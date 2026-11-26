@@ -1407,7 +1407,14 @@ def render_ask(lang):
         # answer states the status, as approved.
         v = result["faq"]["view"]
         cls = "bfa-answer" if v["lang_used"] == "bn" else "bfa-faq-en"
-        body.append(ui_parts.answer_html(v["answer"], f"{cls} bfa-faq-body"))
+        # A PRODUCT'S STATUS NOTE LEADS, in its box; the reviewed answer
+        # that starts with it does not say it twice.
+        note = ui_parts.status_note(question, v["answer"],
+                                    result["faq"]["row"], v["lang_used"])
+        if note:
+            body.append(ui_parts.status_box_html(note))
+        body.append(ui_parts.answer_html(ui_parts.without_note(v["answer"], note),
+                                         f"{cls} bfa-faq-body"))
         # citations in the INTERFACE language, as on the FAQ tab (faq.view)
         cites = [faq.cite_text(c, lang, manifest()[1])
                  for c in faq.cite_list(result["faq"]["row"])]
@@ -1451,7 +1458,13 @@ def render_ask(lang):
             + f'<br>{esc(result["error"])}</div>')
     else:
         answer, meta = result["answer"], result["meta"]
-        shown = display_answer(answer["answer"], result.get("chunks") or [])
+        # The status note the registry put in the answer (rule 1) leads, in
+        # its box, and is not repeated in the text.
+        note = ui_parts.status_note(question, answer["answer"])
+        if note:
+            body.append(ui_parts.status_box_html(note))
+        shown = display_answer(ui_parts.without_note(answer["answer"], note),
+                               result.get("chunks") or [])
         body.append(ui_parts.answer_html(shown))
         if answer.get("citations"):
             chips = "".join(
