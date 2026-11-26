@@ -39,6 +39,8 @@ these checks:
              beside it (above 900px) the same height; report.json keeps
              clause_tile_h
   qbox       the question box's value empty on first load
+  photo      the quiz tile's photo rendered 3:2 (2%), at every width -- its
+             box before the frame's tilt (offsetWidth / offsetHeight)
   quiz_tile  24px clear between the quiz tile's tilted photo and its
              heading, at every width
   edges      above 640px, the header, the hero, the question card, every
@@ -451,6 +453,14 @@ CHECK_JS = r"""() => {
       out.tiles.push({quiz_tile_h: Math.round(qt.height),
                       clause_tile_h: out.clause_tile_h});
   }
+  // THE QUIZ TILE'S PHOTO is 3:2 (2%): the layout box, not the tilted one.
+  out.photo = [];
+  const ph = document.querySelector('.st-key-tile_quiz .bfa-frame img');
+  if (ph && visible(ph) && ph.offsetHeight) {
+    out.photo_ratio = Math.round(ph.offsetWidth / ph.offsetHeight * 1000) / 1000;
+    if (Math.abs(out.photo_ratio / 1.5 - 1) > 0.02)
+      out.photo.push({ratio: out.photo_ratio, want: 1.5});
+  }
   // THE QUESTION BOX starts empty: the example is only ever its placeholder.
   out.qbox = [];
   const qb = document.querySelector('.st-key-qcard input[type="text"]');
@@ -688,7 +698,7 @@ def main(argv=None):
         problems = {k: v for k, v in r.items()
                     if v and k not in ("hscroll", "fonts", "note",
                                        "connector_at", "quiz_tile_clear",
-                                       "clause_tile_h")}
+                                       "clause_tile_h", "photo_ratio")}
         state = next((s for s in NOTE if name.startswith(s + "_")), None)
         if state and r["note"] != NOTE[state]:
             problems["note"] = "shown" if r["note"] else "missing"

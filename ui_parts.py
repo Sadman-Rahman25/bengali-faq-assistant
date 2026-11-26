@@ -461,19 +461,23 @@ def typing_examples(lang):
             for s, k in said if s]
 
 
-_TYPER_JS = r'''(function () {
+_TYPER_JS = r"""(function () {
   // THE TYPED EXAMPLE in the question box (ui_parts.typing_example). Runs
-  // in the page, once. Only the input's placeholder and the example tag's
-  // words change: never the value, the focus or the Ask button.
-  var W = window, D = document, i = 0, g = [], k = 0, phase = 'hold';
-  var ver = null, stopped = false;
+  // in the page. Only the input's placeholder and the example tag's words
+  // change: never the value, the focus or the Ask button.
+  var W = window, D = document, ME = W.__bfaTypingVersion;
+  var i = 0, g = [], k = 0, phase = 'hold', ver = null, state = '';
+  var found = false, mq = W.matchMedia('(prefers-reduced-motion: reduce)');
   var box = function () {
     return D.querySelector('.st-key-qcard input[type="text"]'); };
   var tag = function () { return D.querySelector('.st-key-qcard .bfa-extag'); };
   var cfg = function () { return W.__bfaTypingCfg || {examples: []}; };
-  var say = function (state, why) {   // for anyone asking why it is still
-    D.documentElement.setAttribute('data-bfa-typing', state);
-    if (why) { W.console.info('[Field Assistant] typed example: ' + why); }
+  var log = function (m) { W.console.info('[Field Assistant] typed example: ' + m); };
+  var say = function (s, why) {   // <html data-bfa-typing>, and the console
+    if (s === state) { return; }
+    state = s;
+    D.documentElement.setAttribute('data-bfa-typing', s);
+    if (why) { log(why); }
   };
   var parts = function (s, lang) {
     // graphemes: a Bangla letter keeps its vowel signs and conjuncts
@@ -494,27 +498,51 @@ _TYPER_JS = r'''(function () {
     });
     return out;
   };
-  function start(c) {       // the server's example is the first, shown
-    ver = c.version; i = 0; phase = 'hold'; say('running');
-    var ex = c.examples[0];
-    g = ex ? parts(ex.text, ex.lang) : []; k = g.length;
-  }
-  function stop(el, why) {  // the whole example back, and no more typing
-    stopped = true;
-    say('stopped', 'stopped -- ' + why);
+  function whole(el) {      // the current example in full, and its tag
     var ex = cfg().examples[i];
-    if (el && ex) { el.setAttribute('placeholder', ex.text); }
-    var t = tag(); if (t && ex) { t.textContent = ex.tag; }
+    if (!ex) { return; }
+    g = parts(ex.text, ex.lang); k = g.length; phase = 'hold';
+    if (el) { el.setAttribute('placeholder', ex.text); }
+    var t = tag(); if (t) { t.textContent = ex.tag; }
+  }
+  function pause(why) {      // at once, not at the next step
+    var el = box();
+    if (W.__bfaTypingVersion !== ME || !el || mq.matches) { return; }
+    if (state !== 'paused') { whole(el); }
+    say('paused', 'paused -- ' + why);
   }
   D.addEventListener('focusin', function (e) {
-    if (e.target === box()) { stop(e.target, 'the box has focus'); } }, true);
+    if (e.target === box()) { pause('the box has focus'); } }, true);
+  D.addEventListener('input', function (e) {
+    if (e.target === box()) { pause('the box has text'); } }, true);
+  log('started (' + ME + ')');
   function tick() {
-    if (stopped) { return; }
+    if (W.__bfaTypingVersion !== ME) { return; }   // a newer copy took over
     var c = cfg(), el = box();
-    if (!el || !c.examples.length) { return W.setTimeout(tick, 600); }
-    if (D.activeElement === el) { return stop(el, 'the box has focus'); }
-    if (el.value) { return stop(el, 'the box has text'); }
-    if (c.version !== ver) { start(c); }
+    if (c.version !== ver) { ver = c.version; i = 0; whole(el); }
+    if (!el || !c.examples.length) {
+      say('waiting', 'waiting for the question box');
+      return W.setTimeout(tick, 600);
+    }
+    if (!found) { found = true; log('found the question box'); }
+    if (mq.matches) {       // AS DESIGNED: one static example; and on the
+      if (state !== 'off-reduced-motion') { whole(el); }   // day the setting
+      say('off-reduced-motion', 'off -- this browser asks for reduced '
+          + 'motion (prefers-reduced-motion: reduce)');     // changes, it runs
+      return W.setTimeout(tick, 1000);
+    }
+    var busy = D.activeElement === el ? 'the box has focus'
+             : (el.value ? 'the box has text' : '');
+    if (busy) {             // paused, the example whole; it resumes later
+      if (state !== 'paused') { whole(el); }
+      say('paused', 'paused -- ' + busy);
+      return W.setTimeout(tick, 400);
+    }
+    if (state !== 'running') {
+      whole(el);
+      say('running', state ? 'running again' : 'running');
+      return W.setTimeout(tick, 1800);
+    }
     var ex = c.examples[i], wait = 70;
     if (phase === 'type') {
       k += 1;
@@ -533,26 +561,21 @@ _TYPER_JS = r'''(function () {
     el.setAttribute('placeholder', g.slice(0, k).join(''));
     W.setTimeout(tick, wait);
   }
-  W.setTimeout(tick, 1800);
-})();'''
+  W.setTimeout(tick, 300);
+})();"""
 
-
+# THE LOADER, in components.html's iframe (same origin: Streamlit's sandbox
+# allows it). It hands the page this language's examples on every run, and
+# injects the script only when the page does not run this version yet -- so
+# reruns add nothing, and a tab left open across a server restart takes the
+# new version (the old copy sees the version change and stops).
 _TYPER = """<script>
 (function () {
   try {
     var P = window.parent;
     P.__bfaTypingCfg = %s;
-    if (P.__bfaTyping) { return; }        // one copy, however many reruns
-    P.__bfaTyping = true;
-    if (P.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      // AS DESIGNED, not a failure: the static example stays. Say so where
-      // someone looking can see it (the page's console and its <html>).
-      P.document.documentElement.setAttribute('data-bfa-typing',
-                                              'off-reduced-motion');
-      P.console.info('[Field Assistant] typed example off: this browser '
-                     + 'asks for reduced motion (prefers-reduced-motion)');
-      return;
-    }
+    if (P.__bfaTypingVersion === %s) { return; }
+    P.__bfaTypingVersion = %s;
     var s = P.document.createElement('script');
     s.textContent = %s;
     P.document.head.appendChild(s);
@@ -566,15 +589,18 @@ _TYPER = """<script>
 def typing_example(lang):
     """The question box types its examples: the placeholder, one grapheme
     at a time, then held, deleted and the next, the tag naming each one's
-    language. Off under reduced motion (the static example stays) and from
-    the moment the box has focus or text. Injected once into the page: the
-    iframe only hands over this language's examples. -> None"""
+    language. Paused while the box has focus or text, and resumed after;
+    one static example under reduced motion (the user's setting, followed
+    live). The page says which on <html data-bfa-typing> and in its
+    console. -> None"""
+    import hashlib
     import json
     import streamlit.components.v1 as components
     ex = typing_examples(lang)
     cfg = json.dumps({"version": lang, "examples": ex}, ensure_ascii=False)
+    version = json.dumps("v-" + hashlib.sha1(_TYPER_JS.encode()).hexdigest()[:8])
     with st.container(key="typer"):
-        components.html(_TYPER % (cfg.replace("</", "<\\/"),
+        components.html(_TYPER % (cfg.replace("</", "<\\/"), version, version,
                                   json.dumps(_TYPER_JS).replace("</", "<\\/")),
                         height=0)
 

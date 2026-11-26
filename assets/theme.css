@@ -414,25 +414,15 @@ header[data-testid="stHeader"] { display: none; }
 .st-key-tile_quiz .bfa-frame { margin-bottom: calc(3% + 20px) !important; }
 .st-key-tile_quiz > [data-testid="stLayoutWrapper"] { margin-top: auto; }
 .st-key-tile_quiz_text { gap: 4px !important; }
-/* BESIDE THE CLAUSE TILE the quiz tile takes that tile's height, never
-   sets it: out of the flow, filling its column, the photo giving way
-   (cropped, not stretched) so the text keeps its place at the foot. */
-@media (min-width: 901px) {
-  .st-key-tile_quiz { position: absolute !important; inset: 0;
-      height: auto !important; min-height: 0 !important;
-      display: grid !important; grid-template-rows: minmax(0, 1fr) auto; }
-  .st-key-tile_quiz > [data-testid="stElementContainer"] { min-height: 0;
-      height: 100%; }
-  .st-key-tile_quiz > [data-testid="stElementContainer"] div { height: 100%; }
-  .st-key-tile_quiz .bfa-frame { display: flex; flex-direction: column;
-      box-sizing: border-box; margin: 4px 6px 30px !important;
-      height: calc(100% - 34px); }
-  .st-key-tile_quiz .bfa-frame img { flex: 1 1 0; min-height: 0;
-      height: auto !important; aspect-ratio: auto; }
-}
+/* THE PHOTO KEEPS 3:2 at every width (2026-11-27): the tile grows to fit
+   it and its text, and the row takes the taller of its two tiles -- a
+   tile's height never squashes the photo (design_screens measures it). */
+.st-key-tile_quiz .bfa-frame img { aspect-ratio: 3 / 2 !important;
+    height: auto !important; object-fit: cover !important;
+    object-position: center 40%; }
 
 /* THE CLAUSE TILE (2026-11-27, rebuilt for older browsers): its box at
-   every width (32px padding, the seam 9px in), its height its content's;
+   every width (32px padding, the seam 9px in), as tall as its row;
    the text above, then one grid row -- the Answer card, an 80px column
    holding the connector, the manual's page -- top-aligned, 1040px at most.
    THE CONNECTOR is one inline SVG in that column, its dots part of it, at
@@ -442,8 +432,7 @@ header[data-testid="stHeader"] { display: none; }
    header is a fixed height). Plain CSS only: no anchor positioning, no
    container query, no :has() (tests/test_css_support.py). Where the tile
    is too narrow for two cards (below) they stack and the connector goes. */
-.st-key-tile_clause { padding: 32px !important; --si: 9px;
-    height: auto !important; min-height: 0 !important; }
+.st-key-tile_clause { padding: 32px !important; --si: 9px; }
 .st-key-tile_clause [data-testid="stMarkdownContainer"] > div:first-child,
 .st-key-tile_clause .stMarkdown > div { width: 100%; }
 .bfa-clause { max-width: 1040px; display: flex; flex-direction: column;
