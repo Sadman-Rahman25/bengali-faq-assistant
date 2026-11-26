@@ -348,6 +348,12 @@ BANGLISH = {
     # this corpus. A product name needing a real pattern still belongs to
     # productmatch.
     "wash": "ওয়াশ",  # noqa: C2 gloss value, never a matcher; the key is Latin
+    # THE HEALTH LOAN'S WORD, for the same reason (2026-11-27): officers type
+    # aroggo, arogya or arogga for আরোগ্য, and such a question reached BM25
+    # with none of the corpus's words for it. Latin keys and a gloss value,
+    # never a matcher; naming the product stays the registry's job
+    # (products.csv name_banglish). tests/test_banglish_glossary.py
+    "aroggo": "আরোগ্য", "arogya": "আরোগ্য", "arogga": "আরোগ্য",
 }
 _WORD_RX = re.compile(r"[A-Za-z][A-Za-z'?]*")
 
