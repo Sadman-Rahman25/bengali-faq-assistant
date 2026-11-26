@@ -44,7 +44,7 @@ header[data-testid="stHeader"] { display: none; }
 .block-container, [data-testid="stMainBlockContainer"] {
     padding: 0 !important; max-width: 100% !important; }
 [data-testid="stMainBlockContainer"] > [data-testid="stVerticalBlock"] {
-    gap: 0; }
+    gap: 0; position: relative; }   /* the switches' frame (.st-key-prefs) */
 /* Streamlit trims a markdown paragraph's margin with -16px; these blocks
    are sections, not paragraphs. */
 [data-testid="stMarkdownContainer"] { margin-bottom: 0 !important; }
@@ -137,13 +137,13 @@ header[data-testid="stHeader"] { display: none; }
 [data-testid="stTabsScrollLeft"] svg, [data-testid="stTabsScrollRight"] svg {
     color: var(--top-ink) !important; }
 
-/* THE SWITCHES on the tab row's right end: the strip takes no height. */
-[data-testid="stLayoutWrapper"]:has(> .st-key-prefs) {
-    position: relative; z-index: 7; height: 0 !important;
-    min-height: 0 !important; overflow: visible; pointer-events: none; }
-.st-key-prefs { margin-top: calc((var(--head-h) - 38px) / 2) !important;
-    align-items: center !important; gap: 10px !important;
-    padding-right: var(--edge);
+/* THE SWITCHES on the tab row's right end, out of the flow: they take no
+   room, so the tab row starts at the top (no :has() on their wrapper --
+   Firefox before 121 has none -- and no height to fight Streamlit's). */
+.st-key-prefs { position: absolute !important; z-index: 7; left: 0;
+    right: 0; top: calc((var(--head-h) - 38px) / 2);
+    margin: 0 !important; align-items: center !important;
+    gap: 10px !important; padding-right: var(--edge);
     pointer-events: none; }
 .st-key-prefs > * { pointer-events: auto; }
 /* THE LANGUAGE: one pill, no border -- glass on the band; the chosen
@@ -383,8 +383,11 @@ header[data-testid="stHeader"] { display: none; }
 .st-key-tiles [data-testid="stHorizontalBlock"] { gap: 16px !important;
     align-items: stretch; }
 .st-key-tiles [data-testid="stHorizontalBlock"] + [data-testid="stHorizontalBlock"] { margin-top: -12px; }
+/* Each tile's wrappers by their place, not :has(): a column holds a
+   block holding the tile's wrapper. */
+.st-key-tiles [data-testid="stColumn"] { position: relative; }
 .st-key-tiles [data-testid="stColumn"] > [data-testid="stVerticalBlock"],
-.st-key-tiles [data-testid="stColumn"] [data-testid="stLayoutWrapper"]:has(> [class*="st-key-tile_"]) {
+.st-key-tiles [data-testid="stColumn"] > [data-testid="stVerticalBlock"] > [data-testid="stLayoutWrapper"] {
     height: 100%; }
 .st-key-tile_clause, .st-key-tile_quiz, .st-key-tile_topic, .st-key-tile_talk {
     border-radius: 24px; padding: 28px; min-height: 320px; height: 100%;
@@ -393,8 +396,8 @@ header[data-testid="stHeader"] { display: none; }
 .st-key-tile_clause:hover, .st-key-tile_quiz:hover, .st-key-tile_talk:hover {
     transform: translateY(-4px); box-shadow: var(--shadow-hover); }
 .st-key-tile_clause { background: var(--surface-2); justify-content: center; }
-.st-key-tile_topic > [data-testid="stLayoutWrapper"]:has(> .st-key-topic_chips) {
-    margin-top: auto; }
+/* the chips' row is the tile's one wrapper */
+.st-key-tile_topic > [data-testid="stLayoutWrapper"] { margin-top: auto; }
 .st-key-tile_quiz { background: var(--tint); --seam-c: var(--seam-pink);
     padding: 24px 24px 18px; }
 .st-key-tile_topic { background: var(--inverse); color: var(--inverse-ink);
@@ -409,76 +412,95 @@ header[data-testid="stHeader"] { display: none; }
    24px clear -- the frame's low corner drops about 2.6% of its width
    below its box, and the tile's gap is 12px (design_screens measures it). */
 .st-key-tile_quiz .bfa-frame { margin-bottom: calc(3% + 20px) !important; }
-.st-key-tile_quiz > [data-testid="stLayoutWrapper"]:has(> .st-key-tile_quiz_text) {
-    margin-top: auto; }
+.st-key-tile_quiz > [data-testid="stLayoutWrapper"] { margin-top: auto; }
 .st-key-tile_quiz_text { gap: 4px !important; }
+/* BESIDE THE CLAUSE TILE the quiz tile takes that tile's height, never
+   sets it: out of the flow, filling its column, the photo giving way
+   (cropped, not stretched) so the text keeps its place at the foot. */
+@media (min-width: 901px) {
+  .st-key-tile_quiz { position: absolute !important; inset: 0;
+      height: auto !important; min-height: 0 !important;
+      display: grid !important; grid-template-rows: minmax(0, 1fr) auto; }
+  .st-key-tile_quiz > [data-testid="stElementContainer"] { min-height: 0;
+      height: 100%; }
+  .st-key-tile_quiz > [data-testid="stElementContainer"] div { height: 100%; }
+  .st-key-tile_quiz .bfa-frame { display: flex; flex-direction: column;
+      box-sizing: border-box; margin: 4px 6px 30px !important;
+      height: calc(100% - 34px); }
+  .st-key-tile_quiz .bfa-frame img { flex: 1 1 0; min-height: 0;
+      height: auto !important; aspect-ratio: auto; }
+}
 
-/* THE CLAUSE TILE (2026-11-27): its box at every width (32px padding,
-   the seam 9px in); the text above, then the Answer card and the manual's
-   page side by side, top-aligned, 80px apart, 1040px at most. THE
-   CONNECTOR joins a dot on the card's right edge, at its middle, to a dot
-   on the page's left edge, level with the heading: each dot belongs to its
-   card, and the stitch is drawn to the two dots by anchor positioning, so
-   it cannot drift. Where the tile is too narrow for two cards they stack
-   and the connector goes. */
+/* THE CLAUSE TILE (2026-11-27, rebuilt for older browsers): its box at
+   every width (32px padding, the seam 9px in), its height its content's;
+   the text above, then one grid row -- the Answer card, an 80px column
+   holding the connector, the manual's page -- top-aligned, 1040px at most.
+   THE CONNECTOR is one inline SVG in that column, its dots part of it, at
+   FIXED offsets: it starts 40px down, on the card's right edge beside the
+   "Answer" label (whose middle is held at 40px), and ends 72px down, on
+   the page's left edge level with the heading's first line (the page's
+   header is a fixed height). Plain CSS only: no anchor positioning, no
+   container query, no :has() (tests/test_css_support.py). Where the tile
+   is too narrow for two cards (below) they stack and the connector goes. */
 .st-key-tile_clause { padding: 32px !important; --si: 9px;
-    container-type: inline-size; }
+    height: auto !important; min-height: 0 !important; }
 .st-key-tile_clause [data-testid="stMarkdownContainer"] > div:first-child,
 .st-key-tile_clause .stMarkdown > div { width: 100%; }
 .bfa-clause { max-width: 1040px; display: flex; flex-direction: column;
     gap: 28px; }
-.bfa-clause-row { position: relative; display: grid; align-items: start;
+.bfa-clause-row { display: grid; align-items: start;
     grid-template-columns: minmax(0, 1fr) 80px minmax(0, 1fr); }
-.bfa-clause-row > .bfa-ans-card { grid-column: 1; }
-.bfa-clause-row > .bfa-sheets { grid-column: 3; }
 .bfa-tile-text { display: flex; flex-direction: column; gap: 10px; }
+/* 1px border + 29px + half the 20px label line: the label's middle 40px down */
 .bfa-ans-card { position: relative; z-index: 1;
     background: var(--card); border: 1px solid var(--line);
-    border-radius: 14px; padding: 14px 16px;
+    border-radius: 14px; padding: 29px 16px 16px;
     box-shadow: var(--shadow-item); display: flex; flex-direction: column; gap: 8px; }
-.bfa-dot { position: absolute; z-index: 3; width: 8px; height: 8px;
-    border-radius: 50%; background: var(--accent); }
-/* the dot's centre on the card's outer edge: half the dot and the 1px border */
-.bfa-dot.s { right: -5px; top: calc(50% - 4px); anchor-name: --bfa-start; }
-.bfa-pagecard .hd { position: relative; }
-.bfa-dot.e { left: calc(-1 * var(--pp) - 5px); top: calc(50% - 4px);
-    anchor-name: --bfa-end; }
-.bfa-conn { position: absolute; z-index: 2; pointer-events: none;
-    left: anchor(--bfa-start center); right: anchor(--bfa-end center); }
-.bfa-conn.down { top: anchor(--bfa-start center); bottom: anchor(--bfa-end center); }
-.bfa-conn.up { top: anchor(--bfa-end center); bottom: anchor(--bfa-start center); }
-.bfa-conn svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.bfa-conn { position: relative; z-index: 2; height: 80px;
+    pointer-events: none; }
+.bfa-conn svg { display: block; width: 80px; height: 80px; overflow: visible; }
 .bfa-conn path { fill: none; stroke: var(--accent); stroke-width: 2;
     stroke-dasharray: 8 5 2 5; stroke-linecap: round; }
-@supports not (anchor-name: --a) { .bfa-conn { display: none; } }
-@container (max-width: 559px) {
-  .bfa-clause-row { grid-template-columns: minmax(0, 1fr); gap: 24px; }
-  .bfa-clause-row > .bfa-sheets { grid-column: 1; }
-  .bfa-dot, .bfa-conn { display: none; }
+.bfa-conn circle { fill: var(--accent); }
+/* Too narrow for two cards side by side (each under about 280px): they
+   stack and the connector goes -- phones, and the tile beside the quiz
+   between 901px and 1115px. Viewport queries: no container query. */
+@media (max-width: 751px), (min-width: 901px) and (max-width: 1115px) {
+  .bfa-clause-row { grid-template-columns: minmax(0, 1fr); row-gap: 24px; }
+  .bfa-conn { display: none; }
 }
-.bfa-ans-card .k { font-size: 12px; font-weight: 700; color: var(--accent); }
+.bfa-ans-card .k { font-size: 12px; font-weight: 700; color: var(--accent);
+    line-height: 20px; }
 .bfa-ans-card .v { font-size: 15px; line-height: 1.45; color: var(--ink); }
 .bfa-ans-card .v.bn { line-height: 1.6; }
 .bfa-from { align-self: flex-start; display: inline-flex; align-items: center;
     font-size: 12px; font-weight: 700; color: var(--accent);
     background: var(--tint); padding: 4px 10px; border-radius: 999px; }
 .bfa-from .sq { width: 7px; height: 7px; border-radius: 2px; }
-/* THE MANUAL'S PAGE on two fanned sheets, +4deg and -3deg. */
+/* THE MANUAL'S PAGE on two fanned sheets: a box around the page alone,
+   the sheets inside it at inset 0 -- the page's own size, never more --
+   behind it, turned +4deg and -3deg. */
 .bfa-sheets { position: relative; z-index: 1; }
-.bfa-sheets .sheet { position: absolute; inset: 0; background: var(--card);
-    border: 1px solid var(--line); border-radius: 8px;
-    box-shadow: var(--shadow-tile); }
+.bfa-sheets .sheet { position: absolute; inset: 0; z-index: 0;
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 8px; box-shadow: var(--shadow-tile); }
 .bfa-sheets .sheet.a { transform: translate(10px, 6px) rotate(4deg); }
 .bfa-sheets .sheet.b { transform: translate(-6px, 4px) rotate(-3deg); }
-.bfa-pagecard { --pp: 22px; position: relative; background: var(--card);
+/* fixed metrics above the heading: 1px + 20px + the 28px header + 10px,
+   then a 26px line -- the heading's first line centred 72px down */
+.bfa-pagecard { position: relative; z-index: 1; background: var(--card);
     border: 1px solid var(--line); border-radius: 8px;
-    padding: 20px var(--pp); box-shadow: var(--shadow-tile); display: flex;
+    padding: 20px 22px; box-shadow: var(--shadow-tile); display: flex;
     flex-direction: column; gap: 10px; }
 .bfa-pagecard .top { display: flex; justify-content: space-between; gap: 8px;
+    box-sizing: border-box; height: 28px; line-height: 17px;
     font-size: 12px; color: var(--muted); padding-bottom: 10px;
-    border-bottom: 1px solid var(--line); }
+    border-bottom: 1px solid var(--line); white-space: nowrap; }
+.bfa-pagecard .top > span:first-child { min-width: 0; overflow: hidden;
+    text-overflow: ellipsis; }
 .bfa-pagecard .top .sq { width: 8px; height: 8px; border-radius: 2px; }
-.bfa-pagecard .hd { margin: 0 !important; font-size: 17px !important; font-weight: 700; }
+.bfa-pagecard .hd { margin: 0 !important; font-size: 17px !important;
+    line-height: 26px !important; font-weight: 700; }
 .bfa-pagecard .ex { margin: 0 !important; font-size: 14px !important;
     line-height: 1.8 !important; color: var(--muted); }
 .hl { background: var(--hl); color: var(--hl-ink); padding: 2px 0;
@@ -687,8 +709,13 @@ header[data-testid="stHeader"] { display: none; }
 .st-key-tabs .st-key-manual [data-testid="stTab"][aria-selected="true"]::after {
     display: none; }
 .st-key-manual [data-testid="stTabPanel"] { padding-top: 12px !important; }
+/* a column, so the short excerpt -- after the whole clause's details in
+   the markup, for the ~ rule below -- still reads above it */
 .bfa-page { background: var(--card); border: 1px solid var(--line);
-    border-radius: 18px; padding: 22px 24px; }
+    border-radius: 18px; padding: 22px 24px;
+    display: flex; flex-direction: column; }
+.bfa-page > .bfa-excerpt { order: 1; }
+.bfa-page > .bfa-whole { order: 2; }
 .bfa-page-top { display: flex; flex-wrap: wrap; justify-content: space-between;
     gap: 4px 12px; padding-bottom: 12px; margin-bottom: 14px;
     border-bottom: 1px solid var(--line); }
@@ -710,7 +737,7 @@ header[data-testid="stHeader"] { display: none; }
 .bfa-page .bfa-whole summary::before { content: "+"; display: inline-block;
     width: 1.2em; text-decoration: none; }
 .bfa-page .bfa-whole[open] summary::before { content: "−"; }
-.bfa-page:has(.bfa-whole[open]) > .bfa-excerpt { display: none; }
+.bfa-page > .bfa-whole[open] ~ .bfa-excerpt { display: none; }
 .bfa-whole:focus-within summary, .bfa-other summary:focus-visible {
     outline: 2px solid var(--brand); outline-offset: 3px; border-radius: 6px; }
 .bfa-whole[open] .bfa-excerpt { margin-top: 6px; font-size: 16px;
@@ -799,7 +826,8 @@ header[data-testid="stHeader"] { display: none; }
    and turned to point down closed and up open, in magenta. */
 .st-key-faq_list [data-testid="stExpander"] summary > span { flex: 1 1 auto;
     display: flex; align-items: center; gap: 12px; }
-.st-key-faq_list [data-testid="stExpander"] summary > span > :has(> [data-testid="stIconMaterial"]) {
+/* the arrow's wrapper is the row's first child */
+.st-key-faq_list [data-testid="stExpander"] summary > span > :first-child {
     order: 2; margin-left: auto; flex: none; }
 .st-key-faq_list [data-testid="stExpander"] summary [data-testid="stIconMaterial"] {
     color: var(--accent) !important; transform: rotate(90deg); transition: transform .2s; }
@@ -1139,9 +1167,8 @@ details:not([open]) [data-testid="stExpanderDetails"] { display: none; }
   /* THE HEADER: the logo, the short language pill and the theme button. */
   .bfa-logo { width: 68px; margin-right: 0; }
   .bfa-divider, .bfa-appname { display: none; }
-  [data-testid="stLayoutWrapper"]:has(> .st-key-prefs) {
-      margin-top: calc(-1 * var(--head-h)); height: var(--head-h) !important; }
-  .st-key-prefs { margin-top: 0 !important; height: var(--head-h);
+  /* in the logo row, at the top */
+  .st-key-prefs { top: 0; height: var(--head-h) !important;
       padding: 0 var(--g) !important; justify-content: flex-end !important; }
   .st-key-prefs button[role="radio"] { min-height: 38px !important; padding: 0 12px !important; }
   .st-key-prefs button[role="radio"]:last-child p { font-size: 0 !important; }
@@ -1278,7 +1305,7 @@ details:not([open]) [data-testid="stExpanderDetails"] { display: none; }
   /* An answered tile: its tag under the option, never squeezing it. */
   .qz-tile { grid-template-columns: 30px minmax(0, 1fr); gap: 2px 12px; }
   .qz-tile .qz-key { width: 30px; height: 30px; }
-  .qz-tile:has(.tag:not(:empty)) .qz-key { grid-row: span 2; }
+  .qz-tile.tagged .qz-key { grid-row: span 2; }
   .qz-tile .tag { grid-column: 2; font-size: 13px; white-space: normal; }
   .qz-tile, [data-testid="stMain"] [class*="st-key-qz_tiles_"] [data-testid="stBaseButton-secondary"] {
       min-height: 72px; padding: 12px 16px !important; }
@@ -1348,9 +1375,9 @@ details:not([open]) [data-testid="stExpanderDetails"] { display: none; }
       right: calc(var(--side) / 2 - var(--lotus-w) / 2 + 14px); }
   /* The quiz: the question and its explanation keep their measure;
      "This round" takes the rest. */
-  .st-key-quiz [data-testid="stHorizontalBlock"]:has(.st-key-qz_side) > [data-testid="stColumn"]:first-child {
+  .st-key-quiz > [data-testid="stLayoutWrapper"] > [data-testid="stHorizontalBlock"] > [data-testid="stColumn"]:first-child {
       flex: 0 1 820px !important; width: auto !important; min-width: 0; }
-  .st-key-quiz [data-testid="stHorizontalBlock"]:has(.st-key-qz_side) > [data-testid="stColumn"]:last-child {
+  .st-key-quiz > [data-testid="stLayoutWrapper"] > [data-testid="stHorizontalBlock"] > [data-testid="stColumn"]:last-child {
       flex: 1 1 0 !important; width: auto !important; min-width: 0; }
   .qz-exp { max-width: 75ch; }
 }

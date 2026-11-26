@@ -337,8 +337,9 @@ def test_the_quiz_is_one_question_at_a_time():
                      if o != first["correct"])
         at.button(key=f"qz_opt_{first['id']}_{wrong}").click().run()
         md = _md(at)
-        assert 'class="qz-tile wrong"' in md and "Your answer" in md
-        assert 'class="qz-tile right"' in md and "Right answer" in md
+        # a tile with its tag in words is "tagged" (theme.css, no :has())
+        assert 'class="qz-tile wrong tagged"' in md and "Your answer" in md
+        assert 'class="qz-tile right tagged"' in md and "Right answer" in md
         assert "Not this time." in md and "0/1 right so far" in _text(md)
         assert not [b for b in at.button if (b.key or "").startswith("qz_opt_")]
         at.button(key="qz_next").click().run()
@@ -347,7 +348,7 @@ def test_the_quiz_is_one_question_at_a_time():
         right = second["options"].index(second["correct"])
         at.button(key=f"qz_opt_{second['id']}_{right}").click().run()
         md = _md(at)
-        assert 'class="qz-tile both"' in md and "1/2 right so far" in _text(md)
+        assert 'class="qz-tile both tagged"' in md and "1/2 right so far" in _text(md)
         at.button(key="qz_restart").click().run()
         assert at.session_state["quiz_answers"] == {}
         assert len(at.session_state["quiz_ids"]) == len(ids)

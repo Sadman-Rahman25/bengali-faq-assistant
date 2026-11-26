@@ -301,12 +301,15 @@ def _clause_tile_html(lang):
     v = faq.view(row, lang, app.manifest()[1])
     alang = v["lang_used"]
     sq = f'<i class="sq {prog}" aria-hidden="true"></i>'
-    # THE CONNECTOR: a dot on each card, and the stitch between them drawn
-    # to the dots (theme.css). Two stitches, one per direction: only the one
-    # whose start is above its end has any height.
-    stitch = ('<span class="bfa-conn {0}" aria-hidden="true"><svg viewBox='
-              '"0 0 100 100" preserveAspectRatio="none" focusable="false">'
-              '<path d="{1}" vector-effect="non-scaling-stroke"/></svg></span>')
+    # THE CONNECTOR: one SVG in the 80px column between the cards, its
+    # dots part of it -- from the card's edge 40px down (the "Answer"
+    # label) to the page's edge 72px down (the heading). theme.css holds
+    # both offsets fixed.
+    stitch = ('<div class="bfa-conn" aria-hidden="true"><svg width="80" '
+              'height="80" viewBox="0 0 80 80" focusable="false">'
+              '<path d="M0 40 C 40 40, 40 72, 80 72"/>'
+              '<circle cx="0" cy="40" r="4"/><circle cx="80" cy="72" r="4"/>'
+              '</svg></div>')
     return (
         '<div class="bfa-clause">'
         f'<div class="bfa-tile-text"><h3 class="bfa-h3">'
@@ -317,18 +320,15 @@ def _clause_tile_html(lang):
         f'<span class="k">{esc(t("tile_answer", lang))}</span>'
         f'<span class="v bfa-tile-ans {alang}" lang="{alang}">{esc(_first_line(v["answer"]))}</span>'
         f'<span class="bfa-from">{sq}{esc(t("tile_from", lang, prog=t(f"prog_{prog}", lang), clause=app.n(clause, lang)))}</span>'
-        '<i class="bfa-dot s" aria-hidden="true"></i></div>'
+        '</div>' + stitch +
         '<div class="bfa-sheets"><span class="sheet a" aria-hidden="true"></span>'
         '<span class="sheet b" aria-hidden="true"></span>'
         '<div class="bfa-pagecard">'
         f'<div class="top"><span>{sq}{esc(_manual_name(mid, lang))}</span>'
         f'<span>§ {esc(app.n(clause, lang))}</span></div>'
-        f'<p class="hd bn" lang="bn"><span class="hl">{esc(head)}</span>'
-        '<i class="bfa-dot e" aria-hidden="true"></i></p>'
+        f'<p class="hd bn" lang="bn"><span class="hl">{esc(head)}</span></p>'
         f'<p class="ex bn" lang="bn">{esc(excerpt)}</p></div></div>'
-        + stitch.format("down", "M0 0 C 55 0, 45 100, 100 100")
-        + stitch.format("up", "M0 100 C 55 100, 45 0, 100 0")
-        + '</div></div>')
+        '</div></div>')
 
 
 def open_topic(filt, query, lang):
@@ -471,30 +471,49 @@ _TYPER_JS = r'''(function () {
     return D.querySelector('.st-key-qcard input[type="text"]'); };
   var tag = function () { return D.querySelector('.st-key-qcard .bfa-extag'); };
   var cfg = function () { return W.__bfaTypingCfg || {examples: []}; };
+  var say = function (state, why) {   // for anyone asking why it is still
+    D.documentElement.setAttribute('data-bfa-typing', state);
+    if (why) { W.console.info('[Field Assistant] typed example: ' + why); }
+  };
   var parts = function (s, lang) {
-    try {   // graphemes: a Bangla letter keeps its vowel signs and conjuncts
+    // graphemes: a Bangla letter keeps its vowel signs and conjuncts
+    if (W.Intl && Intl.Segmenter) {
       return Array.from(new Intl.Segmenter(lang, {granularity: 'grapheme'})
                         .segment(s), function (x) { return x.segment; });
-    } catch (e) { return Array.from(s); }
+    }
+    // Firefox before 125 has no Intl.Segmenter: marks (vowel signs, the
+    // virama) join the letter before, and a letter after a virama or a
+    // joiner joins too -- conjuncts stay whole
+    var out = [];
+    Array.from(s).forEach(function (ch) {
+      var last = out.length ? out[out.length - 1] : '';
+      if (last && (/\p{M}/u.test(ch) || ch === '\u200d' || ch === '\u200c'
+                   || /[\u09cd\u200d]$/.test(last))) {
+        out[out.length - 1] = last + ch;
+      } else { out.push(ch); }
+    });
+    return out;
   };
   function start(c) {       // the server's example is the first, shown
-    ver = c.version; i = 0; phase = 'hold';
+    ver = c.version; i = 0; phase = 'hold'; say('running');
     var ex = c.examples[0];
     g = ex ? parts(ex.text, ex.lang) : []; k = g.length;
   }
-  function stop(el) {       // the whole example back, and no more typing
+  function stop(el, why) {  // the whole example back, and no more typing
     stopped = true;
+    say('stopped', 'stopped -- ' + why);
     var ex = cfg().examples[i];
     if (el && ex) { el.setAttribute('placeholder', ex.text); }
     var t = tag(); if (t && ex) { t.textContent = ex.tag; }
   }
   D.addEventListener('focusin', function (e) {
-    if (e.target === box()) { stop(e.target); } }, true);
+    if (e.target === box()) { stop(e.target, 'the box has focus'); } }, true);
   function tick() {
     if (stopped) { return; }
     var c = cfg(), el = box();
     if (!el || !c.examples.length) { return W.setTimeout(tick, 600); }
-    if (D.activeElement === el || el.value) { return stop(el); }
+    if (D.activeElement === el) { return stop(el, 'the box has focus'); }
+    if (el.value) { return stop(el, 'the box has text'); }
     if (c.version !== ver) { start(c); }
     var ex = c.examples[i], wait = 70;
     if (phase === 'type') {
@@ -525,11 +544,21 @@ _TYPER = """<script>
     P.__bfaTypingCfg = %s;
     if (P.__bfaTyping) { return; }        // one copy, however many reruns
     P.__bfaTyping = true;
-    if (P.matchMedia('(prefers-reduced-motion: reduce)').matches) { return; }
+    if (P.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      // AS DESIGNED, not a failure: the static example stays. Say so where
+      // someone looking can see it (the page's console and its <html>).
+      P.document.documentElement.setAttribute('data-bfa-typing',
+                                              'off-reduced-motion');
+      P.console.info('[Field Assistant] typed example off: this browser '
+                     + 'asks for reduced motion (prefers-reduced-motion)');
+      return;
+    }
     var s = P.document.createElement('script');
     s.textContent = %s;
     P.document.head.appendChild(s);
-  } catch (e) { /* no page to reach: the static example stays */ }
+  } catch (e) {     // no page to reach: the static example stays
+    console.warn('[Field Assistant] typed example: cannot reach the page', e);
+  }
 })();
 </script>"""
 
@@ -823,10 +852,12 @@ def page_card_html(cid, lang):
         short, more = _excerpt(text)
         body = f'<div class="bfa-excerpt" lang="bn">{esc(short)}</div>'
         if more:
-            body += ('<details class="bfa-whole"><summary>'
-                     f'{esc(t("clause_open", lang))}</summary>'
-                     f'<div class="bfa-excerpt" lang="bn">{esc(text)}</div>'
-                     '</details>')
+            # the details FIRST in the markup, so an open one hides the
+            # short excerpt with a sibling rule (theme.css orders them back)
+            body = ('<details class="bfa-whole"><summary>'
+                    f'{esc(t("clause_open", lang))}</summary>'
+                    f'<div class="bfa-excerpt" lang="bn">{esc(text)}</div>'
+                    '</details>') + body
     else:
         body = f'<p class="bfa-note">{esc(t("clause_missing", lang))}</p>'
     return ('<div class="bfa-page">'
@@ -1137,7 +1168,8 @@ def _tile_html(i, option, state, lang, olang="bn"):
            "wrong": "quiz_your_answer"}.get(state)
     tick = '<span aria-hidden="true">✓ </span>' if state in ("right", "both") else ""
     word = f'<span class="tag">{tick}{esc(t(tag, lang))}</span>' if tag else '<span class="tag"></span>'
-    return (f'<div class="qz-tile {state or "dim"}"><span class="qz-key">{"ABCD"[i]}</span>'
+    tagged = " tagged" if tag else ""      # theme.css: its key spans two rows
+    return (f'<div class="qz-tile {state or "dim"}{tagged}"><span class="qz-key">{"ABCD"[i]}</span>'
             f'<span class="qz-opt" lang="{olang}">{esc(option)}</span>{word}</div>')
 
 

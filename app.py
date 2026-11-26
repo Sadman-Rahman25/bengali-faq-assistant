@@ -1252,6 +1252,9 @@ def ask_controls(lang, followup=False):
                 t("followup_label" if followup else "input_label", lang),
                 key="q", max_chars=MAX_QUESTION_CHARS,
                 placeholder=t("input_placeholder", lang),
+                # no browser autofill: the box starts empty, the typed
+                # example only ever its placeholder
+                autocomplete="off",
                 label_visibility="visible" if followup else "collapsed")
             st.form_submit_button(t("submit", lang), type="primary",
                                   key="ask_submit", on_click=submitted)

@@ -30,11 +30,15 @@ these checks:
              the framed photo are opaque and in front of it, as the
              locked reference places it
   logo       nothing inside the logo's clear space (BRAND.md 2.3)
-  connector  the clause tile's two dots on their cards' edges -- the start
-             on the Answer card's right edge at its middle, the end on the
-             page's left edge level with the heading -- and the drawn
-             stitch running dot to dot, 4px (2026-11-27); report.json keeps
-             the measured offsets as connector_at
+  connector  the clause tile's connector, one SVG with its dots: the start
+             on the Answer card's right edge beside its label, 40px down;
+             the end on the page's left edge level with the heading's first
+             line; 4px (2026-11-27); report.json keeps the offsets as
+             connector_at
+  tiles      the clause tile under 520px tall at 1280px, and the quiz tile
+             beside it (above 900px) the same height; report.json keeps
+             clause_tile_h
+  qbox       the question box's value empty on first load
   quiz_tile  24px clear between the quiz tile's tilted photo and its
              heading, at every width
   edges      above 640px, the header, the hero, the question card, every
@@ -407,39 +411,50 @@ CHECK_JS = r"""() => {
       if (r.width && hit(r, zone)) out.logo.push({el: el.tagName + ' ' + (el.textContent || '').trim().slice(0, 30)});
     }
   }
-  // THE CLAUSE TILE'S CONNECTOR: each dot on its card's edge, and the
-  // drawn stitch from one dot to the other (4px). Only where the cards sit
-  // side by side; stacked, the dots are hidden and nothing is measured.
+  // THE CLAUSE TILE'S CONNECTOR: one SVG in the 80px column between the
+  // cards, its dots part of it -- the start on the Answer card's right edge
+  // beside the "Answer" label, 40px down; the end on the page's left edge,
+  // level with the heading's first line (4px). Only where the cards sit
+  // side by side; stacked, the SVG is hidden and nothing is measured.
   out.connector = [];
   const one = sel => { const e = document.querySelector(sel);
                        return e && visible(e) ? e.getBoundingClientRect() : null; };
   const ans = one('.bfa-clause-row .bfa-ans-card'),
+        lab = one('.bfa-clause-row .bfa-ans-card .k'),
         pg = one('.bfa-clause-row .bfa-pagecard'),
-        hl = one('.bfa-clause-row .bfa-pagecard .hl'),
-        ds = one('.bfa-dot.s'), de = one('.bfa-dot.e');
-  if (ans && pg && hl && ds && de) {
+        hlEl = document.querySelector('.bfa-clause-row .bfa-pagecard .hl'),
+        dots = [...document.querySelectorAll('.bfa-clause-row .bfa-conn circle')]
+          .filter(e => visible(e)).map(e => e.getBoundingClientRect());
+  if (ans && lab && pg && hlEl && dots.length === 2) {
     const mid = r => [(r.left + r.right) / 2, (r.top + r.bottom) / 2];
-    const [sx, sy] = mid(ds), [ex, ey] = mid(de);
-    const at = {start_x: sx - ans.right, start_y: sy - (ans.top + ans.bottom) / 2,
-                end_x: ex - pg.left, end_y: ey - (hl.top + hl.bottom) / 2};
-    const drawn = [...document.querySelectorAll('.bfa-clause-row .bfa-conn')]
-      .filter(e => visible(e)).map(e => e.getBoundingClientRect())
-      .filter(r => r.height >= 1);
-    if (drawn.length === 1) {
-      const c = drawn[0];
-      Object.assign(at, {stitch_left: c.left - sx, stitch_right: c.right - ex,
-                         stitch_top: c.top - Math.min(sy, ey),
-                         stitch_bottom: c.bottom - Math.max(sy, ey)});
-    } else if (Math.abs(sy - ey) >= 1) {
-      at.stitch = drawn.length + ' drawn';
-    }
-    for (const k of Object.keys(at))
-      if (typeof at[k] === 'number') at[k] = Math.round(at[k] * 10) / 10;
+    const [sx, sy] = mid(dots[0]), [ex, ey] = mid(dots[1]);
+    const line = hlEl.getClientRects()[0];
+    const at = {start_x: sx - ans.right,
+                start_y: sy - (lab.top + lab.bottom) / 2,
+                start_40: sy - ans.top - 40,
+                end_x: ex - pg.left,
+                end_y: ey - (line.top + line.bottom) / 2};
+    for (const k of Object.keys(at)) at[k] = Math.round(at[k] * 10) / 10;
     out.connector_at = at;
-    const off = Object.entries(at)
-      .filter(([, v]) => typeof v !== 'number' || Math.abs(v) > 4);
+    const off = Object.entries(at).filter(([, v]) => Math.abs(v) > 4);
     if (off.length) out.connector.push(Object.fromEntries(off));
   }
+  // THE TILES' HEIGHTS: the clause tile's is its content's, under 520px at
+  // 1280px; beside it (above 900px) the quiz tile's is the same.
+  out.tiles = [];
+  const ct = one('.st-key-tile_clause'), qt = one('.st-key-tile_quiz');
+  if (ct) {
+    out.clause_tile_h = Math.round(ct.height);
+    if (innerWidth === 1280 && ct.height >= 520)
+      out.tiles.push({clause_tile_h: out.clause_tile_h, limit: 520});
+    if (qt && innerWidth > 900 && Math.abs(qt.height - ct.height) > 1)
+      out.tiles.push({quiz_tile_h: Math.round(qt.height),
+                      clause_tile_h: out.clause_tile_h});
+  }
+  // THE QUESTION BOX starts empty: the example is only ever its placeholder.
+  out.qbox = [];
+  const qb = document.querySelector('.st-key-qcard input[type="text"]');
+  if (qb && qb.value) out.qbox.push({value: qb.value});
   // THE QUIZ TILE: the heading 24px clear of the tilted photo's low corner.
   out.quiz_tile = [];
   const fr = one('.st-key-tile_quiz .bfa-frame'),
@@ -551,7 +566,11 @@ class Server:
         shutil.rmtree(self.dir, ignore_errors=True)
 
 
-def _browser(p):
+def _browser(p, which=None):
+    """Edge (or Playwright's Chromium) by default; "chromium", "firefox" or
+    "webkit" for that engine (python -m playwright install firefox webkit)."""
+    if which:
+        return getattr(p, which).launch(headless=True)
     for kw in ({"channel": "msedge"}, {}):
         try:
             return p.chromium.launch(headless=True, **kw)
@@ -574,10 +593,22 @@ def _open(page, url, state):
         page.wait_for_selector(".qz-grid", state="visible")
     if state == "quiz_start":
         page.wait_for_selector('[class*="st-key-qz_tiles"]', state="visible")
-    page.wait_for_timeout(400)
+    _settle(page)
 
 
-def run(states, langs, themes, sizes, dom=None, out=None):
+def _settle(page):
+    """No rerun in progress, twice over: a check made mid-rerun measured
+    the page with half its theme swapped (WebKit, 2026-11-27)."""
+    for _ in range(2):
+        page.wait_for_timeout(400)
+        page.wait_for_function(
+            """() => !document.querySelector('[data-stale="true"]')
+                  && !document.querySelector('[data-testid="stStatusWidget"]')""",
+            timeout=120000)
+    page.wait_for_function("() => document.fonts.ready.then(() => true)")
+
+
+def run(states, langs, themes, sizes, dom=None, out=None, which=None):
     """`out`: another folder for the full-page shots only (no fold shot)."""
     from playwright.sync_api import sync_playwright
     import ui_strings
@@ -587,7 +618,7 @@ def run(states, langs, themes, sizes, dom=None, out=None):
     report = {}
     try:
         with sync_playwright() as p:
-            browser = _browser(p)
+            browser = _browser(p, which)
             for size in sizes:
                 for state, params in states.items():
                     for lang in langs:
@@ -604,7 +635,8 @@ def run(states, langs, themes, sizes, dom=None, out=None):
                                 print(page.evaluate(DOM_JS))
                                 page.close()
                                 return {}
-                            name = f"{state}_{lang}_{theme}_{size}"
+                            name = (f"{state}_{lang}_{theme}_{size}"
+                                    + (f"_{which}" if which else ""))
                             report[name] = page.evaluate(CHECK_JS)
                             report[name]["note"] = page.evaluate(
                                 NOTE_JS, ui_strings.STRINGS["abstain_head"][lang])
@@ -637,6 +669,8 @@ def main(argv=None):
                     choices=list(SIZES))
     ap.add_argument("--dom", help="print the condensed DOM of one state")
     ap.add_argument("--out", help="write the full-page shots here instead")
+    ap.add_argument("--browser", choices=["chromium", "firefox", "webkit"],
+                    help="this engine (names end _<engine>); default Edge")
     args = ap.parse_args(argv)
     os.chdir(ROOT)
     every = {**STATES, **EXTRA}
@@ -645,14 +679,16 @@ def main(argv=None):
             dom=True)
         return 0
     states = {k: every[k] for k in (args.only or STATES)}
-    report = run(states, args.lang, args.theme, args.size, out=args.out)
+    report = run(states, args.lang, args.theme, args.size, out=args.out,
+                 which=args.browser)
     if args.extra:
         report.update(run(EXTRA, ["en", "bn"], ["light"], ["1280"]))
     bad = 0
     for name, r in report.items():
         problems = {k: v for k, v in r.items()
                     if v and k not in ("hscroll", "fonts", "note",
-                                       "connector_at", "quiz_tile_clear")}
+                                       "connector_at", "quiz_tile_clear",
+                                       "clause_tile_h")}
         state = next((s for s in NOTE if name.startswith(s + "_")), None)
         if state and r["note"] != NOTE[state]:
             problems["note"] = "shown" if r["note"] else "missing"
