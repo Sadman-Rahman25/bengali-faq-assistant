@@ -251,6 +251,8 @@ TYPE = {
            "h1-home": "92px", "h1-faq": "84px", "h1-quiz": "80px",
            "h1-quiz-w": "min-content",   # "Test / yourself."
            "h1-md": "68px", "h1-sm": "48px",
+           # from 1280px (theme.css's wide-screen block)
+           "h1-wide": "clamp(84px, 6vw, 132px)",
            "h1-weight": "800", "h1-track": "-0.036em",
            "hw": "800", "track": "-0.033em", "track-2": "-0.025em",
            "brand-w": "270px"},
@@ -259,6 +261,8 @@ TYPE = {
            "h1-home": "68px", "h1-faq": "62px", "h1-quiz": "58px",
            "h1-quiz-w": "auto",
            "h1-md": "52px", "h1-sm": "40px",
+           # English's, at the 68:92 the Bangla home heading keeps to it
+           "h1-wide": "clamp(62px, 4.44vw, 98px)",
            "h1-weight": "700", "h1-track": "0",
            "hw": "700", "track": "0", "track-2": "0",
            "brand-w": "300px"},

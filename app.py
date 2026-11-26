@@ -962,8 +962,12 @@ def product_rows(question):
     # registry.products_named puts suspended first, so the row that changes
     # what an officer may offer is the one read first.
     hits = {p["product_id"]: p for p in reg.products_named(question)}
-    keys = list(hits) + [k for k in retrieve.products_named(question)
-                         if k not in hits]
+    # A PRODUCT WITH A STATUS NOTE has no row: its note, in the amber box
+    # above the answer, is the one place its status is said.
+    noted = {k for k, p in hits.items()
+             if (p.get("status_note_bn") or "").strip()}
+    keys = [k for k in list(hits) + [k for k in retrieve.products_named(question)
+                                     if k not in hits] if k not in noted]
     if not keys:
         return [], 0, 0
     by_id = {p["product_id"]: p for p in reg.products}
@@ -1411,10 +1415,8 @@ def render_ask(lang):
         # that starts with it does not say it twice.
         note = ui_parts.status_note(question, v["answer"],
                                     result["faq"]["row"], v["lang_used"])
-        if note:
-            body.append(ui_parts.status_box_html(note))
-        body.append(ui_parts.answer_html(ui_parts.without_note(v["answer"], note),
-                                         f"{cls} bfa-faq-body"))
+        body.append(ui_parts.noted_answer_html(v["answer"], note,
+                                               f"{cls} bfa-faq-body"))
         # citations in the INTERFACE language, as on the FAQ tab (faq.view)
         cites = [faq.cite_text(c, lang, manifest()[1])
                  for c in faq.cite_list(result["faq"]["row"])]

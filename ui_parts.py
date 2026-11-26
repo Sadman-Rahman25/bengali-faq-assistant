@@ -463,9 +463,14 @@ def answer_status(result):
     fired = meta.get("rules_fired") or []
     # The registry answered on its own: an unknown or withdrawn product, an
     # ambiguous name, or a status that IS the answer. No model text in it.
+    # A status note's rules only thin the model's text (registry.said_once):
+    # its answer, unless nothing of it was left.
+    thinned = {"1:product_status", "1:status_said_once", "1:status_contradicted"}
     if (meta.get("status_is_answer")
-            or any(r.split(":")[0] in ("1", "4", "6") and r != "1:product_status"
-                   for r in fired)):
+            or any(r.split(":")[0] in ("1", "4", "6") and r not in thinned
+                   for r in fired)
+            or (set(fired) & thinned - {"1:product_status"}
+                and not meta.get("answer_kept"))):
         return "products"
     return "manual"
 
@@ -904,6 +909,14 @@ def status_box_html(note):
     return f'<div class="bfa-status-box" role="note">{esc(note)}</div>'
 
 
+def noted_answer_html(text, note, cls="bfa-answer"):
+    """A product's status note in its amber box, then the answer without
+    it: the note is the one place the status is said. -> html"""
+    if not note:
+        return answer_html(text, cls)
+    return status_box_html(note) + answer_html(without_note(text, note), cls)
+
+
 def without_note(text, note):
     """`text` with the note it carries taken out once: the box above says
     it. -> str"""
@@ -937,7 +950,8 @@ def faq_item_body(v, row, lang):
     drawing per row, 48 times a run."""
     import faq
     cls = "bfa-answer" if v["lang_used"] == "bn" else "bfa-faq-en"
-    parts = [answer_html(v["answer"], f"{cls} bfa-faq-body")]
+    note = status_note(row["question_bn"], v["answer"], row, v["lang_used"])
+    parts = [noted_answer_html(v["answer"], note, f"{cls} bfa-faq-body")]
     if v["fell_back"]:
         parts.append(f'<p class="bfa-note">{esc(t("faq_en_pending", lang))}'
                      '</p>')
@@ -952,11 +966,13 @@ def faq_item_body(v, row, lang):
     if other:
         q, a, ol = other
         ocls = "bfa-answer" if ol == "bn" else "bfa-faq-en"
+        onote = status_note(row["question_bn"], a, row, ol)
         links += ('<details class="bfa-other">'
                   f'<summary lang="{ol}">{esc(t("faq_other_lang", lang))}'
                   '</summary>'
                   f'<p class="bfa-faq-q {ol}" lang="{ol}">{esc(q)}</p>'
-                  + answer_html(a, f"{ocls} bfa-faq-body") + '</details>')
+                  + noted_answer_html(a, onote, f"{ocls} bfa-faq-body")
+                  + '</details>')
     parts.append(f'<div class="bfa-faq-actions">{links}</div>')
     st.markdown("".join(parts), unsafe_allow_html=True)
     st.button(t("faq_followup", lang), key=f"fu_{v['id']}",

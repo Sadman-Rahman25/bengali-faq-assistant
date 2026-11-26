@@ -30,6 +30,10 @@ these checks:
              the framed photo are opaque and in front of it, as the
              locked reference places it
   logo       nothing inside the logo's clear space (BRAND.md 2.3)
+  edges      above 640px, the header, the hero, the question card, every
+             section and the footer start and end on the same two lines
+             (1px), at every width (2026-11-26; wide screens: --size
+             1440 1920 2560)
   tabs       the three tabs fit the row, none scrolled out of sight, no
              scroll arrow shown, each at least 44px tall
   note       "The clauses were read, and they do not give an answer": never
@@ -62,10 +66,11 @@ CHECKED_FAQ = "F-48"                        # a reviewed answer with a form
 FAQ_OPEN = "F-01"                           # faq_open: rows, lotus, links
 # The suspended product with a status note (2026-11-26): its FAQ answer
 # open, and the Ask page answering about it -- in Bangla the model's answer
-# to a Banglish question, in English its reviewed FAQ answer, both from the
+# to a Banglish question on collecting its instalments (the status said
+# once, by the note), in English its reviewed FAQ answer, both from the
 # live app's own log.
 STATUS_FAQ = "F-02"
-STATUS_GEN_ID = "D-20261126T060702037660Z"    # the model, Banglish question
+STATUS_GEN_ID = "D-20261126T100950903346Z"    # the model, Banglish question
 STATUS_FAQ_ID = "D-20261126T060723765215Z"    # matched F-02, English
 REFUSAL_ID = "D-20261026T173215689544Z"     # the model's own refusal, no product
 
@@ -89,7 +94,9 @@ EXTRA = {   # 1280px, light, English and Bangla: the other answer kinds
 NOTE = {"ask_products": False, "ask_refusal": True}
 DEMO_IDS = {"multi": MULTI_ID, "refusal": REFUSAL_ID,
             "status_bn": STATUS_GEN_ID}
-SIZES = {"1280": (1280, 900), "390": (390, 844), "360": (360, 800)}
+SIZES = {"1280": (1280, 900), "390": (390, 844), "360": (360, 800),
+         "1440": (1440, 900), "1920": (1920, 1080), "2560": (2560, 1440)}
+LOCKED_SIZES = ["1280", "390", "360"]      # the default run
 
 
 # --------------------------------------------------------- the stub side
@@ -385,6 +392,30 @@ CHECK_JS = r"""() => {
       if (r.width && hit(r, zone)) out.logo.push({el: el.tagName + ' ' + (el.textContent || '').trim().slice(0, 30)});
     }
   }
+  // ONE EDGE: what must start, and end, on the same vertical lines.
+  out.edges = [];
+  if (innerWidth > 640) {
+    const box = s => { const e = document.querySelector(s);
+                       return e && visible(e) ? e.getBoundingClientRect() : null; };
+    const sides = {
+      left: {logo: '.bfa-logo', hero: '.bfa-hero-text', card: '.st-key-qcard',
+             tiles: '.st-key-tiles', checked: '.st-key-checked',
+             search: '.st-key-faq_search', faq: '.st-key-faq_list',
+             more: '.st-key-faq_more', quiz: '.st-key-quiz',
+             footer: '.bfa-footer .note'},
+      right: {theme: '[class*="st-key-theme_to_"] button', art: '.bfa-hero-art',
+              card: '.st-key-qcard', tiles: '.st-key-tiles',
+              checked: '.st-key-checked', search: '.st-key-faq_search',
+              faq: '.st-key-faq_list', more: '.st-key-faq_more',
+              quiz: '.st-key-quiz', footer: '.bfa-footer .name'}};
+    for (const [side, m] of Object.entries(sides)) {
+      const got = Object.entries(m).map(([k, sel]) => [k, box(sel)])
+        .filter(([, r]) => r).map(([k, r]) => [k, Math.round(r[side])]);
+      const vals = got.map(([, v]) => v);
+      if (vals.length && Math.max(...vals) - Math.min(...vals) > 1)
+        out.edges.push({[side]: Object.fromEntries(got)});
+    }
+  }
   return out;
 }"""
 
@@ -537,7 +568,8 @@ def main(argv=None):
                     help="also the other answer kinds (1280px light en)")
     ap.add_argument("--lang", nargs="*", default=["en", "bn"])
     ap.add_argument("--theme", nargs="*", default=["light", "dark"])
-    ap.add_argument("--size", nargs="*", default=list(SIZES))
+    ap.add_argument("--size", nargs="*", default=LOCKED_SIZES,
+                    choices=list(SIZES))
     ap.add_argument("--dom", help="print the condensed DOM of one state")
     ap.add_argument("--out", help="write the full-page shots here instead")
     args = ap.parse_args(argv)

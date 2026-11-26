@@ -1,6 +1,7 @@
 """A product's status note (products.csv status_note_bn / status_note_en)
 shows on every Ask answer that names the product, in the question's
-language: after the status line, and on a "the manual does not say" reply.
+language: in place of its status line (the note says the status once), and
+on a "the manual does not say" reply.
 
 Bengali fixtures are sliced from the registry CSVs, never typed.
 
@@ -26,13 +27,13 @@ def _noted():
     return reg, noted
 
 
-def test_note_follows_the_status_line_in_the_question_language():
+def test_note_replaces_the_status_line_in_the_question_language():
     reg, noted = _noted()
     for p in noted:
         assert p["status_note_en"], p["product_id"]
         t, _c, _m = registry.apply_rules(p["name_bn"] + "?", "", reg=reg)
-        assert t.startswith(p["status_line_bn"] + " " + p["status_note_bn"]), t
-        assert p["status_note_en"] not in t
+        assert t == p["status_note_bn"], t
+        assert p["status_line_bn"] not in t and p["status_note_en"] not in t
         en_q = "Is the %s available?" % p["name_en"]
         for answer, abstained in (("", False), ("It is.", False),
                                   (p["status_line_bn"], True)):

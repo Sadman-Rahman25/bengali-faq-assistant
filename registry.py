@@ -48,7 +48,7 @@ import sys
 from collections import Counter
 from pathlib import Path
 
-from bn_shared import BN_DIGITS, NUM_RX
+from bn_shared import BN_DIGITS, DANDA, NUM_RX
 from bnnorm import canon, canon_pattern
 from productmatch import NAMED, PROGRAMME_NAMES, compile_names, compile_pat
 
@@ -109,25 +109,65 @@ _AVAILABLE_EN = ("can be given", "can be taken", "can be availed",
 _NEGATION_EN = {"no", "not", "cannot", "can't", "never", "nor", "none"}
 
 
-def claims_available(text):
-    """True if `text` says a product can be given, taken or had now. -> bool"""
-    from bnnorm import canon
+def _availability(text):
+    """Each availability phrase in `text`, as whether it is negated. -> [bool]"""
+    out = []
     s = " ".join(canon(text or "").split())
     for w in (canon(w) for w in _AVAILABLE_BN):
         i = s.find(w)
         while i >= 0:
-            if not s[i + len(w):].lstrip().startswith(canon("না")):
-                return True
+            rest = s[i + len(w):]
+            # দেওয়া যাবে না, and the past tense's suffix: পাওয়া যায়নি
+            out.append(rest.lstrip().startswith(canon("না"))
+                       or rest.startswith(canon("নি")))
             i = s.find(w, i + 1)
     low = " ".join((text or "").lower().replace("n't", " not").split())
     for w in _AVAILABLE_EN:
         i = low.find(w)
         while i >= 0:
-            before = set(low[:i].split()[-5:])
-            if not before & _NEGATION_EN:
-                return True
+            out.append(bool(set(low[:i].split()[-5:]) & _NEGATION_EN))
             i = low.find(w, i + 1)
-    return False
+    return out
+
+
+def claims_available(text):
+    """True if `text` says a product can be given, taken or had now. -> bool"""
+    return not all(_availability(text))
+
+
+# A SENTENCE THAT STATES A STATUS: a status word, or an availability phrase
+# either way ("নতুন করে দেওয়া হচ্ছে না"). Compared after canon(), like the
+# phrases above.
+_STATUS_WORDS = ("স্থগিত", "সাসপেন্ড", "suspend")
+_SENTENCE_END = re.compile(r"(?<=[%s.?!])\s+" % DANDA)
+
+
+def _states_status(sentence):
+    s = canon(sentence).lower()
+    return (any(canon(w) in s for w in _STATUS_WORDS)
+            or bool(_availability(sentence)))
+
+
+def said_once(answer):
+    """The model's answer about a product with a status note, without the
+    sentences its note already says: the status, said again (the system
+    prompt's rule 5 asks it to lead with it), and "the manual has no
+    information" -- the note is that information (2026-11-26). A line with
+    nothing dropped is kept as it was; a list item keeps its marker, and
+    goes with its last sentence. -> str"""
+    from gold_eval import _LIST_ITEM, is_abstention
+    lines = []
+    for line in (answer or "").split("\n"):
+        m = _LIST_ITEM.match(line)
+        mark, body = (m.group(0), line[m.end():]) if m else ("", line)
+        said = [s for s in _SENTENCE_END.split(body.strip()) if s.strip()]
+        kept = [s for s in said
+                if not _states_status(s) and not is_abstention(s)]
+        if len(kept) == len(said):
+            lines.append(line)
+        elif kept:
+            lines.append(mark + " ".join(kept))
+    return "\n".join(lines)
 
 
 def _chunk_scope(chunks):
@@ -1165,19 +1205,27 @@ def apply_rules(question, answer, citations=(), chunks=(), reg=None,
         meta["products"] = [p["product_id"] for p in named]
         meta["suspended"] = [p["product_id"] for p in named
                              if p["status"] == "suspended"]
-        parts += [p["status_line_bn"] for p in named if p["status_line_bn"]]
+        # A PRODUCT WITH A STATUS NOTE IS STATED ONCE, by the note: not by
+        # its status line as well, nor by the model (said_once).
+        noted = [p for p in named if (p.get("status_note_bn") or "").strip()]
+        parts += [p["status_line_bn"] for p in named
+                  if p["status_line_bn"] and p not in noted]
         parts += status_notes(question, named, "" if abstained else answer)
         # THE MODEL MUST NOT CONTRADICT A STATUS NOTE. The manuals still list
         # a suspended product as active, so a model reading them can say it
-        # "can be given now" under the note that says it cannot. Its text is
-        # dropped then; the status line and the note stand alone.
-        noted = [p["product_id"] for p in named if p["status"] == "suspended"
-                 and (p.get("status_note_bn") or "").strip()]
-        if noted and answer and not abstained and claims_available(answer):
+        # "can be given now" under the note that says it cannot. said_once
+        # drops each sentence that says so; the rest stands. Not the whole
+        # answer: one general rule in a list ("…নতুন ঋণ নেওয়া যাবে") took a
+        # whole answer on collecting the product's instalments with it
+        # (D-20261126T095812658727Z).
+        stopped = [p["product_id"] for p in noted if p["status"] == "suspended"]
+        if stopped and answer and not abstained and claims_available(answer):
             meta["rules_fired"].append("1:status_contradicted")
-            meta["status_contradicted"] = noted
-            meta["contradicted_original"] = answer
-            answer = ""
+            meta["status_contradicted"] = stopped
+        if noted and answer and said_once(answer) != answer:
+            meta["rules_fired"].append("1:status_said_once")
+            meta["said_once_original"] = answer
+            answer = said_once(answer)
         if abstained:
             # The status line answered the question, or it did not. Either
             # way the abstention must not simply follow it: see
@@ -1372,7 +1420,9 @@ def scenarios(reg=None, verbose=True):
 
     # --- the four that must keep working -----------------------------------
     t, _c, m = run("%s কি পাওয়া যায়?" % sus["name_bn"], abstained=True)
-    a = sus["status_line_bn"] in t and m.get("status_is_answer") is True
+    # its status note when it has one: the status said once
+    lead = (sus.get("status_note_bn") or "").strip() or sus["status_line_bn"]
+    a = lead in t and m.get("status_is_answer") is True
     cases.append(("suspended product leads", a, t))
 
     # Convention 2: the product NAME comes from the registry row, never
@@ -1592,11 +1642,13 @@ def scenarios(reg=None, verbose=True):
         words = pname[key].split()
         q = "%s %s কী?" % (words[0], other_head[canon(words[-1])])
         row = by_id[key]
+        # one with a status note leads with the note: its status said once
+        lead = (row.get("status_note_bn") or "").strip() or row["status_line_bn"]
         t, _c, m = run(q)
         first = t.split("।")[0]
         if not (row["status"] == "suspended"
-                and t.startswith(row["status_line_bn"])
-                and canon("বর্তমানে স্থগিত আছে") in canon(first)
+                and t.startswith(lead)
+                and canon("স্থগিত আছে") in canon(first)
                 and "6:unknown_product" not in m["rules_fired"]):
             wrong.append((q, t))
     cases.append(("suspended short names lead with the suspension",

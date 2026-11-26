@@ -1467,13 +1467,18 @@ def status_block(question, reg):
     lines = []
     for p in reg.products_named(question or ""):
         if (p.get("status_note_bn") or "").strip():
-            lines.append(f"{p['name_bn']}: {p['status']}. "
-                         f"{p['status_note_bn']} {p['status_note_en']}")
+            lines.append(f"{p['name_bn']}: {p['status_note_bn']} "
+                         f"{p['status_note_en']}")
     if not lines:
         return ""
+    # The page shows the note above the answer, so rule 5's "lead with the
+    # status" would say it twice; registry.said_once drops what slips through.
     return ("--- PRODUCT STATUS (the field team's registry; it overrides the "
-            "manual)\n" + "\n".join(lines) + "\nNever say such a product "
-            "can be given or taken now.")
+            "manual)\n" + "\n".join(lines) + "\nThe page shows this note "
+            "above your answer. Do not state the product's status again, and "
+            "do not say the manual has no information about it. Never say "
+            "such a product can be given or taken now. Answer only what else "
+            "the question asks, from the clauses.")
 
 
 def build_user_prompt(question, chunks, glossary=False, status=""):

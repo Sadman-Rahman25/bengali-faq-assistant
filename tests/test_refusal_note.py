@@ -94,7 +94,10 @@ def cases():
     q2, c2 = _synth("S-002")                 # no product named
     q1, c1 = _synth("S-001")                 # নীলকমল: a name nothing knows
     q4, c4 = _synth("S-004")
-    sus = next(p for p in reg.products if p["status"] == "suspended")
+    # one without a status note: a noted product's refusal is dropped
+    # (registry.said_once), so there would be no refusal to label
+    sus = next(p for p in reg.products if p["status"] == "suspended"
+               and not (p.get("status_note_bn") or "").strip())
     rule = next(r for r in csv.DictReader(
         (ROOT / "data/registry/rule_updates.csv").open(encoding="utf-8"))
         if r["rule_id"] == "12")

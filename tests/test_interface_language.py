@@ -36,6 +36,7 @@ ALLOWED_IN_BANGLA = {"Dabi", "Progoti", "BRAC", "English"}
 # interface's own words.
 CONTENT_CLASSES = {
     "bfa-answer", "bfa-faq-body", "bfa-faq-en",     # answers
+    "bfa-status-box",           # a product's status note: the answer's own
     "bfa-chunk",                                    # manual excerpts
     "bfa-excerpt", "bfa-clause-head",               # ... in the panel
     "bfa-quote",                                    # a quoted question

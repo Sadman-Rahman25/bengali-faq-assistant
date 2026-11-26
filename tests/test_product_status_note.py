@@ -7,18 +7,22 @@ read from data/registry/products.csv and ui_strings, never typed here
 (Convention 2).
 
 WHAT IS CHECKED:
-  - F-02's answer starts with the note, in Bangla and in English, and the
-    FAQ tab shows it in both interface languages;
+  - F-02's answer starts with the note, in Bangla and in English, and says
+    the status nowhere else; the FAQ tab shows the note in its amber box,
+    in both interface languages;
   - the pill is on F-02's FAQ row only, in both languages, and on a Home
     card only when that card is F-02's;
   - an Ask answer leads with the note once (the box), whether it is the
     reviewed answer or a generated one;
   - a model answer saying the product can be given now is dropped, one that
-    does not is kept; the prompt carries the registry's status.
+    does not is kept; the prompt carries the registry's status;
+  - an Ask answer says the status once: no status line, no model sentence
+    restating it or saying the manual has nothing, no status panel row;
+  - a Banglish "is it available now?" about the product reaches F-02.
 
-CONVENTION 3. The canary turns the availability check off: the
-contradicting answer must then survive, so the test cannot pass on a guard
-that never runs.
+CONVENTION 3. The canary turns the availability check off, then the
+said-once filter: the contradicting answer, then the restated status, must
+survive, so the test cannot pass on a guard that never runs.
 
 Runs standalone (python tests/test_product_status_note.py) or under pytest.
 """
@@ -85,15 +89,23 @@ def _render(lang, ids=("F-08", "F-32", "F-48")):
 
 def test_the_answer_starts_with_the_note_in_both_languages():
     import faq
+    import registry
     import ui_parts
     r, p = _row(), _product()
     assert p["status"] == "suspended"
-    assert r["answer_bn"].startswith(p["status_note_bn"])
-    assert r["answer_en"].startswith(p["status_note_en"])
     assert faq.approved(r, "bn") and faq.approved(r, "en")
+    for col, ans in (("status_note_bn", "answer_bn"),
+                     ("status_note_en", "answer_en")):
+        assert r[ans].startswith(p[col]), ans
+        # the note says the status; nothing after it says it again
+        body = ui_parts.without_note(r[ans], p[col])
+        assert p[col] not in body and registry.said_once(body) == body, ans
+    assert p["status_line_bn"] not in r["answer_bn"]
     for lang, col in (("bn", "status_note_bn"), ("en", "status_note_en")):
         md = " ".join(m.value for m in _render(lang).markdown)
-        assert ui_parts.esc(p[col]) in md, lang
+        box = ui_parts.status_box_html(p[col])
+        assert md.count(box) == 1, lang
+        assert md.count(ui_parts.esc(p[col])) == 1, lang
 
 
 def test_the_pill_is_on_this_answer_only():
@@ -155,10 +167,74 @@ def test_a_contradicting_model_answer_is_dropped():
         assert said not in text, text
         assert p["status_note_bn"] in text or p["status_note_en"] in text
         assert meta["status_contradicted"] == [p["product_id"]]
-    kept = "It is suspended; no new loans can be given."
+    kept = "The term is 4/6/9 months."
     text, _c, meta = registry.apply_rules("Is the %s available?" % p["name_en"],
                                           kept, reg=reg)
     assert kept in text and "status_contradicted" not in meta
+
+
+def _restating(p):
+    """A model answer that says the status again, says the manual has
+    nothing, and gives one fact -- per language. The Bengali is the
+    registry's status line, the refusal generate's own, the fact F-02's."""
+    import generate
+    fact_bn = _row()["answer_bn"].split("\n")[2].lstrip("- ") + "।"
+    return ((p["name_bn"] + "?", "bn",
+             " ".join((p["status_line_bn"], generate.ABSTAIN_TEXT, fact_bn)),
+             fact_bn),
+            ("Is the %s available?" % p["name_en"], "en",
+             "It is currently suspended. The manual does not state when it "
+             "returns. The term is 4/6/9 months.", "The term is 4/6/9 months."))
+
+
+def test_an_ask_answer_says_the_status_once():
+    import app
+    import registry
+    reg, p = registry.load(), _product()
+    for q, lang, said, fact in _restating(p):
+        text, _c, meta = registry.apply_rules(q, said, reg=reg)
+        assert text == p["status_note_" + lang] + " " + fact, text
+        assert "1:status_said_once" in meta["rules_fired"]
+        assert p["status_line_bn"] not in text
+    # abstained: the floor's refusal goes too, the note stands alone
+    text, _c, _m = registry.apply_rules(p["name_bn"] + "?",
+                                        _restating(p)[0][2], reg=reg,
+                                        abstained=True)
+    assert text == p["status_note_bn"], text
+    # no status panel row: the box says it
+    assert app.product_rows(p["name_bn"] + "?")[0] == []
+
+
+def test_a_thinned_answer_is_still_the_models():
+    """The page's label: the model's answer while any of its text is left,
+    the product list's when none is."""
+    import registry
+    import ui_parts
+    reg, p = registry.load(), _product()
+    q, _l, said, _f = _restating(p)[0]
+    text, _c, meta = registry.apply_rules(q, said, reg=reg)
+    assert ui_parts.answer_status({"answer": {"answer": text},
+                                   "meta": meta}) == "manual"
+    q, said = _contradicting(p)[0]          # nothing of it is left
+    text, _c, meta = registry.apply_rules(q, said, reg=reg)
+    assert ui_parts.answer_status({"answer": {"answer": text},
+                                   "meta": meta}) == "products"
+
+
+def test_banglish_availability_reaches_the_answer():
+    import faqmatch
+    p = _product()
+    real = faqmatch.best
+    faqmatch.best = lambda qv, model, rows=None: (
+        FAQ_ID, faqmatch.THRESHOLD + 0.01, "bn")
+    try:
+        for name in (p["name_en"], p["name_banglish"]):
+            for ask in ("%s ki ekhon deya jabe?", "%s ache?"):
+                q = ask % name.lower()
+                hit, why = faqmatch.match(q, None, None)
+                assert hit and hit["id"] == FAQ_ID, (q, why)
+    finally:
+        faqmatch.best = real
 
 
 def test_the_prompt_carries_the_status():
@@ -177,17 +253,23 @@ def test_the_prompt_carries_the_status():
 def canary():
     import registry
     p = _product()
-    real = registry.claims_available
+    real = registry.claims_available, registry.said_once
     registry.claims_available = lambda text: False
+    registry.said_once = lambda text: text
     try:
         q, said = _contradicting(p)[0]
         text, _c, _m = registry.apply_rules(q, said, reg=registry.load())
         survived = said in text
+        q, _l, said, _f = _restating(p)[0]
+        text, _c, _m = registry.apply_rules(q, said, reg=registry.load())
+        restated = p["status_line_bn"] in text
     finally:
-        registry.claims_available = real
-    print("  canary product_status_note  guard off, a contradicting answer "
-          "survives: %s  [%s]" % (survived, "DETECTED" if survived else "MISSED"))
-    return survived
+        registry.claims_available, registry.said_once = real
+    print("  canary product_status_note  guards off, a contradicting answer "
+          "survives: %s, the status said twice: %s  [%s]"
+          % (survived, restated,
+             "DETECTED" if survived and restated else "MISSED"))
+    return survived and restated
 
 
 def test_canary_fires():

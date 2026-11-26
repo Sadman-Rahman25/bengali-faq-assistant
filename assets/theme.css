@@ -12,7 +12,8 @@
 
    Radius: tiles 24px, FAQ items 20px, quiz options 18px, chips and pills
    999px, photo frames 6px. Touch targets 44px. Content 1160px wide at
-   most, 24px gutters (16px below 640px). */
+   most, 24px gutters (16px below 640px); from 1280px wider, with 48px
+   gutters (the wide-screen block at the end). */
 
 /* ------------------------------------------------------------ the frame */
 :root { --w: 1160px; --g: 24px; --head-h: 72px; --si: 9px;
@@ -63,13 +64,14 @@ header[data-testid="stHeader"] { display: none; }
 /* Bangla is never tracked tight, and never set solid (Hind Siliguri). */
 [lang="bn"], .bn { letter-spacing: 0 !important; }
 
-/* The width every section shares: 1112px. The header, the hero and the
-   footer are 1160px of content (the reference: x=60 against x=84). */
+/* ONE EDGE (2026-11-26): the header, the hero, the question card, every
+   section and the footer line up -- --w of content at most, never nearer
+   than --g to the window's edge. */
 :root { --edge: max(var(--g), calc(50% - var(--w) / 2)); }
 .bfa-wrap, .st-key-tiles, .st-key-checked, .st-key-answer_view,
 .st-key-faq_list, .st-key-quiz, .st-key-faq_more {
     width: calc(100% - 2 * var(--g)) !important;
-    max-width: calc(var(--w) - 2 * var(--g)); margin-inline: auto; }
+    max-width: var(--w); margin-inline: auto; }
 
 /* THE SEAM: every box that carries one sets --seam-c and --seam-m. */
 .st-key-tile_clause, .st-key-tile_quiz, .st-key-tile_topic,
@@ -282,7 +284,7 @@ header[data-testid="stHeader"] { display: none; }
 
 /* --------------------------------------------------- the question card */
 .st-key-qcard { position: relative; z-index: 3;
-    width: min(800px, calc(100% - 32px)) !important;
+    width: min(var(--w), calc(100% - 2 * var(--g))) !important;
     margin: -112px auto 0 !important; background: var(--card);
     border-radius: 22px; box-shadow: var(--shadow);
     padding: 24px; gap: 16px !important;
@@ -679,7 +681,7 @@ header[data-testid="stHeader"] { display: none; }
 
 /* --------------------------------------------------------- the FAQ */
 .st-key-faq_search { position: relative; z-index: 3;
-    width: min(1112px, calc(100% - 2 * var(--g))) !important;
+    width: min(var(--w), calc(100% - 2 * var(--g))) !important;
     margin: -44px auto 0 !important; background: var(--card);
     border-radius: 20px; box-shadow: var(--shadow); padding: 12px;
     flex-direction: row !important; flex-wrap: wrap; align-items: center;
@@ -961,7 +963,7 @@ header[data-testid="stHeader"] { display: none; }
 .vh { position: absolute !important; width: 1px; height: 1px; overflow: hidden;
     clip: rect(0 0 0 0); white-space: nowrap; }
 /* The quiz's empty states (quiz_app.render_quiz) */
-.qz-band { width: calc(100% - 2 * var(--g)); max-width: calc(var(--w) - 2 * var(--g));
+.qz-band { width: calc(100% - 2 * var(--g)); max-width: var(--w);
     margin: 36px auto 0; }
 .qz-band .qz-card { background: var(--surface); border-radius: 20px; padding: 22px; }
 
@@ -1248,6 +1250,69 @@ details:not([open]) [data-testid="stExpanderDetails"] { display: none; }
 
 /* REDUCED MOTION: nothing moves. The stitch is drawn, the needle hidden,
    the stars still. */
+/* ------------------------------------------------------ wide screens */
+/* From 1280px the content grows with the window: 1240px, 1440px from
+   1600px, 1600px from 1920px, never nearer than 48px to its edge. The
+   type and the art grow with it (the art to 40% of the content). Reading
+   text stays near 75 characters a line: the extra width goes to the
+   lotus column and to "This round". --cw is the content's width now; the
+   stitch is drawn to it, as the locked design drew it to 1160px. */
+@media (min-width: 1280px) {
+  :root { --w: 1240px; --g: 48px; --lotus-w: 210px;
+    --cw: min(var(--w), calc(100vw - 2 * var(--g))); }
+  .bfa-hero .bfa-h1, .bfa-hero h1, .bfa-hero.faq h1, .bfa-hero.quiz h1 {
+      font-size: var(--h1-wide) !important; }
+  .bfa-lede, .bfa-hero.faq .bfa-lede, .bfa-hero.quiz .bfa-lede {
+      font-size: clamp(20px, 1.3vw, 24px) !important; }
+  .bfa-h2, [data-testid="stMarkdownContainer"] h2.bfa-h2 {
+      font-size: clamp(40px, 2.6vw, 56px) !important; }
+  /* the band's own spacing grows with it, so the stitch keeps its
+     distance from the art (the locked paddings, at 1184px of content) */
+  .bfa-hero-in { padding: calc(var(--cw) * .034) var(--g) calc(var(--cw) * .127); }
+  .bfa-hero.faq .bfa-hero-in {
+      padding: calc(var(--cw) * .03) var(--g) calc(var(--cw) * .074); }
+  .bfa-hero.quiz .bfa-hero-in {
+      padding: calc(var(--cw) * .02) var(--g) calc(var(--cw) * .041); }
+  /* the quiz tile's tilted photo: its low corner clear of the heading */
+  .st-key-tile_quiz .bfa-frame { margin-bottom: 4% !important; }
+  .bfa-hero-art { max-width: calc(var(--cw) * .4); }
+  .bfa-hero.faq .bfa-hero-art { max-width: calc(var(--cw) * .345); }
+  .bfa-hero.quiz .bfa-hero-art { max-width: calc(var(--cw) * .31); }
+  .bfa-sew.home { width: calc(var(--cw) * 1.138);
+      margin-left: calc(var(--cw) * -.569); bottom: calc(var(--cw) * -.159); }
+  .bfa-sew.faq { width: calc(var(--cw) * .733);
+      margin-left: calc(var(--cw) * -.181); bottom: calc(var(--cw) * .047); }
+  .bfa-sew.quiz { width: calc(var(--cw) * .716);
+      margin-left: calc(var(--cw) * -.164); bottom: calc(var(--cw) * .005); }
+  /* An open FAQ answer: 75 characters at most; the lotus column is the
+     rest, the lotus centred in it. */
+  .st-key-faq_list [data-testid="stExpanderDetails"] { font-size: 17px;
+      --side: max(33%, calc(100% - 118px - 75ch));
+      padding-right: calc(var(--side) + 28px) !important;
+      min-height: calc(var(--lotus-w) + 26px); }
+  .st-key-faq_list [data-testid="stExpanderDetails"]::after {
+      width: var(--lotus-w);
+      right: calc(var(--side) / 2 - var(--lotus-w) / 2 + 14px); }
+  /* The quiz: the question and its explanation keep their measure;
+     "This round" takes the rest. */
+  .st-key-quiz [data-testid="stHorizontalBlock"]:has(.st-key-qz_side) > [data-testid="stColumn"]:first-child {
+      flex: 0 1 820px !important; width: auto !important; min-width: 0; }
+  .st-key-quiz [data-testid="stHorizontalBlock"]:has(.st-key-qz_side) > [data-testid="stColumn"]:last-child {
+      flex: 1 1 0 !important; width: auto !important; min-width: 0; }
+  .qz-exp { max-width: 75ch; }
+}
+@media (min-width: 1600px) {
+  :root { --w: 1440px; --lotus-w: 250px; }
+  /* body text 18px */
+  .st-key-faq_list [data-testid="stExpanderDetails"],
+  .st-key-faq_list .bfa-answer, .st-key-faq_list .bfa-faq-en, .qz-exp,
+  .bfa-tile-body:not(.sm), .qz-hint p, .bfa-excerpt, .bfa-answer-en,
+  .bfa-faq-q.en, .bfa-faq-q.bn { font-size: 18px !important; }
+}
+@media (min-width: 1920px) {
+  :root { --w: 1600px; --lotus-w: 280px; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
   .bfa-sew-mask { stroke-dashoffset: 0; }

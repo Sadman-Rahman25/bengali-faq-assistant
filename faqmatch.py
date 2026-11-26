@@ -33,18 +33,20 @@ NEIGHBOURING answer happens to contain. On the test set those were two -- a
 DPS question closest to the monthly-profit scheme's answer (0.843), and the
 29th, "কল সেন্টারের নম্বর কত?", against the complaints answer, which names
 the call centre but not its number (0.617). THRESHOLD is 0.005 above the
-higher. At it: 74 of 123 should-match questions get their reviewed answer,
+higher. At it: 76 of 123 should-match questions get their reviewed answer,
 0 of 29 must-not-match questions do, and no question gets the wrong one.
-The other 49 are answered as before, by retrieval and the model -- a miss
-here costs nothing that existed yesterday. Of the 49: 19 score below the
-threshold, 3 are closest to a different FAQ, and 27 have a word the reviewed
+The other 47 are answered as before, by retrieval and the model -- a miss
+here costs nothing that existed yesterday. Of the 47: 19 score below the
+threshold, 3 are closest to a different FAQ, and 25 have a word the reviewed
 answer puts differently (ঋণসীমা for a limit it states as a range, ডকুমেন্ট
 for কাগজপত্র) -- coverage takes no synonyms, so it cannot be argued into a
 wrong match.
 
-Banglish rarely matches (0 of 8): its words are Latin script and the
+Banglish rarely matches (2 of 8): its words are Latin script and the
 answers are Bengali, so coverage fails and it goes to the model -- which is
-the side of the line to fail on.
+the side of the line to fail on. Its asking words (ki, ekhon, jabe, ...) are
+stop words like their Bengali ones (2026-11-26), so a question that is only
+a product's name and "is it available now?" reaches that product's answer.
 
 ONLY APPROVED TEXT IS EVER SHOWN: questions come from faq.shown(), answers
 through faq.view(), which falls back to the approved Bengali when the
@@ -80,7 +82,12 @@ _STOP_EN = """a an the is are was were what who whom whose how much many do does
 i can could get gets of for to in on and or it its this that when which be there
 with my me we you your take make made should would will must about tell happen
 happens out their them now"""
-STOP = {canon(w) for w in _STOP_BN.split()} | set(_STOP_EN.split())
+# The same asking words in Banglish, so "sadhin loan ki ekhon deya jabe?"
+# is held to its content words as "স্বাধীন লোন কি এখন দেওয়া যাবে?" is.
+_STOP_BANGLISH = """ki naki ekhon akhon deya dewa deoa dea jabe jay jai ache achhe
+ase chalu pawa paowa paoa nite neya newa nea hoy hobe"""
+STOP = ({canon(w) for w in _STOP_BN.split()} | set(_STOP_EN.split())
+        | set(_STOP_BANGLISH.split()))
 _WORD = re.compile(r"[ঀ-৿]+|[A-Za-z0-9+]+")
 _BN = re.compile(r"[ঀ-৿]")
 
@@ -221,6 +228,13 @@ def uncovered(question, row):
     bn = bool(_BN.search(question or ""))
     text = canon((row["question_bn"] + "\n" + row["answer_bn"]) if bn
                  else (row["question_en"] + "\n" + row["answer_en"]))
+    if not bn:
+        # the registry's Banglish name of the product the row is about
+        # ("Shadhin Loan" for an answer that says "Sadhin Loan")
+        import registry
+        text += "\n" + " ".join(
+            p["name_banglish"] for p in
+            registry.load().products_named(row["question_bn"]))
     text = _fold_words(text)
     return [w for w in content_words(question)
             if not _covered(_fold_words(w), text)]
