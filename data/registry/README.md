@@ -87,7 +87,9 @@ and, where `name_en` is Banglish, one more:
 
 1. A product is named in the question → look up `products.csv` and say
    its status line FIRST, in the reply's language: `status_line_bn`, or
-   `status_line_en` (its English, 2026-11-26) when the reply is English. If `status` is suspended, say that before
+   `status_line_en` (its English, 2026-11-26) when the reply is English --
+   only once `status_line_en_reviewed_by` names who reviewed it (with
+   `status_line_en_review_date`); until then the Bengali line is shown. If `status` is suspended, say that before
    giving any terms. If the row has a status note (`status_note_bn`,
    `status_note_en`), say it next, in the reply's language: the model's
    answer decides when there is one (a Banglish question answered in

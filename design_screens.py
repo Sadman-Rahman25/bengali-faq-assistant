@@ -30,6 +30,13 @@ these checks:
              the framed photo are opaque and in front of it, as the
              locked reference places it
   logo       nothing inside the logo's clear space (BRAND.md 2.3)
+  connector  the clause tile's two dots on their cards' edges -- the start
+             on the Answer card's right edge at its middle, the end on the
+             page's left edge level with the heading -- and the drawn
+             stitch running dot to dot, 4px (2026-11-27); report.json keeps
+             the measured offsets as connector_at
+  quiz_tile  24px clear between the quiz tile's tilted photo and its
+             heading, at every width
   edges      above 640px, the header, the hero, the question card, every
              section and the footer start and end on the same two lines
              (1px), at every width (2026-11-26; wide screens: --size
@@ -79,6 +86,7 @@ STATES = {
     "ask_answer": {"kind": "manual"},
     "faq_open": {},
     "faq_status": {},     # F-02 open: its status pill and note
+    "faq_pills": {},      # the list, nothing open: the suspended pills
     "ask_status": {},     # an answer about that product: the note's box
     "quiz_wrong": {},
     "quiz_right": {},     # the same round, its third answer right
@@ -231,6 +239,8 @@ if state == "ask_status":
 app.ask = ds.stub_ask(kind)
 if state.startswith("ask_") and state != "ask_start":
     st.session_state.setdefault("q", ds.question(kind))
+elif state == "faq_pills":
+    st.session_state.setdefault("tabs", app.t("tab_faq", lang))
 elif state in ("faq_open", "faq_status"):
     st.session_state.setdefault("tabs", app.t("tab_faq", lang))
     st.session_state.setdefault("faq_open", ds.FAQ_OPEN if state == "faq_open"
@@ -397,6 +407,47 @@ CHECK_JS = r"""() => {
       if (r.width && hit(r, zone)) out.logo.push({el: el.tagName + ' ' + (el.textContent || '').trim().slice(0, 30)});
     }
   }
+  // THE CLAUSE TILE'S CONNECTOR: each dot on its card's edge, and the
+  // drawn stitch from one dot to the other (4px). Only where the cards sit
+  // side by side; stacked, the dots are hidden and nothing is measured.
+  out.connector = [];
+  const one = sel => { const e = document.querySelector(sel);
+                       return e && visible(e) ? e.getBoundingClientRect() : null; };
+  const ans = one('.bfa-clause-row .bfa-ans-card'),
+        pg = one('.bfa-clause-row .bfa-pagecard'),
+        hl = one('.bfa-clause-row .bfa-pagecard .hl'),
+        ds = one('.bfa-dot.s'), de = one('.bfa-dot.e');
+  if (ans && pg && hl && ds && de) {
+    const mid = r => [(r.left + r.right) / 2, (r.top + r.bottom) / 2];
+    const [sx, sy] = mid(ds), [ex, ey] = mid(de);
+    const at = {start_x: sx - ans.right, start_y: sy - (ans.top + ans.bottom) / 2,
+                end_x: ex - pg.left, end_y: ey - (hl.top + hl.bottom) / 2};
+    const drawn = [...document.querySelectorAll('.bfa-clause-row .bfa-conn')]
+      .filter(e => visible(e)).map(e => e.getBoundingClientRect())
+      .filter(r => r.height >= 1);
+    if (drawn.length === 1) {
+      const c = drawn[0];
+      Object.assign(at, {stitch_left: c.left - sx, stitch_right: c.right - ex,
+                         stitch_top: c.top - Math.min(sy, ey),
+                         stitch_bottom: c.bottom - Math.max(sy, ey)});
+    } else if (Math.abs(sy - ey) >= 1) {
+      at.stitch = drawn.length + ' drawn';
+    }
+    for (const k of Object.keys(at))
+      if (typeof at[k] === 'number') at[k] = Math.round(at[k] * 10) / 10;
+    out.connector_at = at;
+    const off = Object.entries(at)
+      .filter(([, v]) => typeof v !== 'number' || Math.abs(v) > 4);
+    if (off.length) out.connector.push(Object.fromEntries(off));
+  }
+  // THE QUIZ TILE: the heading 24px clear of the tilted photo's low corner.
+  out.quiz_tile = [];
+  const fr = one('.st-key-tile_quiz .bfa-frame'),
+        qh = one('.st-key-tile_quiz_text .bfa-h3');
+  if (fr && qh) {
+    out.quiz_tile_clear = Math.round(qh.top - fr.bottom);
+    if (out.quiz_tile_clear < 24) out.quiz_tile.push({clear: out.quiz_tile_clear});
+  }
   // ONE EDGE: what must start, and end, on the same vertical lines.
   out.edges = [];
   if (innerWidth > 640) {
@@ -514,6 +565,8 @@ def _open(page, url, state):
     page.wait_for_selector(".bfa-footer", timeout=120000)
     page.wait_for_function("() => document.fonts.ready.then(() => true)")
     page.wait_for_timeout(1200)
+    if state == "faq_pills":
+        page.wait_for_selector(".bfa-faq-photo", state="visible")
     if state in ("faq_open", "faq_status"):
         page.wait_for_selector(".bfa-faq-photo", state="visible")
         page.locator('details[open]').first.scroll_into_view_if_needed()
@@ -598,7 +651,8 @@ def main(argv=None):
     bad = 0
     for name, r in report.items():
         problems = {k: v for k, v in r.items()
-                    if v and k not in ("hscroll", "fonts", "note")}
+                    if v and k not in ("hscroll", "fonts", "note",
+                                       "connector_at", "quiz_tile_clear")}
         state = next((s for s in NOTE if name.startswith(s + "_")), None)
         if state and r["note"] != NOTE[state]:
             problems["note"] = "shown" if r["note"] else "missing"

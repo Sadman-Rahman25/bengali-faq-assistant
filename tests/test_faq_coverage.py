@@ -31,9 +31,10 @@ def test_a_plural_loses_one_s():
 
 
 def test_either_i_reaches_the_answer():
-    """প্রাণি (as the manuals print it) and প্রাণী (as the FAQ spells it
-    since the wording review): either spelling covers the other, and the
-    fold covers nothing else. No product names here (Convention 2)."""
+    """প্রাণি (as the manuals print it, and the FAQ since 2026-11-27) and
+    প্রাণী (as an officer may type it): either spelling covers the other,
+    and the fold covers nothing else. No product names here (Convention
+    2)."""
     def row(q):
         return {"question_bn": q, "answer_bn": "", "question_en": "",
                 "answer_en": ""}
@@ -44,8 +45,8 @@ def test_either_i_reaches_the_answer():
 
 
 def test_pashu_reaches_the_prani_answer():
-    """Matching only: an officer's পশু is read as the FAQ's প্রাণী, so
-    গবাদিপশু reaches what গবাদিপ্রাণী reaches, case endings and either i
+    """Matching only: an officer's পশু is read as the FAQ's প্রাণি, so
+    গবাদিপশু reaches what গবাদিপ্রাণি reaches, case endings and either i
     included; a different word is still not covered."""
     def row(q):
         return {"question_bn": q, "answer_bn": "", "question_en": "",
@@ -55,6 +56,26 @@ def test_pashu_reaches_the_prani_answer():
     assert fm.uncovered("গবাদিপশু চিকিৎসার খরচ", faq_text) == []
     assert fm.uncovered("পশুর চিকিৎসার খরচ", row("প্রাণির চিকিৎসার খরচ")) == []
     assert fm.uncovered("ছাগলের চিকিৎসার খরচ", faq_text) == ["ছাগলের"]
+
+
+def test_the_faq_spells_it_as_the_manuals_do():
+    """The FAQ's own text says প্রাণি, never প্রাণী (2026-11-27), and an
+    officer's গবাদিপশু or the other i still reaches those answers. The
+    questions are the FAQ's own, respelled -- not typed here."""
+    import os
+    import faq
+    os.chdir(ROOT)             # faq and the registry read repo paths
+    rows = faq.load()
+    left = [(r["id"], f) for r in rows
+            for f in ("question_bn", "answer_bn", "question_en", "answer_en")
+            if "প্রাণী" in r[f]]
+    assert not left, left
+    asked = [r for r in faq.shown(rows) if "প্রাণি" in r["question_bn"]]
+    assert asked
+    for r in asked:
+        for typed in (r["question_bn"].replace("প্রাণি", "পশু"),
+                      r["question_bn"].replace("প্রাণি", "প্রাণী")):
+            assert fm.uncovered(typed, r) == [], (r["id"], typed)
 
 
 def canary():

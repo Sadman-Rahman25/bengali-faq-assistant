@@ -127,6 +127,32 @@ def test_the_pill_is_on_this_answer_only():
         assert p["status_note_en"] not in " ".join(rows + tagged)
 
 
+def test_every_suspended_product_has_its_pill():
+    """The other suspended products get the short pill, "Suspended" /
+    "স্থগিত", beside their FAQ question, in the same badge (2026-11-27);
+    this product keeps its own. Which rows: every FAQ question naming a
+    product the registry lists as suspended."""
+    import faq
+    import registry
+    import ui_parts
+    import ui_strings
+    reg, rows = registry.load(), faq.shown(faq.load())
+    want = {r["id"] for r in rows
+            if any(p["status"] == "suspended"
+                   for p in reg.products_named(r["question_bn"]))}
+    assert FAQ_ID in want and len(want) > 1, want
+    for lang in ("en", "bn"):
+        short = ui_strings.STRINGS["status_pill_suspended"][lang]
+        got = {r["id"]: ui_parts.status_pill(r, lang) for r in rows}
+        assert {k for k, v in got.items() if v} == want, lang
+        assert got[FAQ_ID] == _pill(lang)
+        for r in rows:
+            if r["id"] in want - {FAQ_ID}:
+                assert got[r["id"]] == short, (lang, r["id"])
+                label = ui_parts.faq_item_label(faq.view(r, lang), r, lang)
+                assert f":orange-badge[{ui_parts.md_label(short)}]" in label
+
+
 def test_an_ask_answer_leads_with_the_note_once():
     import faq
     import registry

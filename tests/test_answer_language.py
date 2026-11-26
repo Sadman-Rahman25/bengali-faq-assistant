@@ -162,6 +162,19 @@ def test_a_status_line_follows_the_answer():
         assert t.startswith(p[col]), (lang, t)
 
 
+def test_an_english_status_line_only_once_reviewed():
+    """Every English status line carries its review (Pilot review,
+    2026-11-27); one without it shows the Bengali, as an unreviewed FAQ
+    translation never shows."""
+    import registry
+    reg, p = _plain_product()
+    assert all(x["status_line_en_reviewed_by"] for x in reg.products)
+    assert registry.status_line(p, "en") == p["status_line_en"]
+    assert registry.status_line(p, "bn") == p["status_line_bn"]
+    unreviewed = dict(p, status_line_en_reviewed_by="")
+    assert registry.status_line(unreviewed, "en") == p["status_line_bn"]
+
+
 def test_a_status_note_follows_the_interface_without_an_answer():
     import registry
     reg = registry.load()

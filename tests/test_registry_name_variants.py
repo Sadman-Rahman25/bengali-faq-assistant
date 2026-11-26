@@ -187,6 +187,20 @@ def test_latin_names_and_halves_name_the_product():
     assert not bad, bad
 
 
+def test_the_health_loan_by_the_spellings_officers_type():
+    """2026-11-27: aroggo loan, aroggo rin, arogya and arogga all name the
+    Health Loan (so its suspension shows), and its FAQ answer covers them."""
+    import faq
+    import faqmatch
+    reg = _reg()
+    row = next(r for r in faq.shown(faq.load())
+               if "arogya_loan" in _named(reg, r["question_bn"]))
+    for name in ("aroggo loan", "aroggo rin", "arogya", "arogga"):
+        for q in (name + " ki ekhon pawa jay?", name + " ache?"):
+            assert "arogya_loan" in _named(reg, q), q
+            assert not faqmatch.uncovered(q, row), (q, faqmatch.uncovered(q, row))
+
+
 def test_canary_latin_fires():
     reg = _reg()
     p = next(p for p in reg.products if "/" in (p["name_en"] or ""))

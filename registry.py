@@ -96,6 +96,16 @@ def reply_lang(question, answer="", lang=None):
     return "bn" if bn else "en"
 
 
+def status_line(p, lang):
+    """A product's status line in `lang`: its English only once a person
+    has reviewed it (status_line_en_reviewed_by), as an unreviewed FAQ
+    translation is never shown. -> str"""
+    if (lang == "en" and (p.get("status_line_en") or "").strip()
+            and (p.get("status_line_en_reviewed_by") or "").strip()):
+        return p["status_line_en"]
+    return p["status_line_bn"]
+
+
 def status_notes(question, products, answer="", lang=None):
     """products.csv status_note_bn / status_note_en of the named products, in
     the reply's language (reply_lang). Every answer naming the product shows
@@ -1219,9 +1229,8 @@ def apply_rules(question, answer, citations=(), chunks=(), reg=None,
         # A PRODUCT WITH A STATUS NOTE IS STATED ONCE, by the note: not by
         # its status line as well, nor by the model (said_once).
         noted = [p for p in named if (p.get("status_note_bn") or "").strip()]
-        line = "status_line_" + reply_lang(question, "" if abstained else answer,
-                                           lang)
-        parts += [p.get(line) or p["status_line_bn"] for p in named
+        rlang = reply_lang(question, "" if abstained else answer, lang)
+        parts += [status_line(p, rlang) for p in named
                   if p["status_line_bn"] and p not in noted]
         parts += status_notes(question, named, "" if abstained else answer,
                               lang)

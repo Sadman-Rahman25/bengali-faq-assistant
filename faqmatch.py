@@ -216,10 +216,11 @@ def fold_i(s):
 
 
 def _fold_words(s):
-    """For matching only, never shown: পশু read as প্রাণী -- the FAQ says
-    গবাদিপ্রাণী since the wording review, and officers still type গবাদিপশু
-    -- then ী as ি (fold_i). Both sides are folded alike."""
-    return fold_i(s.replace("পশু", "প্রাণী"))
+    """For matching only, never shown: পশু read as প্রাণি -- the FAQ says
+    গবাদিপ্রাণি, the manuals' spelling (wording review 2026-11-27), and
+    officers still type গবাদিপশু -- then ী as ি (fold_i), so either
+    spelling reaches the same answer. Both sides are folded alike."""
+    return fold_i(s.replace("পশু", "প্রাণি"))
 
 
 def uncovered(question, row):

@@ -301,26 +301,34 @@ def _clause_tile_html(lang):
     v = faq.view(row, lang, app.manifest()[1])
     alang = v["lang_used"]
     sq = f'<i class="sq {prog}" aria-hidden="true"></i>'
+    # THE CONNECTOR: a dot on each card, and the stitch between them drawn
+    # to the dots (theme.css). Two stitches, one per direction: only the one
+    # whose start is above its end has any height.
+    stitch = ('<span class="bfa-conn {0}" aria-hidden="true"><svg viewBox='
+              '"0 0 100 100" preserveAspectRatio="none" focusable="false">'
+              '<path d="{1}" vector-effect="non-scaling-stroke"/></svg></span>')
     return (
+        '<div class="bfa-clause">'
         f'<div class="bfa-tile-text"><h3 class="bfa-h3">'
         f'{esc(t("tile_clause_head", lang))}</h3>'
-        f'<p class="bfa-tile-body">{esc(t("tile_clause_body", lang))}</p>'
+        f'<p class="bfa-tile-body">{esc(t("tile_clause_body", lang))}</p></div>'
+        '<div class="bfa-clause-row">'
         '<div class="bfa-ans-card">'
         f'<span class="k">{esc(t("tile_answer", lang))}</span>'
         f'<span class="v bfa-tile-ans {alang}" lang="{alang}">{esc(_first_line(v["answer"]))}</span>'
         f'<span class="bfa-from">{sq}{esc(t("tile_from", lang, prog=t(f"prog_{prog}", lang), clause=app.n(clause, lang)))}</span>'
-        '</div></div>'
+        '<i class="bfa-dot s" aria-hidden="true"></i></div>'
         '<div class="bfa-sheets"><span class="sheet a" aria-hidden="true"></span>'
         '<span class="sheet b" aria-hidden="true"></span>'
         '<div class="bfa-pagecard">'
         f'<div class="top"><span>{sq}{esc(_manual_name(mid, lang))}</span>'
         f'<span>§ {esc(app.n(clause, lang))}</span></div>'
-        f'<p class="hd bn" lang="bn"><span class="hl">{esc(head)}</span></p>'
-        f'<p class="ex bn" lang="bn">{esc(excerpt)}</p></div>'
-        '<svg class="bfa-link" viewBox="0 0 60 100" aria-hidden="true" '
-        'focusable="false"><path d="M4 92 C 40 92, 18 10, 54 10"/>'
-        '<circle cx="4" cy="92" r="3.5"/><circle cx="54" cy="10" r="3.5"/>'
-        '</svg></div>')
+        f'<p class="hd bn" lang="bn"><span class="hl">{esc(head)}</span>'
+        '<i class="bfa-dot e" aria-hidden="true"></i></p>'
+        f'<p class="ex bn" lang="bn">{esc(excerpt)}</p></div></div>'
+        + stitch.format("down", "M0 0 C 55 0, 45 100, 100 100")
+        + stitch.format("up", "M0 100 C 55 100, 45 0, 100 0")
+        + '</div></div>')
 
 
 def open_topic(filt, query, lang):
@@ -346,12 +354,17 @@ def home_tiles(lang):
             st.markdown(
                 ui_deco.framed_photo(QUIZ_TILE_PHOTO,
                                      t("faq_photo_alt_poultry", lang),
-                                     t("photo_credit", lang), "tilt-l small")
-                + f'<h3 class="bfa-h3 sm">{esc(t("tile_quiz_head", lang))}</h3>'
-                f'<p class="bfa-tile-body sm">{esc(t("tile_quiz_body", lang, n=app.n(quiz_app.N_PER_SESSION, lang)))}</p>',
+                                     t("photo_credit", lang), "tilt-l small"),
                 unsafe_allow_html=True)
-            st.button(t("tile_quiz_link", lang), key="tile_quiz_go",
-                      on_click=goto, args=("tab_quiz", lang), type="tertiary")
+            # the text at the tile's foot, clear of the tilted photo
+            with st.container(key="tile_quiz_text"):
+                st.markdown(
+                    f'<h3 class="bfa-h3 sm">{esc(t("tile_quiz_head", lang))}</h3>'
+                    f'<p class="bfa-tile-body sm">{esc(t("tile_quiz_body", lang, n=app.n(quiz_app.N_PER_SESSION, lang)))}</p>',
+                    unsafe_allow_html=True)
+                st.button(t("tile_quiz_link", lang), key="tile_quiz_go",
+                          on_click=goto, args=("tab_quiz", lang),
+                          type="tertiary")
         wide, narrow = st.columns([4, 2], gap="small")
         with wide.container(key="tile_topic"):
             st.markdown(
@@ -431,6 +444,112 @@ def checked_cards(lang):
                           type="tertiary")
 
 
+def typing_examples(lang):
+    """The examples typed into the empty question box, as officers ask:
+    Banglish (the box's own placeholder, first), Bangla, English, Banglish
+    and a reviewed FAQ question in Bangla -- each with its tag. -> [dict]"""
+    rows = {r["id"]: r for r in _faq_rows()}
+    said = [(t("input_placeholder", lang), "banglish"),
+            (t("talk_ex_bangla", lang), "bangla"),
+            (t("talk_ex_english", lang), "english"),
+            (t("talk_ex_banglish", lang), "banglish"),
+            (rows["F-32"]["question_bn"] if "F-32" in rows else "", "bangla")]
+    tag = {"banglish": t("example_tag", lang),
+           "bangla": t("example_tag_bangla", lang),
+           "english": t("example_tag_english", lang)}
+    return [{"text": s, "tag": tag[k], "lang": "bn" if k == "bangla" else "en"}
+            for s, k in said if s]
+
+
+_TYPER_JS = r'''(function () {
+  // THE TYPED EXAMPLE in the question box (ui_parts.typing_example). Runs
+  // in the page, once. Only the input's placeholder and the example tag's
+  // words change: never the value, the focus or the Ask button.
+  var W = window, D = document, i = 0, g = [], k = 0, phase = 'hold';
+  var ver = null, stopped = false;
+  var box = function () {
+    return D.querySelector('.st-key-qcard input[type="text"]'); };
+  var tag = function () { return D.querySelector('.st-key-qcard .bfa-extag'); };
+  var cfg = function () { return W.__bfaTypingCfg || {examples: []}; };
+  var parts = function (s, lang) {
+    try {   // graphemes: a Bangla letter keeps its vowel signs and conjuncts
+      return Array.from(new Intl.Segmenter(lang, {granularity: 'grapheme'})
+                        .segment(s), function (x) { return x.segment; });
+    } catch (e) { return Array.from(s); }
+  };
+  function start(c) {       // the server's example is the first, shown
+    ver = c.version; i = 0; phase = 'hold';
+    var ex = c.examples[0];
+    g = ex ? parts(ex.text, ex.lang) : []; k = g.length;
+  }
+  function stop(el) {       // the whole example back, and no more typing
+    stopped = true;
+    var ex = cfg().examples[i];
+    if (el && ex) { el.setAttribute('placeholder', ex.text); }
+    var t = tag(); if (t && ex) { t.textContent = ex.tag; }
+  }
+  D.addEventListener('focusin', function (e) {
+    if (e.target === box()) { stop(e.target); } }, true);
+  function tick() {
+    if (stopped) { return; }
+    var c = cfg(), el = box();
+    if (!el || !c.examples.length) { return W.setTimeout(tick, 600); }
+    if (D.activeElement === el || el.value) { return stop(el); }
+    if (c.version !== ver) { start(c); }
+    var ex = c.examples[i], wait = 70;
+    if (phase === 'type') {
+      k += 1;
+      if (k >= g.length) { k = g.length; phase = 'hold'; wait = 1800; }
+    } else if (phase === 'hold') {
+      phase = 'delete'; wait = 40;
+    } else if (phase === 'delete') {
+      k -= 1; wait = 28;
+      if (k <= 0) {
+        k = 0; phase = 'type'; wait = 450;
+        i = (i + 1) % c.examples.length; ex = c.examples[i];
+        g = parts(ex.text, ex.lang);
+        var t = tag(); if (t) { t.textContent = ex.tag; }
+      }
+    }
+    el.setAttribute('placeholder', g.slice(0, k).join(''));
+    W.setTimeout(tick, wait);
+  }
+  W.setTimeout(tick, 1800);
+})();'''
+
+
+_TYPER = """<script>
+(function () {
+  try {
+    var P = window.parent;
+    P.__bfaTypingCfg = %s;
+    if (P.__bfaTyping) { return; }        // one copy, however many reruns
+    P.__bfaTyping = true;
+    if (P.matchMedia('(prefers-reduced-motion: reduce)').matches) { return; }
+    var s = P.document.createElement('script');
+    s.textContent = %s;
+    P.document.head.appendChild(s);
+  } catch (e) { /* no page to reach: the static example stays */ }
+})();
+</script>"""
+
+
+def typing_example(lang):
+    """The question box types its examples: the placeholder, one grapheme
+    at a time, then held, deleted and the next, the tag naming each one's
+    language. Off under reduced motion (the static example stays) and from
+    the moment the box has focus or text. Injected once into the page: the
+    iframe only hands over this language's examples. -> None"""
+    import json
+    import streamlit.components.v1 as components
+    ex = typing_examples(lang)
+    cfg = json.dumps({"version": lang, "examples": ex}, ensure_ascii=False)
+    with st.container(key="typer"):
+        components.html(_TYPER % (cfg.replace("</", "<\\/"),
+                                  json.dumps(_TYPER_JS).replace("</", "<\\/")),
+                        height=0)
+
+
 def ask_start(lang):
     """Home before the first question: the hero, the question card over
     its lower edge, what you can do here, and the reviewed answers."""
@@ -445,6 +564,7 @@ def ask_start(lang):
             f'{esc(t("example_tag", lang))}</span></div>',
             unsafe_allow_html=True)
         app.ask_controls(lang)
+    typing_example(lang)
     home_tiles(lang)
     checked_cards(lang)
 
@@ -875,13 +995,17 @@ def noted_products(text):
 
 
 def status_pill(row, lang):
-    """The short status of the product an FAQ row asks about, when it has
-    a status note and a pill string (status_pill_<product_id>). -> str"""
+    """The short status of the product an FAQ row asks about: its own pill
+    string (status_pill_<product_id>) when it has one, else "Suspended" for
+    a suspended product. -> str"""
+    import registry
     import ui_strings
-    for p in noted_products(row["question_bn"]):
+    for p in registry.load().products_named(row["question_bn"]):
         key = f"status_pill_{p['product_id']}"
         if key in ui_strings.STRINGS:
             return t(key, lang)
+        if p["status"] == "suspended":
+            return t("status_pill_suspended", lang)
     return ""
 
 

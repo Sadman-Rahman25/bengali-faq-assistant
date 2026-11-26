@@ -137,6 +137,10 @@ STRINGS = {
     "q_label_rest": {"en": "in Bangla, English or Banglish",
                      "bn": "বাংলা, ইংরেজি বা বাংলিশে"},
     "example_tag": {"en": "Example in Banglish", "bn": "বাংলিশে উদাহরণ"},
+    # the typed example's language (ui_deco.typing_examples)
+    "example_tag_bangla": {"en": "Example in Bangla", "bn": "বাংলায় উদাহরণ"},
+    "example_tag_english": {"en": "Example in English",
+                            "bn": "ইংরেজিতে উদাহরণ"},
     "tiles_head": {"en": "What you can do here", "bn": "এখানে যা করতে পারেন"},
     "tile_clause_head": {"en": "Every answer shows its clause",
                          "bn": "প্রতিটি উত্তরের সঙ্গে ধারা"},
@@ -557,6 +561,9 @@ STRINGS = {
     # A PRODUCT'S STATUS PILL, by product_id: the short form of its status
     # note (products.csv status_note_*), beside its FAQ question and on a
     # Home card. Never the note itself.
+    # Any other suspended product (registry status "suspended") without a
+    # pill of its own.
+    "status_pill_suspended": {"en": "Suspended", "bn": "স্থগিত"},
     "status_pill_shadhin_loan": {
         "en": "Suspended, being redesigned",
         "bn": "সাময়িকভাবে স্থগিত, নতুনভাবে সাজানো হচ্ছে"},

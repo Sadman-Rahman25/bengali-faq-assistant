@@ -319,6 +319,10 @@ header[data-testid="stHeader"] { display: none; }
 .st-key-qcard [data-testid="stBaseButton-primaryFormSubmit"] p {
     font-size: 17px !important; }
 
+/* The typed example's script: an iframe of no size, out of the flow. */
+.st-key-typer { position: absolute !important; width: 0 !important;
+    height: 0 !important; overflow: hidden; }
+
 /* --------------------------------------------------- headings, notes */
 .bfa-h2, [data-testid="stMarkdownContainer"] h2.bfa-h2 {
     font-family: var(--font-head) !important; font-weight: var(--hw) !important;
@@ -401,21 +405,57 @@ header[data-testid="stHeader"] { display: none; }
 .bfa-tile-body.sm { font-size: 14px !important; line-height: 1.5 !important; }
 .st-key-tile_topic .bfa-tile-body { color: var(--inverse-muted); font-size: 16px !important; }
 .st-key-tile_topic .bfa-h3, .st-key-tile_talk .bfa-h3 { font-size: 26px !important; }
-.st-key-tile_quiz .bfa-h3 { margin-top: 10px !important; }
-/* the tilted photo's low corner clear of the heading, at every width */
-.st-key-tile_quiz .bfa-frame { margin-bottom: 4% !important; }
+/* THE QUIZ TILE: the text at the foot; under the tilted photo at least
+   24px clear -- the frame's low corner drops about 2.6% of its width
+   below its box, and the tile's gap is 12px (design_screens measures it). */
+.st-key-tile_quiz .bfa-frame { margin-bottom: calc(3% + 20px) !important; }
+.st-key-tile_quiz > [data-testid="stLayoutWrapper"]:has(> .st-key-tile_quiz_text) {
+    margin-top: auto; }
+.st-key-tile_quiz_text { gap: 4px !important; }
 
-/* The clause tile: the answer on the left, the manual's page on the
-   right, a stitched connector between them. */
+/* THE CLAUSE TILE (2026-11-27): its box at every width (32px padding,
+   the seam 9px in); the text above, then the Answer card and the manual's
+   page side by side, top-aligned, 80px apart, 1040px at most. THE
+   CONNECTOR joins a dot on the card's right edge, at its middle, to a dot
+   on the page's left edge, level with the heading: each dot belongs to its
+   card, and the stitch is drawn to the two dots by anchor positioning, so
+   it cannot drift. Where the tile is too narrow for two cards they stack
+   and the connector goes. */
+.st-key-tile_clause { padding: 32px !important; --si: 9px;
+    container-type: inline-size; }
 .st-key-tile_clause [data-testid="stMarkdownContainer"] > div:first-child,
 .st-key-tile_clause .stMarkdown > div { width: 100%; }
-.st-key-tile_clause [data-testid="stMarkdownContainer"] {
-    display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
-    gap: 24px; align-items: center; }
+.bfa-clause { max-width: 1040px; display: flex; flex-direction: column;
+    gap: 28px; }
+.bfa-clause-row { position: relative; display: grid; align-items: start;
+    grid-template-columns: minmax(0, 1fr) 80px minmax(0, 1fr); }
+.bfa-clause-row > .bfa-ans-card { grid-column: 1; }
+.bfa-clause-row > .bfa-sheets { grid-column: 3; }
 .bfa-tile-text { display: flex; flex-direction: column; gap: 10px; }
-.bfa-ans-card { position: relative; z-index: 1; margin-top: 10px; max-width: 300px;
-    background: var(--card); border-radius: 14px; padding: 14px 16px;
+.bfa-ans-card { position: relative; z-index: 1;
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 14px; padding: 14px 16px;
     box-shadow: var(--shadow-item); display: flex; flex-direction: column; gap: 8px; }
+.bfa-dot { position: absolute; z-index: 3; width: 8px; height: 8px;
+    border-radius: 50%; background: var(--accent); }
+/* the dot's centre on the card's outer edge: half the dot and the 1px border */
+.bfa-dot.s { right: -5px; top: calc(50% - 4px); anchor-name: --bfa-start; }
+.bfa-pagecard .hd { position: relative; }
+.bfa-dot.e { left: calc(-1 * var(--pp) - 5px); top: calc(50% - 4px);
+    anchor-name: --bfa-end; }
+.bfa-conn { position: absolute; z-index: 2; pointer-events: none;
+    left: anchor(--bfa-start center); right: anchor(--bfa-end center); }
+.bfa-conn.down { top: anchor(--bfa-start center); bottom: anchor(--bfa-end center); }
+.bfa-conn.up { top: anchor(--bfa-end center); bottom: anchor(--bfa-start center); }
+.bfa-conn svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.bfa-conn path { fill: none; stroke: var(--accent); stroke-width: 2;
+    stroke-dasharray: 8 5 2 5; stroke-linecap: round; }
+@supports not (anchor-name: --a) { .bfa-conn { display: none; } }
+@container (max-width: 559px) {
+  .bfa-clause-row { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+  .bfa-clause-row > .bfa-sheets { grid-column: 1; }
+  .bfa-dot, .bfa-conn { display: none; }
+}
 .bfa-ans-card .k { font-size: 12px; font-weight: 700; color: var(--accent); }
 .bfa-ans-card .v { font-size: 15px; line-height: 1.45; color: var(--ink); }
 .bfa-ans-card .v.bn { line-height: 1.6; }
@@ -423,13 +463,16 @@ header[data-testid="stHeader"] { display: none; }
     font-size: 12px; font-weight: 700; color: var(--accent);
     background: var(--tint); padding: 4px 10px; border-radius: 999px; }
 .bfa-from .sq { width: 7px; height: 7px; border-radius: 2px; }
-.bfa-sheets { position: relative; z-index: 1; padding: 10px 6px; }
-.bfa-sheets .sheet { position: absolute; inset: 10px 6px; background: var(--card);
-    border-radius: 8px; box-shadow: var(--shadow-item); }
-.bfa-sheets .sheet.a { transform: rotate(4deg) translate(10px, 6px); opacity: .7; }
-.bfa-sheets .sheet.b { transform: rotate(-3deg) translate(-6px, 4px); opacity: .85; }
-.bfa-pagecard { position: relative; background: var(--card); border-radius: 8px;
-    padding: 20px 22px; box-shadow: var(--shadow-tile); display: flex;
+/* THE MANUAL'S PAGE on two fanned sheets, +4deg and -3deg. */
+.bfa-sheets { position: relative; z-index: 1; }
+.bfa-sheets .sheet { position: absolute; inset: 0; background: var(--card);
+    border: 1px solid var(--line); border-radius: 8px;
+    box-shadow: var(--shadow-tile); }
+.bfa-sheets .sheet.a { transform: translate(10px, 6px) rotate(4deg); }
+.bfa-sheets .sheet.b { transform: translate(-6px, 4px) rotate(-3deg); }
+.bfa-pagecard { --pp: 22px; position: relative; background: var(--card);
+    border: 1px solid var(--line); border-radius: 8px;
+    padding: 20px var(--pp); box-shadow: var(--shadow-tile); display: flex;
     flex-direction: column; gap: 10px; }
 .bfa-pagecard .top { display: flex; justify-content: space-between; gap: 8px;
     font-size: 12px; color: var(--muted); padding-bottom: 10px;
@@ -440,11 +483,6 @@ header[data-testid="stHeader"] { display: none; }
     line-height: 1.8 !important; color: var(--muted); }
 .hl { background: var(--hl); color: var(--hl-ink); padding: 2px 0;
     box-decoration-break: clone; -webkit-box-decoration-break: clone; }
-.bfa-link { position: absolute; left: -46px; top: 64px; width: 60px; height: 100px;
-    overflow: visible; z-index: 2; }
-.bfa-link path { fill: none; stroke: var(--accent); stroke-width: 2;
-    stroke-dasharray: 8 5 2 5; stroke-linecap: round; }
-.bfa-link circle { fill: var(--accent); }
 
 /* Kantha rows: wavy running stitch, one magenta, the rest faint. */
 .bfa-kantha { display: block; width: 100%; height: 112px; margin: 8px 0; }
@@ -1094,7 +1132,6 @@ details:not([open]) [data-testid="stExpanderDetails"] { display: none; }
       flex-direction: column; }
   .st-key-tiles [data-testid="stColumn"], .st-key-checked [data-testid="stColumn"] {
       width: 100% !important; flex: 1 1 auto !important; }
-  .bfa-link { display: none; }
 }
 
 /* ------------------------------------------------------------ phones */
@@ -1173,15 +1210,18 @@ details:not([open]) [data-testid="stExpanderDetails"] { display: none; }
   .st-key-tiles { margin-top: 56px !important; }
   .st-key-tile_clause, .st-key-tile_quiz, .st-key-tile_topic, .st-key-tile_talk {
       padding: 22px 20px; min-height: 0; }
-  .st-key-tile_clause [data-testid="stMarkdownContainer"] { grid-template-columns: 1fr; }
   /* Streamlit stacks a horizontal container on a phone; these stay rows. */
   .st-key-topic_chips { flex-direction: row !important; flex-wrap: wrap !important; }
   .st-key-topic_chips > * { width: auto !important; flex: none !important; }
   .st-key-checked_head { flex-direction: column !important;
       align-items: flex-start !important; }
   .st-key-checked { margin-top: 40px !important; }
-  /* the frame is tilted: its corner reaches 5px below its box */
-  .st-key-tile_quiz .bfa-frame { margin-bottom: 17px !important; }
+  /* the frame is tilted: its corner reaches about 6px below its box, and
+     the heading keeps 24px clear of it */
+  .st-key-tile_quiz .bfa-frame { margin-bottom: 24px !important; }
+  /* a long status pill wraps on a phone rather than run off the row */
+  [data-testid="stExpander"] summary .stMarkdownBadge {
+      white-space: normal; border-radius: 12px; }
   [class*="st-key-chk_F"] { min-height: 0; height: auto; }
   .bfa-chk { min-height: 0; }
   .bfa-footer { padding-bottom: 32px; }
