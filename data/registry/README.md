@@ -11,7 +11,7 @@ Read with `encoding="utf-8"` — no BOM handling needed.
 
 | file | rows | key | what it holds |
 |---|---|---|---|
-| products.csv | 30 | product_id | status, availability, all three names and any aliases, the availability sentence |
+| products.csv | 30 | product_id | status, availability, all three names and any aliases, the availability sentence, any status note |
 | insurers.csv | 5 | insurer_id | whether each still carries BRAC policies, and what it covers |
 | rule_updates.csv | 26 | rule_id | manual rules checked by the field team |
 | term_updates.csv | 4 | old_term | job titles, system names and words that changed (ভুক্তভোগী → সারভাইভার, BRAND.md 10.1) |
@@ -87,7 +87,12 @@ and, where `name_en` is Banglish, one more:
 
 1. A product is named in the question → look up `products.csv` and say
    `status_line_bn` FIRST. If `status` is suspended, say that before
-   giving any terms.
+   giving any terms. If the row has a status note (`status_note_bn`,
+   `status_note_en`), say it next, in the reply's language: the model's
+   answer decides when there is one (a Banglish question answered in
+   Bengali gets the Bengali), otherwise a question in Bengali script gets
+   the Bengali. It is shown on every answer that names the product, a
+   "the manual does not say" reply included.
 2. A retrieved chunk's clause appears in `rule_updates.csv` with verdict
    changed, retired or not_confirmed → do not quote the manual's version
    as current. Say `current_rule_bn` and cite the clause as the outdated

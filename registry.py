@@ -77,6 +77,24 @@ def aliases(product):
             if a.strip()]
 
 
+def status_notes(question, products, answer=""):
+    """products.csv status_note_bn / status_note_en of the named products, in
+    the reply's language. Every answer naming the product shows it.
+
+    The model's answer decides when there is one, by its majority script as
+    ui_parts.answer_html reads it: the model reads a Banglish question as
+    Bengali, and an English answer still quotes Bengali names. With no answer,
+    the question decides: Bengali script asks in Bengali (faqmatch.answer_lang).
+    -> [str]"""
+    if re.search("[A-Za-z%s]" % _BN, answer or ""):
+        bn = (len(re.findall("[%s]" % _BN, answer))
+              > len(re.findall("[A-Za-z]", answer)))
+    else:
+        bn = bool(re.search("[%s]" % _BN, question or ""))
+    col = "status_note_bn" if bn else "status_note_en"
+    return [p[col] for p in products if (p.get(col) or "").strip()]
+
+
 def _chunk_scope(chunks):
     """-> (clauses, manuals) of retrieved chunks. The one reading of them,
     shared by apply_rules and generate.py's pre-check -- two readings once
@@ -1080,6 +1098,9 @@ def apply_rules(question, answer, citations=(), chunks=(), reg=None,
                 names = [p["name_bn"] for p in reg.products if p["status"] == listed]
                 s += " " + _LIST_LABEL_BN[listed] % ", ".join(names)
             said.append(s)
+        # an abstention's answer is a fixed sentence, not the model's language
+        said += status_notes(question, reg.products_named(question),
+                             "" if abstained else answer)
         text = " ".join(dict.fromkeys(said))
         text, terms = reg.apply_terms(text)
         if terms:
@@ -1110,6 +1131,7 @@ def apply_rules(question, answer, citations=(), chunks=(), reg=None,
         meta["suspended"] = [p["product_id"] for p in named
                              if p["status"] == "suspended"]
         parts += [p["status_line_bn"] for p in named if p["status_line_bn"]]
+        parts += status_notes(question, named, "" if abstained else answer)
         if abstained:
             # The status line answered the question, or it did not. Either
             # way the abstention must not simply follow it: see
@@ -1628,11 +1650,15 @@ def scenarios(reg=None, verbose=True):
     r8 = na["8"]
     t3, _c, m3 = run("বন্ধ হয়ে যাওয়া প্রোডাক্টগুলো কবে থেকে বন্ধ?")
     t_office, _c, m_office = run("অফিস কবে বন্ধ থাকবে?")
-    t_named, _c, _m = run("%s কবে থেকে বন্ধ?" % pname["shadhin_loan"])
+    q_named = "%s কবে থেকে বন্ধ?" % pname["shadhin_loan"]
+    t_named, _c, _m = run(q_named)
+    # a named product: no list, only its status note if it has one
+    want_named = " ".join([r8["bot_says_bn"]] + status_notes(
+        q_named, [by_id["shadhin_loan"]]))
     gen = (m3.get("not_available") == [r8["item"]]
            and t3.startswith(r8["bot_says_bn"]) and all(n in t3 for n in sus)
            and not m_office.get("not_available")
-           and t_named == r8["bot_says_bn"])       # a named product: no list
+           and t_named == want_named)
     cases.append(("row 8 answers a general 'when did they stop'", gen,
                   "T-03=%r office=%r named=%r" % (t3, t_office, t_named)))
 
