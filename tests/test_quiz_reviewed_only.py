@@ -193,11 +193,12 @@ def test_changed_manual_text_cancels_the_review():
 
 
 def current_reviews(qs, state):
-    """Ids whose review is current against the real manifest. -> set"""
+    """Ids whose review is current against the real manifest, held
+    questions (`hold`, test_quiz_hold.py) aside. -> set"""
     import quiz_recheck
     hashes = quiz_recheck.chunk_hashes(ROOT / quiz_recheck.MANIFEST)
-    return {q["id"] for q in qs
-            if quiz_recheck.review_status(q, state, hashes) == "reviewed"}
+    return {q["id"] for q in qs if not q.get("hold")
+            and quiz_recheck.review_status(q, state, hashes) == "reviewed"}
 
 
 def test_real_bank_ships_every_reviewed_question():

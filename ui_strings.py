@@ -387,6 +387,10 @@ STRINGS = {
 
     # ------------------------------------------------------------ the quiz
     "quiz_no_bank": {"en": "No bank", "bn": "প্রশ্নভান্ডার নেই"},
+    # Under a question shown in Bangla in English mode: its English is not
+    # reviewed yet (quiz_app.view), as faq_en_pending says for the FAQ.
+    "quiz_en_pending": {"en": "English version not yet reviewed",
+                        "bn": "ইংরেজি সংস্করণ এখনো যাচাই করা হয়নি"},
     "quiz_not_ready": {"en": "The quiz is not ready yet.",
                        "bn": "কুইজ এখনো তৈরি হয়নি।"},
     "quiz_no_bank_body": {

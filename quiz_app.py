@@ -88,6 +88,7 @@ def quiz_css():
 .qz-note {{ font-family: {BRAND['latin']}; font-size: var(--small);
            color: var(--muted); margin-top: 8px; }}
 .qz-note code {{ color: var(--muted); background: transparent; }}
+.qz-q.en, .qz-exp.en {{ font-family: {BRAND['latin']}; }}
 .st-key-quiz {{ padding: 0 22px; }}
 """
 
@@ -184,10 +185,15 @@ def shippable(qs, meta, hashes):
     reviews it again -- it does not stay visible on the strength of a
     review of different text. The rule is quiz_recheck.review_status,
     imported rather than restated, so the quiz and the unread sheet cannot
-    disagree about what is reviewed."""
+    disagree about what is reviewed.
+
+    A HELD QUESTION NEVER SHIPS, reviewed or not: `hold` says why (Q-017,
+    a misprinted figure in the manual) and stays until someone removes it.
+    It is not a review field, so holding and releasing touch no review."""
     from quiz_recheck import review_status
     state = meta.get("review_state") or {}
-    return [q for q in qs if review_status(q, state, hashes) == "reviewed"]
+    return [q for q in qs if not q.get("hold")
+            and review_status(q, state, hashes) == "reviewed"]
 
 
 @st.cache_data(show_spinner=False)
@@ -261,13 +267,45 @@ def empty_state(qs):
     return "quiz_awaiting_review" if bank_size() else "quiz_no_bank"
 
 
-def citation(q):
+def citation(q, lang="bn"):
     """দাবি অপারেশন ম্যানুয়াল ২০২৫ §১.১.২ -- manual label from the manifest,
-    clause in the form the manual prints. Neither is typed here."""
-    _rows, manuals = _app().manifest()
-    name = manuals.get(q["manual_id"], q["manual_id"])
-    disp = q.get("clause_display") or q.get("clause") or ""
+    clause in the form the manual prints. Neither is typed here. In English
+    the FAQ's English title and Western digits: citations follow the
+    interface language, as the FAQ's do (faq.view)."""
+    if lang == "en":
+        from faq import MANUAL_EN
+        name, disp = MANUAL_EN.get(q["manual_id"], q["manual_id"]), q.get("clause")
+    else:
+        _rows, manuals = _app().manifest()
+        name = manuals.get(q["manual_id"], q["manual_id"])
+        disp = q.get("clause_display") or q.get("clause") or ""
     return f"{name} §{disp}" if disp else name
+
+
+def english_reviewed(qs, meta):
+    """Ids whose English a person has reviewed as it now stands -- the
+    Bangla and the cited chunk included (quiz_recheck.review_status). -> set"""
+    from quiz_recheck import MANIFEST, review_status
+    hashes = (_load_hashes(str(MANIFEST), MANIFEST.stat().st_mtime_ns)
+              if MANIFEST.exists() else {})
+    state = (meta or {}).get("review_state") or {}
+    return {q["id"] for q in qs
+            if review_status(q, state, hashes, "en") == "reviewed"}
+
+
+def view(q, lang, en_ok):
+    """What one question shows in interface language `lang`. -> dict
+
+    THE ENGLISH ONLY ONCE A PERSON HAS REVIEWED IT, as in the FAQ: until
+    then the reviewed Bangla, and `fell_back` so the page says why. The
+    options' VALUES stay the Bangla options -- the picks and the score are
+    the same in either language; only the labels change."""
+    use_en = lang == "en" and q["id"] in en_ok
+    labels = dict(zip(q["options"], q["options_en"])) if use_en else {}
+    return {"question": q["question_en"] if use_en else q["question_bn"],
+            "explanation": q["explanation_en"] if use_en else q["explanation"],
+            "labels": labels, "cls": "en" if use_en else "",
+            "fell_back": lang == "en" and not use_en}
 
 
 def _quiz_submitted(ids):
@@ -363,15 +401,22 @@ def render_quiz(lang=None):
         # ten. It also means the review below can be read end to end: the
         # point of the quiz is the explanation and the citation, and those
         # are more useful side by side than one at a time.
+        en_ok = english_reviewed(chosen, meta) if lang == "en" else set()
         with st.form("quiz", border=False):
             for i, q in enumerate(chosen, 1):
+                v = view(q, lang, en_ok)
+                pending = (f'<div class="qz-note">'
+                           f'{esc(t("quiz_en_pending", lang))}</div>'
+                           if v["fell_back"] else '')
                 st.markdown(
                     f'<div class="qz-card"><div class="qz-num">'
                     f'{esc(t("quiz_question", lang, i=i))}'
-                    f'</div><div class="qz-q">{esc(q["question_bn"])}</div>'
+                    f'</div><div class="qz-q {v["cls"]}">'
+                    f'{esc(v["question"])}</div>{pending}'
                     '</div>', unsafe_allow_html=True)
                 st.radio(
                     t("quiz_question", lang, i=i), q["options"], index=None,
+                    format_func=lambda o, m=v["labels"]: m.get(o, o),
                     key=f"pick_{q['id']}", label_visibility="collapsed")
             st.form_submit_button(t("quiz_submit", lang), type="primary",
                                   on_click=_quiz_submitted,
@@ -394,7 +439,11 @@ def render_quiz(lang=None):
             + t("quiz_score_of", lang, score=f"<b>{n(score, lang)}</b>",
                 n=len(chosen))
             + '</div></div>']
+    en_ok = english_reviewed(chosen, meta) if lang == "en" else set()
     for i, q in enumerate(chosen, 1):
+        v = view(q, lang, en_ok)
+        say = v["labels"].get
+        span = "" if v["cls"] else ' class="bn"'
         got = picks.get(q["id"])
         ok = got == q["correct"]
         cls = "right" if ok else "wrong"
@@ -402,17 +451,19 @@ def render_quiz(lang=None):
             "quiz_unanswered" if got is None else "quiz_wrong"), lang)
         chosen_line = ("" if got is None else
                        f'<br>{esc(t("quiz_you_chose", lang))} '
-                       f'<span class="bn">{esc(got)}</span>')
+                       f'<span{span}>{esc(say(got, got))}</span>')
         body.append(
             f'<div class="qz-card">'
             f'<div class="qz-num">{esc(t("quiz_question", lang, i=i))}</div>'
-            f'<div class="qz-q">{esc(q["question_bn"])}</div>'
-            f'<div class="qz-fb {cls}"><b>{esc(verdict)}</b>{chosen_line}'
+            f'<div class="qz-q {v["cls"]}">{esc(v["question"])}</div>'
+            + (f'<div class="qz-note">{esc(t("quiz_en_pending", lang))}</div>'
+               if v["fell_back"] else '')
+            + f'<div class="qz-fb {cls}"><b>{esc(verdict)}</b>{chosen_line}'
             f'<br>{esc(t("quiz_correct_answer", lang))} '
-            f'<span class="bn">{esc(q["correct"])}</span>'
+            f'<span{span}>{esc(say(q["correct"], q["correct"]))}</span>'
             '</div>'
-            f'<div class="qz-exp">{esc(q["explanation"])}</div>'
-            f'<div class="qz-cite">{esc(citation(q))}</div>'
+            f'<div class="qz-exp {v["cls"]}">{esc(v["explanation"])}</div>'
+            f'<div class="qz-cite">{esc(citation(q, lang))}</div>'
             '</div>')
 
     st.markdown('<div class="qz-band">' + "".join(body) + '</div>',

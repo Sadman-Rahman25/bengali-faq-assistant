@@ -823,6 +823,13 @@ REVIEW_NOTE = ("checked = an automated or Claude check; reviewed = a person "
                "text voids it.")
 REVIEW_FIELDS = ("question_bn", "options", "correct", "explanation",
                  "chunk_id")
+# THE ENGLISH HAS ITS OWN REVIEW, as the FAQ's does (faq.py): a translation
+# is approved as a translation OF something, so its fingerprint covers the
+# Bangla too -- an edit to either language voids it. Kept in
+# review_state["reviewed_en"]; the Bangla review is untouched by English.
+REVIEW_FIELDS_EN = REVIEW_FIELDS + ("question_en", "options_en",
+                                    "explanation_en")
+EN_SHEET = Path("out/quiz_en_review.csv")
 STATUSES = ("reviewed", "reviewed, changed since", "checked",
             "checked, changed since", "no check recorded")
 
@@ -834,23 +841,29 @@ def chunk_hashes(path=None):
     return {r["chunk_id"]: r["sha256"] for r in m["chunks"]}
 
 
-def fingerprint(q, hashes):
+def fingerprint(q, hashes, lang="bn"):
     """Everything a reviewer sees, plus the content hash of the cited chunk,
     hashed. Option ORDER counts: it is part of what was read. `hashes` is
-    required, so no caller can fingerprint a question without its source."""
-    blob = json.dumps([q.get(f) for f in REVIEW_FIELDS]
+    required, so no caller can fingerprint a question without its source.
+    lang="en": the English review's fields, the Bangla included."""
+    fields = REVIEW_FIELDS_EN if lang == "en" else REVIEW_FIELDS
+    blob = json.dumps([q.get(f) for f in fields]
                       + [hashes.get(q.get("chunk_id"))], ensure_ascii=False)
     return hashlib.sha256(blob.encode("utf-8")).hexdigest()[:16]
 
 
-def review_status(q, state, hashes):
+def review_status(q, state, hashes, lang="bn"):
     """One of STATUSES. A review outranks a check; a stale review is
-    reported as such, never as a fresher check."""
-    fp = fingerprint(q, hashes)
-    rv = (state.get("reviewed") or {}).get(q["id"])
+    reported as such, never as a fresher check. lang="en" reads the English
+    review, which has no "checked" state: a person reviews it, or nobody."""
+    fp = fingerprint(q, hashes, lang)
+    rv = (state.get("reviewed_en" if lang == "en" else "reviewed")
+          or {}).get(q["id"])
     if rv:
         return "reviewed" if rv["fingerprint"] == fp \
             else "reviewed, changed since"
+    if lang == "en":
+        return "no check recorded"
     ck = (state.get("checked") or {}).get(q["id"])
     if ck:
         return "checked" if ck["fingerprint"] == fp \
@@ -907,6 +920,37 @@ def write_unread(rows, notes, manuals, out):
                         q["correct"], q["explanation"], citation(q, manuals)])
 
 
+def has_english(q):
+    """All three English fields, four options. -> bool"""
+    return bool(q.get("question_en") and q.get("explanation_en")
+                and len(q.get("options_en") or []) == len(q["options"]))
+
+
+def write_en_sheet(rows, manuals, by_id, out):
+    """The English review sheet: one row per field, Bangla and English side
+    by side, then the cited clause. Only questions whose English is not
+    reviewed as it now stands."""
+    out.parent.mkdir(parents=True, exist_ok=True)
+    with out.open("w", newline="", encoding="utf-8-sig") as f:
+        f.write("# Quiz English not yet reviewed as it now stands. Check each "
+                "English against the Bangla and the clause, then: python "
+                "quiz_recheck.py --write --by \"Pilot review\" "
+                "--mark-reviewed-en Q-001,Q-002\n")
+        w = csv.writer(f)
+        w.writerow(["id", "field", "bangla", "english"])
+        for q in rows:
+            pairs = [("question", q["question_bn"], q.get("question_en"))]
+            pairs += [("option %d%s" % (i, " (correct)" if b == q["correct"]
+                                        else ""), b, e)
+                      for i, (b, e) in enumerate(
+                          zip(q["options"], q.get("options_en") or []), 1)]
+            pairs += [("explanation", q["explanation"], q.get("explanation_en")),
+                      ("clause", (by_id.get(q["chunk_id"]) or {})
+                       .get("display_text", ""), citation(q, manuals))]
+            for field, b, e in pairs:
+                w.writerow([q["id"], field, b, e or ""])
+
+
 # ------------------------------------------------------------------ main
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
@@ -914,6 +958,10 @@ def main(argv=None):
                     help="comma-separated ids a PERSON has read and ticked "
                          "correct. Records each question's fingerprint as it "
                          "stands now; needs --by and --write")
+    ap.add_argument("--mark-reviewed-en", metavar="IDS",
+                    help="comma-separated ids whose ENGLISH a person has "
+                         "checked against the Bangla and the clause; needs "
+                         "--by and --write")
     ap.add_argument("--by", metavar="NAME", help="who reviewed them")
     ap.add_argument("--date", metavar="YYYY-MM-DD",
                     default=datetime.date.today().isoformat(),
@@ -1100,6 +1148,28 @@ def main(argv=None):
                     "date": args.date, "by": args.by,
                     "fingerprint": fingerprint(q, hashes)}
                 marked.append(q["id"])
+    if args.mark_reviewed_en:
+        ids = [i.strip() for i in args.mark_reviewed_en.split(",")
+               if i.strip()]
+        by_qid = {q["id"]: q for q in kept}
+        unusable = [i for i in ids
+                    if i not in by_qid or not has_english(by_qid[i])]
+        if unusable or not args.by:
+            print(f"STOPPED -- --mark-reviewed-en needs --by and ids in the "
+                  f"bank with all their English; not usable: "
+                  f"{unusable or 'none'}, by: {args.by or 'missing'}")
+            return 2
+        held = [i for i in ids if i in changes]          # BUG-27, as above
+        if held:
+            print(f"NOT MARKED (English) -- {', '.join(held)}: this run "
+                  f"re-picked the options. Read the new version in "
+                  f"{EN_SHEET} and mark it again.")
+        for i in ids:
+            if i not in held:
+                state.setdefault("reviewed_en", {})[i] = {
+                    "date": args.date, "by": args.by,
+                    "fingerprint": fingerprint(by_qid[i], hashes, "en")}
+                marked.append(i + " (English)")
     groups = {}
     for q in kept:
         groups.setdefault(review_status(q, state, hashes), []).append(q["id"])
@@ -1116,6 +1186,13 @@ def main(argv=None):
           f"{len(kept)}  ("
           + ", ".join(f"{s}: {len(groups.get(s, []))}" for s in STATUSES)
           + ")" + (f"\n  marked reviewed now: {marked}" if marked else ""))
+    n_en = sum(review_status(q, state, hashes, "en") == "reviewed"
+               for q in kept)
+    print(f"  English reviewed: {n_en} of {len(kept)}; with English: "
+          f"{sum(has_english(q) for q in kept)}")
+    for q in kept:
+        if q.get("hold"):
+            print(f"  HELD out of rounds: {q['id']} -- {q['hold']}")
 
     if not args.write:
         if marked:
@@ -1153,6 +1230,10 @@ def main(argv=None):
         print(f"\n{BANK} unchanged -- nothing dropped, re-picked or marked")
     write_unread(unread, notes, manuals, UNREAD)
     print(f"wrote {UNREAD} ({len(unread)} rows)")
+    en_unread = [q for q in kept
+                 if review_status(q, state, hashes, "en") != "reviewed"]
+    write_en_sheet(en_unread, manuals, by_id, EN_SHEET)
+    print(f"wrote {EN_SHEET} ({len(en_unread)} questions)")
     return 0
 
 

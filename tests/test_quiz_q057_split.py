@@ -52,10 +52,18 @@ def test_each_half_names_its_programme_and_keys_its_own_manual():
     assert pair[0]["correct"] not in pair[1]["options"]
 
 
-def test_neither_ships_until_reviewed_and_the_count_holds():
+def test_they_ship_only_as_reviewed_and_the_count_holds():
+    """Each ships exactly when a person has reviewed it as it now stands --
+    unreviewed when split, reviewed since db6937f (Pilot review)."""
+    import os
+    import quiz_recheck as qr
+    os.chdir(ROOT)
     d, qs = _bank()
     shipped = {q["id"] for q in quiz_app.bank()[0]}
-    assert not {"Q-057", "Q-075"} & shipped
+    state, hashes = d["meta"]["review_state"], qr.chunk_hashes()
+    for qid in ("Q-057", "Q-075"):
+        reviewed = qr.review_status(qs[qid], state, hashes) == "reviewed"
+        assert (qid in shipped) == reviewed, qid
     assert d["meta"]["n_questions"] == len(d["questions"])
 
 
