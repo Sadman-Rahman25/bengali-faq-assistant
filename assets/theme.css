@@ -402,6 +402,8 @@ header[data-testid="stHeader"] { display: none; }
 .st-key-tile_topic .bfa-tile-body { color: var(--inverse-muted); font-size: 16px !important; }
 .st-key-tile_topic .bfa-h3, .st-key-tile_talk .bfa-h3 { font-size: 26px !important; }
 .st-key-tile_quiz .bfa-h3 { margin-top: 10px !important; }
+/* the tilted photo's low corner clear of the heading, at every width */
+.st-key-tile_quiz .bfa-frame { margin-bottom: 4% !important; }
 
 /* The clause tile: the answer on the left, the manual's page on the
    right, a stitched connector between them. */
@@ -1085,8 +1087,11 @@ details:not([open]) [data-testid="stExpanderDetails"] { display: none; }
       padding-left: var(--g) !important; padding-right: var(--g) !important;
       min-height: 52px; }
   .st-key-tabs [data-testid="stTab"] { min-height: 52px; }
-  .st-key-tiles [data-testid="stHorizontalBlock"],
-  .st-key-checked [data-testid="stHorizontalBlock"] { flex-direction: column; }
+  /* the tiles and the cards stack; the chip row and the heading row
+     are rows of their own and keep wrapping */
+  .st-key-tiles [data-testid="stHorizontalBlock"]:not(.st-key-topic_chips),
+  .st-key-checked [data-testid="stHorizontalBlock"]:not(.st-key-checked_head) {
+      flex-direction: column; }
   .st-key-tiles [data-testid="stColumn"], .st-key-checked [data-testid="stColumn"] {
       width: 100% !important; flex: 1 1 auto !important; }
   .bfa-link { display: none; }
@@ -1257,9 +1262,25 @@ details:not([open]) [data-testid="stExpanderDetails"] { display: none; }
    text stays near 75 characters a line: the extra width goes to the
    lotus column and to "This round". --cw is the content's width now; the
    stitch is drawn to it, as the locked design drew it to 1160px. */
+/* The stitch is drawn to the content's width (--cw) wherever it shows: a
+   fixed 850px crossed the lede once the text column narrowed (768px,
+   1024px). */
+:root { --cw: min(var(--w), calc(100vw - 2 * var(--g))); }
+@media (min-width: 641px) {
+  .bfa-sew.home { width: calc(var(--cw) * 1.138);
+      margin-left: calc(var(--cw) * -.569); bottom: calc(var(--cw) * -.159); }
+  .bfa-sew.faq { width: calc(var(--cw) * .733);
+      margin-left: calc(var(--cw) * -.181); bottom: calc(var(--cw) * .047); }
+  .bfa-sew.quiz { width: calc(var(--cw) * .716);
+      margin-left: calc(var(--cw) * -.164); bottom: calc(var(--cw) * .005); }
+}
+/* Below 1280px the lede's box reaches the band's middle: the FAQ's and
+   the quiz's stitch starts at the column gap, behind the photo. */
+@media (min-width: 641px) and (max-width: 1279px) {
+  .bfa-sew.faq, .bfa-sew.quiz { margin-left: 0; }
+}
 @media (min-width: 1280px) {
-  :root { --w: 1240px; --g: 48px; --lotus-w: 210px;
-    --cw: min(var(--w), calc(100vw - 2 * var(--g))); }
+  :root { --w: 1240px; --g: 48px; --lotus-w: 210px; }
   .bfa-hero .bfa-h1, .bfa-hero h1, .bfa-hero.faq h1, .bfa-hero.quiz h1 {
       font-size: var(--h1-wide) !important; }
   .bfa-lede, .bfa-hero.faq .bfa-lede, .bfa-hero.quiz .bfa-lede {
@@ -1273,17 +1294,9 @@ details:not([open]) [data-testid="stExpanderDetails"] { display: none; }
       padding: calc(var(--cw) * .03) var(--g) calc(var(--cw) * .074); }
   .bfa-hero.quiz .bfa-hero-in {
       padding: calc(var(--cw) * .02) var(--g) calc(var(--cw) * .041); }
-  /* the quiz tile's tilted photo: its low corner clear of the heading */
-  .st-key-tile_quiz .bfa-frame { margin-bottom: 4% !important; }
   .bfa-hero-art { max-width: calc(var(--cw) * .4); }
   .bfa-hero.faq .bfa-hero-art { max-width: calc(var(--cw) * .345); }
   .bfa-hero.quiz .bfa-hero-art { max-width: calc(var(--cw) * .31); }
-  .bfa-sew.home { width: calc(var(--cw) * 1.138);
-      margin-left: calc(var(--cw) * -.569); bottom: calc(var(--cw) * -.159); }
-  .bfa-sew.faq { width: calc(var(--cw) * .733);
-      margin-left: calc(var(--cw) * -.181); bottom: calc(var(--cw) * .047); }
-  .bfa-sew.quiz { width: calc(var(--cw) * .716);
-      margin-left: calc(var(--cw) * -.164); bottom: calc(var(--cw) * .005); }
   /* An open FAQ answer: 75 characters at most; the lotus column is the
      rest, the lotus centred in it. */
   .st-key-faq_list [data-testid="stExpanderDetails"] { font-size: 17px;

@@ -86,7 +86,8 @@ and, where `name_en` is Banglish, one more:
 ## How the chatbot uses it
 
 1. A product is named in the question → look up `products.csv` and say
-   `status_line_bn` FIRST. If `status` is suspended, say that before
+   its status line FIRST, in the reply's language: `status_line_bn`, or
+   `status_line_en` (its English, 2026-11-26) when the reply is English. If `status` is suspended, say that before
    giving any terms. If the row has a status note (`status_note_bn`,
    `status_note_en`), say it next, in the reply's language: the model's
    answer decides when there is one (a Banglish question answered in

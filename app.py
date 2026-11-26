@@ -762,7 +762,8 @@ def ask(question):
             fh.write(json.dumps(meta, ensure_ascii=False) + "\n")
         return {"id": qid, "chunks": [], "infra": "memory", "meta": meta}
 
-    row = {"question_id": qid, "question_bn": question, "chunks": chunks}
+    row = {"question_id": qid, "question_bn": question, "chunks": chunks,
+           "answer_lang": faqmatch.answer_lang(question, current_lang())}
 
     # The context of this query, written before anything is sent. It is also
     # what the corpus guard is asked about: the guard decides from the file,
@@ -898,7 +899,7 @@ def faq_match(question, qv, ix):
         row = next(r for r in faq.shown(rows) if r["id"] == hit["id"])  # BUG-19
         hit["row"] = row
         hit["view"] = faq.view(row, faqmatch.answer_lang(question,
-                                                         hit["lang"]),
+                                                         current_lang()),
                                manifest()[1])
     return hit, why
 

@@ -129,9 +129,11 @@ def test_only_approved_answers_are_candidates():
 
 def test_the_officers_language():
     assert faqmatch.answer_lang(_plain(), "en") == "bn"
-    assert faqmatch.answer_lang(_asks("F-07", "english")[0], "en") == "en"
-    # Banglish that matched a Bengali question is answered in Bengali
-    assert faqmatch.answer_lang(_asks("F-07", "banglish")[0], "bn") == "bn"
+    assert faqmatch.answer_lang(_asks("F-07", "english")[0], "bn") == "en"
+    # Banglish follows the interface (tests/test_answer_language.py)
+    q = _asks("F-07", "banglish")[0]
+    assert faqmatch.answer_lang(q, "bn") == "bn"
+    assert faqmatch.answer_lang(q, "en") == "en"
 
 
 def test_measured():

@@ -22,8 +22,8 @@ THE FOUR RULES, in the README's words and in falling precedence:
   2  a retrieved chunk's clause is in rule_updates with verdict changed /
      retired / not_confirmed -> do not quote the manual's version as
      current; say current_rule_bn and cite the clause as the outdated source.
-  1  a product is named in the question -> say status_line_bn FIRST, and if
-     it is suspended say so before any terms.
+  1  a product is named in the question -> say its status line FIRST (in
+     the reply's language), and if it is suspended say so before any terms.
   3  the answer contains an old_term -> use new_term, keeping the manual
      clause cited as written.
 
@@ -77,21 +77,30 @@ def aliases(product):
             if a.strip()]
 
 
-def status_notes(question, products, answer=""):
-    """products.csv status_note_bn / status_note_en of the named products, in
-    the reply's language. Every answer naming the product shows it.
+def reply_lang(question, answer="", lang=None):
+    """The language of a reply, for every line the registry or the page adds
+    to it (a status line, a status note, the programme label). -> "bn"/"en"
 
-    The model's answer decides when there is one, by its majority script as
-    ui_parts.answer_html reads it: the model reads a Banglish question as
-    Bengali, and an English answer still quotes Bengali names. With no answer,
-    the question decides: Bengali script asks in Bengali (faqmatch.answer_lang).
-    -> [str]"""
+    The answer decides when there is one, by its majority script as
+    ui_parts.answer_html reads it: an English answer still quotes Bengali
+    names. With no answer, the officer's language when the caller knows it
+    (faqmatch.answer_lang: a Banglish question follows the interface), else
+    the question's script."""
     if re.search("[A-Za-z%s]" % _BN, answer or ""):
         bn = (len(re.findall("[%s]" % _BN, answer))
               > len(re.findall("[A-Za-z]", answer)))
+    elif lang in ("bn", "en"):
+        return lang
     else:
         bn = bool(re.search("[%s]" % _BN, question or ""))
-    col = "status_note_bn" if bn else "status_note_en"
+    return "bn" if bn else "en"
+
+
+def status_notes(question, products, answer="", lang=None):
+    """products.csv status_note_bn / status_note_en of the named products, in
+    the reply's language (reply_lang). Every answer naming the product shows
+    it. -> [str]"""
+    col = "status_note_" + reply_lang(question, answer, lang)
     return [p[col] for p in products if (p.get(col) or "").strip()]
 
 
@@ -1089,11 +1098,13 @@ def asks_beyond_status(question, reg=None):
 
 
 def apply_rules(question, answer, citations=(), chunks=(), reg=None,
-                abstained=False):
+                abstained=False, lang=None):
     """Run the four rules over a draft answer. -> (answer, citations, meta).
 
     `chunks` are the retrieved rows generate.py already holds; only their
-    clause and manual are read.
+    clause and manual are read. `lang` is the officer's language when the
+    caller knows it: the lines added here follow the answer's language, and
+    it, when there is no answer (reply_lang).
     """
     reg = reg or load()
     clauses, manuals = _chunk_scope(chunks)
@@ -1175,7 +1186,7 @@ def apply_rules(question, answer, citations=(), chunks=(), reg=None,
             said.append(s)
         # an abstention's answer is a fixed sentence, not the model's language
         said += status_notes(question, reg.products_named(question),
-                             "" if abstained else answer)
+                             "" if abstained else answer, lang)
         text = " ".join(dict.fromkeys(said))
         text, terms = reg.apply_terms(text)
         if terms:
@@ -1208,9 +1219,12 @@ def apply_rules(question, answer, citations=(), chunks=(), reg=None,
         # A PRODUCT WITH A STATUS NOTE IS STATED ONCE, by the note: not by
         # its status line as well, nor by the model (said_once).
         noted = [p for p in named if (p.get("status_note_bn") or "").strip()]
-        parts += [p["status_line_bn"] for p in named
+        line = "status_line_" + reply_lang(question, "" if abstained else answer,
+                                           lang)
+        parts += [p.get(line) or p["status_line_bn"] for p in named
                   if p["status_line_bn"] and p not in noted]
-        parts += status_notes(question, named, "" if abstained else answer)
+        parts += status_notes(question, named, "" if abstained else answer,
+                              lang)
         # THE MODEL MUST NOT CONTRADICT A STATUS NOTE. The manuals still list
         # a suspended product as active, so a model reading them can say it
         # "can be given now" under the note that says it cannot. said_once

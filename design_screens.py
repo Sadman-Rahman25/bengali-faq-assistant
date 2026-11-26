@@ -95,7 +95,9 @@ NOTE = {"ask_products": False, "ask_refusal": True}
 DEMO_IDS = {"multi": MULTI_ID, "refusal": REFUSAL_ID,
             "status_bn": STATUS_GEN_ID}
 SIZES = {"1280": (1280, 900), "390": (390, 844), "360": (360, 800),
-         "1440": (1440, 900), "1920": (1920, 1080), "2560": (2560, 1440)}
+         "1440": (1440, 900), "1920": (1920, 1080), "2560": (2560, 1440),
+         # between phone and desktop: a tablet upright, and on its side
+         "768": (768, 1024), "1024": (1024, 768)}
 LOCKED_SIZES = ["1280", "390", "360"]      # the default run
 
 
@@ -310,8 +312,11 @@ CHECK_JS = r"""() => {
   // tested against the stroke itself -- the stitch's box is mostly empty,
   // so a box test would say little. The question card and the framed photo
   // are opaque and in front of it (the reference passes it behind them).
-  const stitch = document.querySelector('.bfa-hero .bfa-sew');
-  if (stitch && visible(stitch)) {
+  // EVERY hero's stitch that shows: the three tabs are all in the page, and
+  // the first one found was Home's, hidden on the FAQ and the quiz -- so
+  // their stitches went unchecked until 2026-11-26.
+  for (const stitch of document.querySelectorAll('.bfa-hero .bfa-sew')) {
+    if (!visible(stitch)) continue;
     const hero = stitch.closest('.bfa-hero').getBoundingClientRect();
     const inv = stitch.getScreenCTM().inverse();
     const paths = [...stitch.querySelectorAll('path')]
@@ -408,6 +413,13 @@ CHECK_JS = r"""() => {
               checked: '.st-key-checked', search: '.st-key-faq_search',
               faq: '.st-key-faq_list', more: '.st-key-faq_more',
               quiz: '.st-key-quiz', footer: '.bfa-footer .name'}};
+    // a footer too narrow for one line puts the name under the note,
+    // where it starts on the left edge
+    const nm = box('.bfa-footer .name'), nt = box('.bfa-footer .note');
+    if (nm && nt && nm.top >= nt.bottom - 1) {
+      delete sides.right.footer;
+      sides.left.footer_name = '.bfa-footer .name';
+    }
     for (const [side, m] of Object.entries(sides)) {
       const got = Object.entries(m).map(([k, sel]) => [k, box(sel)])
         .filter(([, r]) => r).map(([k, r]) => [k, Math.round(r[side])]);

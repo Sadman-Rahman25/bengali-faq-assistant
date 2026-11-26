@@ -1481,11 +1481,25 @@ def status_block(question, reg):
             "the question asks, from the clauses.")
 
 
-def build_user_prompt(question, chunks, glossary=False, status=""):
+def language_block(question, lang):
+    """Banglish is Bengali in Latin letters; rule 7 cannot tell which
+    language that is, so the officer's interface says (faqmatch.answer_lang).
+    Only for Banglish: any other question's own script already says it.
+    -> str or ''"""
+    import faqmatch
+    if lang not in ("bn", "en") or not faqmatch.is_banglish(question):
+        return ""
+    return ("--- ANSWER LANGUAGE\nThe question is Bengali written in Latin "
+            "letters. Answer in " + ("Bengali script." if lang == "bn"
+                                     else "English."))
+
+
+def build_user_prompt(question, chunks, glossary=False, extra=""):
+    """`extra`: blocks before the question (status_block, language_block)."""
     gloss = glossary_block(chunks) if glossary else ""
     mid = f"{gloss}\n\n" if gloss else ""
-    stat = f"{status}\n\n" if status else ""
-    return (f"{format_context(chunks)}\n\n{mid}{stat}"
+    more = f"{extra}\n\n" if extra else ""
+    return (f"{format_context(chunks)}\n\n{mid}{more}"
             f"--- QUESTION\n{question}\n")
 
 
@@ -1801,9 +1815,10 @@ def _names_en(keys):
         ", ".join(names[:-1]) + " and " + names[-1])
 
 
-def programme_label(answer, cites, chunks, question=""):
+def programme_label(answer, cites, chunks, question="", lang=None):
     """-> the answer, with a label line added when a cited chunk's heading
-    (or its twin's) names programmes the answer does not mention."""
+    (or its twin's) names programmes the answer does not mention. The label
+    is in the answer's language (registry.reply_lang)."""
     import productmatch as pm
     named = set(pm.programmes_in(answer or ""))
     sets = []                            # [(programme keys, clause)], unique
@@ -1820,7 +1835,8 @@ def programme_label(answer, cites, chunks, question=""):
                 sets.append((keys, ch.get("clause") or ""))
     if not sets:
         return answer
-    bengali = any("ঀ" <= ch <= "৿" for ch in question or answer)
+    import registry
+    bengali = registry.reply_lang(question, answer, lang) == "bn"
     if len(sets) == 1:
         keys = sets[0][0]
         label = (f"এই তথ্য {_names_bn(keys)} কর্মসূচির।" if bengali else
@@ -1857,6 +1873,8 @@ def answer_one(row, floor, system=SYSTEM_PROMPT, glossary=False,
     """
     chunks = row.get("chunks") or []
     question = row["question_bn"]
+    # the officer's language (faqmatch.answer_lang), when the app knows it
+    lang = row.get("answer_lang")
     top = chunks[0]["fused_score"] if chunks else 0.0
     base = {"id": row["question_id"], "top_fused": top,
             "n_chunks": len(chunks)}
@@ -1869,7 +1887,7 @@ def answer_one(row, floor, system=SYSTEM_PROMPT, glossary=False,
         # row skip the model on a Dabi chunk, and the reply came back empty.
         if reg.withheld_for(question, chunks):
             text, cites, rmeta = _registry.apply_rules(
-                question, "", [], chunks, reg)
+                question, "", [], chunks, reg, lang=lang)
             return ({"id": row["question_id"], "answer": text,
                      "citations": cites},
                     dict(base, floor_fired=False, model=None, provider=None,
@@ -1883,8 +1901,9 @@ def answer_one(row, floor, system=SYSTEM_PROMPT, glossary=False,
                     model=None, provider=None, retries=0,
                     prompt_tokens=None, output_tokens=None)
     else:
-        user = build_user_prompt(question, chunks, glossary,
-                                 status_block(question, reg))
+        user = build_user_prompt(question, chunks, glossary, "\n\n".join(
+            b for b in (status_block(question, reg),
+                        language_block(question, lang)) if b))
         text, mmeta = complete_guarded(system, user)
         answer, cites = split_citations(text)
         meta = dict(floor_fired=False, **mmeta)
@@ -1892,14 +1911,15 @@ def answer_one(row, floor, system=SYSTEM_PROMPT, glossary=False,
     if registry_rules:
         import registry as _registry
         answer, cites, rmeta = _registry.apply_rules(
-            question, answer, cites, chunks, reg, abstained=abstained)
+            question, answer, cites, chunks, reg, abstained=abstained,
+            lang=lang)
         meta.update(rmeta)
     # A REFUSAL GETS NO PROGRAMME LABEL: "not in the manual" followed by
     # "this is Progoti information" -- gpt-oss refuses and still cites
     # (QA hunt 2026-11-24, BUG-35). The page's own refusal detector.
     from gold_eval import is_abstention
     labelled = (answer if is_abstention(answer)
-                else programme_label(answer, cites, chunks, question))
+                else programme_label(answer, cites, chunks, question, lang))
     meta["programme_label"] = labelled != answer
     return ({"id": row["question_id"], "answer": labelled,
              "citations": cites},

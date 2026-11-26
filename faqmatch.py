@@ -278,12 +278,29 @@ def match(question, qv, model, rows=None, threshold=THRESHOLD):
     return {"id": fid, "score": round(score, 4), "lang": qlang}, why
 
 
-def answer_lang(question, matched_lang):
-    """The officer's language: Bengali script asks in Bengali; a question in
-    Latin script gets English, unless it matched a Bengali question."""
+# BANGLISH: a Latin-script question with a Bengali asking or grammar word
+# in it. An English question has none (match_tests.csv: all 8 Banglish
+# questions and none of the 12 English ones).
+_BANGLISH = set(_STOP_BANGLISH.split()) | set("""koto kivabe kibhabe keno kobe
+kothay kon ke kara kader er ar na korbo korte kori korle lage lagbe dite dibe
+pabo pabe jonno""".split())
+
+
+def is_banglish(question):
+    q = question or ""
+    return not _BN.search(q) and any(
+        w.lower() in _BANGLISH for w in re.findall(r"[A-Za-z]+", q))
+
+
+def answer_lang(question, ui_lang):
+    """The officer's language: Bengali script asks in Bengali, English in
+    English, and Banglish -- Bengali in Latin letters -- in the language of
+    the interface they read (2026-11-26). -> "bn" or "en"."""
     if _BN.search(question or ""):
         return "bn"
-    return "bn" if matched_lang == "bn" else "en"
+    if is_banglish(question):
+        return "bn" if ui_lang == "bn" else "en"
+    return "en"
 
 
 # ------------------------------------------------------------ measurement
