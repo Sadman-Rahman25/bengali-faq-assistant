@@ -362,9 +362,9 @@ def home_tiles(lang):
                 unsafe_allow_html=True)
             with st.container(key="topic_chips", horizontal=True, gap="small"):
                 for key, label, filt, query in ui_strings.TOPIC_CHIPS:
-                    st.button(label or t(f"prog_{key}", "bn"),
-                              key=f"topic_{key}", on_click=open_topic,
-                              args=(filt, query, lang))
+                    st.button(t(label, lang), key=f"topic_{key}",
+                              on_click=open_topic,
+                              args=(filt, query and query[lang], lang))
         with narrow.container(key="tile_talk"):
             bubble = ('<p class="bfa-bubble {side}"><span class="q {cls}" '
                       'lang="{ql}">{q}</span><span class="lab">{lab}</span></p>')
@@ -893,7 +893,8 @@ def faq_item_body(v, row, lang):
         q, a, ol = other
         ocls = "bfa-answer" if ol == "bn" else "bfa-faq-en"
         links += ('<details class="bfa-other">'
-                  f'<summary>{esc(t("faq_other_lang", lang))}</summary>'
+                  f'<summary lang="{ol}">{esc(t("faq_other_lang", lang))}'
+                  '</summary>'
                   f'<p class="bfa-faq-q {ol}" lang="{ol}">{esc(q)}</p>'
                   + answer_html(a, f"{ocls} bfa-faq-body") + '</details>')
     parts.append(f'<div class="bfa-faq-actions">{links}</div>')

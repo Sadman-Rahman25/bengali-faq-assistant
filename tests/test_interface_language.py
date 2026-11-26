@@ -27,7 +27,9 @@ sys.path.insert(0, str(ROOT))
 
 BENGALI = re.compile(r"[ঀ-৿]")
 LATIN_WORD = re.compile(r"[A-Za-z][A-Za-z'’-]+")
-ALLOWED_IN_ENGLISH = {"বাংলা"}
+# The language switch, and the FAQ pill that opens the Bangla answer:
+# each names Bangla in its own words.
+ALLOWED_IN_ENGLISH = {"বাংলা", "বাংলায় পড়ুন"}
 ALLOWED_IN_BANGLA = {"Dabi", "Progoti", "BRAC", "English"}
 
 # Content, by its class in the page's HTML: what is inside is not the
@@ -42,10 +44,8 @@ CONTENT_CLASSES = {
     "bfa-fid",                  # an FAQ id, F-07: data, the same in both
     "bfa-tile-ans",             # Home's clause tile: a real reviewed answer
 }
-# Buttons whose label is content: a quiz option; a topic chip (Bangla in
-# both languages, as the locked reference draws them: the words a field
-# officer searches the manuals by).
-CONTENT_BUTTONS = ("topic_", "qz_opt_")
+# Buttons whose label is content: a quiz option.
+CONTENT_BUTTONS = ("qz_opt_",)
 SKIP_TAGS = {"style", "script", "svg"}
 TEXT_ATTRS = ("alt", "aria-label", "title", "placeholder")
 

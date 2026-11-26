@@ -80,7 +80,7 @@ STRINGS = {
         "bn": "এই উত্তরগুলো একজন মানুষ ম্যানুয়ালের সাথে মিলিয়ে দেখেছেন।"},
     "checked_open": {"en": "Read the answer", "bn": "উত্তর পড়ুন"},
     "checked_all": {"en": "See all {n} in the FAQ",
-                    "bn": "সাধারণ প্রশ্নে সব দেখুন"},
+                    "bn": "প্রশ্নোত্তরে সব {n}টি দেখুন"},
     "you_asked": {"en": "You asked:", "bn": "আপনার প্রশ্ন:"},
     # THE THREE KINDS OF ANSWER, as the status pill names them.
     "answer_checked": {"en": "Checked answer", "bn": "যাচাই করা উত্তর"},
@@ -120,8 +120,10 @@ STRINGS = {
                      "bn": "সম্পর্কিত যাচাই করা উত্তর"},
     "filter_label": {"en": "Show", "bn": "দেখান"},
     "filter_all": {"en": "All", "bn": "সব"},
-    # "Bangla", not "Bengali", in the English interface (see input_label).
-    "faq_other_lang": {"en": "Read in Bangla", "bn": "ইংরেজিতে পড়ুন"},
+    # The pill names the language it opens, in that language's own words
+    # (as the language switch does): the other language is always the
+    # other one of the interface's two.
+    "faq_other_lang": {"en": "বাংলায় পড়ুন", "bn": "Read in English"},
     "faq_more_head": {"en": "Not in the list?", "bn": "তালিকায় নেই?"},
     "faq_more_body": {
         "en": "Ask the manual. The answer comes with the clause it is drawn from.",
@@ -131,7 +133,7 @@ STRINGS = {
     "quiz_your_answer": {"en": "Your answer", "bn": "আপনার উত্তর"},
     "quiz_right_answer": {"en": "Right answer", "bn": "সঠিক উত্তর"},
     # ------------------------------------- the locked design (2026-11-25)
-    "q_label_main": {"en": "Your question", "bn": "আপনার প্রশ্ন"},
+    "q_label_main": {"en": "Your question", "bn": "আপনার প্রশ্ন,"},
     "q_label_rest": {"en": "in Bangla, English or Banglish",
                      "bn": "বাংলা, ইংরেজি বা বাংলিশে"},
     "example_tag": {"en": "Example in Banglish", "bn": "বাংলিশে উদাহরণ"},
@@ -171,6 +173,8 @@ STRINGS = {
     "checked_form": {"en": "Forms", "bn": "ফর্ম"},
     "checked_pdf": {"en": "PDF form", "bn": "PDF ফর্ম"},
     "filter_forms": {"en": "Forms", "bn": "ফর্ম"},
+    "topic_ceiling": {"en": "Loan ceiling", "bn": "ঋণসীমা"},
+    "topic_charge": {"en": "Service charge", "bn": "সার্ভিস চার্জ"},
     "faq_showing": {"en": "{n} of the {total} checked answers",
                     "bn": "{total}টির মধ্যে {n}টি যাচাই করা উত্তর"},
     "faq_showing_all": {"en": "All {total} checked answers",
@@ -231,11 +235,11 @@ STRINGS = {
         "bn": "উত্তরযোগ্য প্রশ্নে ({hit}/{scored})"},
 
     # ---------------------------------------------------------------- tabs
-    "tab_ask": {"en": "Ask", "bn": "প্রশ্ন করুন"},
+    "tab_ask": {"en": "Ask", "bn": "জিজ্ঞাসা"},
     # No number in the label: it said 50, and the tab shows what a person
     # has approved, which is a different and moving count.
-    "tab_faq": {"en": "FAQ", "bn": "সাধারণ প্রশ্ন"},
-    "tab_quiz": {"en": "Test yourself", "bn": "নিজেকে যাচাই করুন"},
+    "tab_faq": {"en": "FAQ", "bn": "প্রশ্নোত্তর"},
+    "tab_quiz": {"en": "Test yourself", "bn": "নিজেকে যাচাই"},
 
     # -------------------------------------------------------- ask controls
     "mode_label": {
@@ -493,7 +497,7 @@ STRINGS = {
                "মানুষ কাজ করছেন। একজন একটি লাল মগ থেকে ধাতব বালতিতে ঢালছেন; "
                "পেছনে অন্যজন একটি সাদা কাপড় হাতে দাঁড়িয়ে আছেন।")},
     "photo_credit": {"en": "Photo: BRAC", "bn": "ছবি: ব্র্যাক"},
-    "faq_heading": {"en": "Checked answers.", "bn": "প্রশ্নোত্তর"},
+    "faq_heading": {"en": "Checked answers.", "bn": "যাচাই করা উত্তর।"},
     "faq_search_label": {"en": "Search the questions",
                          "bn": "প্রশ্ন খুঁজুন"},
     "faq_search_placeholder": {"en": "Search, e.g. service charge",
@@ -680,11 +684,15 @@ def missing():
 # (key, label, FAQ filter or None, FAQ search or None). The two programme
 # chips take their names from productmatch (app.programme_names).
 TOPIC_CHIPS = (
-    ("dabi", None, "dabi", None),
-    ("progoti", None, "progoti", None),
-    ("ceiling", "ঋণসীমা", None, "ঋণসীমা"),
-    ("charge", "সার্ভিস চার্জ", None, "সার্ভিস চার্জ"),
-    ("savings", "সঞ্চয়", "savings", None),
-    ("insurance", "বিমা", "insurance", None),
-    ("forms", "ফর্ম", "forms", None),
+    # (key, label's string key, FAQ filter, search per language). The
+    # searches are the answers' own words: the Bangla answers say সিলিং (as
+    # the manuals do), never ঋণসীমা, which found nothing.
+    ("dabi", "prog_dabi", "dabi", None),
+    ("progoti", "prog_progoti", "progoti", None),
+    ("ceiling", "topic_ceiling", None, {"en": "ceiling", "bn": "সিলিং"}),
+    ("charge", "topic_charge", None,
+     {"en": "service charge", "bn": "সার্ভিস চার্জ"}),
+    ("savings", "faq_cat_savings", "savings", None),
+    ("insurance", "faq_cat_insurance", "insurance", None),
+    ("forms", "filter_forms", "forms", None),
 )
