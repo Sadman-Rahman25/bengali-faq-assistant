@@ -31,17 +31,16 @@ def test_a_plural_loses_one_s():
 
 
 def test_either_i_reaches_the_answer():
-    """গবাদিপ্রাণি (the manuals) and গবাদিপ্রাণী (the FAQ since the wording
-    review): either spelling is covered by the other, and nothing else
-    is covered by the fold."""
+    """প্রাণি (as the manuals print it) and প্রাণী (as the FAQ spells it
+    since the wording review): either spelling covers the other, and the
+    fold covers nothing else. No product names here (Convention 2)."""
     def row(q):
         return {"question_bn": q, "answer_bn": "", "question_en": "",
                 "answer_en": ""}
-    assert fm.uncovered("গবাদিপ্রাণি সুরক্ষা বিমা কী?",
-                        row("গবাদিপ্রাণী সুরক্ষা বিমা কী?")) == []
-    assert fm.uncovered("গবাদিপ্রাণী বিমার দাবি",
-                        row("গবাদিপ্রাণি বিমার দাবি")) == []
-    assert fm.uncovered("ছাগল বিমা", row("গবাদিপ্রাণী বিমা")) == ["ছাগল"]
+    assert fm.uncovered("প্রাণি চিকিৎসার খরচ", row("প্রাণী চিকিৎসার খরচ")) == []
+    assert fm.uncovered("প্রাণী চিকিৎসার খরচ", row("প্রাণি চিকিৎসার খরচ")) == []
+    assert fm.uncovered("ছাগল চিকিৎসার খরচ",
+                        row("প্রাণী চিকিৎসার খরচ")) == ["ছাগল"]
 
 
 def canary():
