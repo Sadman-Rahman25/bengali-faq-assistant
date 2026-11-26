@@ -234,12 +234,13 @@ STRINGS = {
         "en": "The clauses were read, and they do not give an answer.",
         "bn": "ধারাগুলো পড়া হয়েছে, কিন্তু সেখানে উত্তর নেই।"},
     "abstain_body": {
+        # NEUTRAL: not every refused question asks for a figure (2026-11-24).
         "en": ("This is a refusal, not a blank. The clauses below were found "
-               "and read; they do not give the figure asked for. Open them "
+               "and read, but they don't answer this question. Open them "
                "and judge for yourself."),
         "bn": ("এটি ইচ্ছাকৃতভাবে উত্তর না দেওয়া, ফাঁকা উত্তর নয়। নিচের "
-               "ধারাগুলো খুঁজে এনে পড়া হয়েছে; যে সংখ্যা চাওয়া হয়েছে, তা "
-               "সেগুলোতে নেই। খুলে দেখে নিজে বিচার করুন।")},
+               "ধারাগুলো খুঁজে এনে পড়া হয়েছে, কিন্তু সেগুলোতে এই প্রশ্নের "
+               "উত্তর নেই। খুলে দেখে নিজে বিচার করুন।")},
 
     "filter_skip_head": {
         "en": "Post-filter not armed.",

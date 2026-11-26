@@ -908,12 +908,51 @@ ABSTAIN_EN = re.compile(
 _ABSTAIN_PATS = None
 
 
-def is_abstention(answer):
+def _marked(text):
+    """A refusal phrase anywhere in `text`."""
     global _ABSTAIN_PATS
     if _ABSTAIN_PATS is None:                 # built lazily; no import-time work
         _ABSTAIN_PATS = [canon_pattern(p) for p in ABSTAIN_BN]
-    a = canon(answer)
+    a = canon(text or "")
     return any(p.search(a) for p in _ABSTAIN_PATS) or bool(ABSTAIN_EN.search(a))
+
+
+_LIST_ITEM = re.compile("^\\s*(?:[-*\u2022\u2013]|[0-9\u09e6-\u09ef]+[.)])\\s+")
+_ASIDE = re.compile(r"\([^()]*\)")
+
+
+def is_abstention(answer):
+    """Does the answer, AS A WHOLE, decline? -> bool
+
+    A REFUSAL PHRASE IS NOT A REFUSAL. D-20261026T173450247488Z gave nine
+    cited facts in four sections; one bullet ended "(বিশদ ধাপগুলো এখানে
+    উল্লেখ নেই)", and the page put "the clauses were read, and they do not
+    give an answer" under it (2026-11-24). The phrase counts only where the
+    answer itself says it: in its own prose, or in the first item of a
+    list, or in every item. Not in a bracketed aside, not in a later bullet
+    of a list of facts.
+
+    WHY NOT "AN ANSWER WITH FACTS IS NOT A REFUSAL". Measured on the 71
+    stored answers: three real refusals carry a sentence of fact -- the
+    registry's status line before "ম্যানুয়ালে … উল্লেখ করে না" (two), and
+    S-002's refusal followed by the decoy it cites as not applying. In
+    prose, form cannot tell those from a partial answer, so prose keeps the
+    old reading. This can only turn a refusal into an answer, never the
+    reverse; on the stored answers it turns exactly one, the one above.
+    """
+    text = answer or ""
+    if not _marked(text):
+        return False
+    bare = _ASIDE.sub(" ", text)
+    if not re.search(r"\w", bare):             # nothing but an aside
+        return True
+    items = []
+    for line in bare.splitlines():
+        if _LIST_ITEM.match(line):
+            items.append(line)
+        elif _marked(line):
+            return True                        # the answer's own prose declines
+    return bool(items) and (_marked(items[0]) or all(_marked(i) for i in items))
 
 
 def norm_answerable(v):
