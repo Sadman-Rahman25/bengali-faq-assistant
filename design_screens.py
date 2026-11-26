@@ -66,6 +66,7 @@ STATES = {
     "ask_answer": {"kind": "manual"},
     "faq_open": {},
     "quiz_wrong": {},
+    "quiz_right": {},     # the same round, its third answer right
     "quiz_start": {},     # the same round, before its first answer
 }
 EXTRA = {   # 1280px, light, English and Bangla: the other answer kinds
@@ -156,9 +157,10 @@ def stub_ask(kind):
     return ask
 
 
-def quiz_state(st, answered=True):
+def quiz_state(st, answered=True, last_right=False):
     """A fixed round, three questions in: one right, then two wrong, the
-    third just answered. answered=False: the same round, nothing answered."""
+    third just answered. answered=False: the same round, nothing answered.
+    last_right=True: the third answered right instead."""
     import quiz_app
     qs, _meta = quiz_app.bank()
     chosen = quiz_app.draw(qs, rng=random.Random(7))
@@ -169,7 +171,8 @@ def quiz_state(st, answered=True):
     st.session_state.setdefault("quiz_answers", {
         chosen[0]["id"]: chosen[0]["correct"],
         chosen[1]["id"]: wrong(chosen[1]),
-        chosen[2]["id"]: wrong(chosen[2])})
+        chosen[2]["id"]: (chosen[2]["correct"] if last_right
+                          else wrong(chosen[2]))})
     st.session_state.setdefault("quiz_pos", 2)
 
 
@@ -193,7 +196,8 @@ elif state == "faq_open":
     st.session_state.setdefault("faq_open", ds.CHECKED_FAQ)
 elif state.startswith("quiz_"):
     st.session_state.setdefault("tabs", app.t("tab_quiz", lang))
-    ds.quiz_state(st, answered=state == "quiz_wrong")
+    ds.quiz_state(st, answered=state != "quiz_start",
+                  last_right=state == "quiz_right")
 app.main()
 """
 
@@ -438,7 +442,7 @@ def _open(page, url, state):
     if state == "faq_open":
         page.wait_for_selector(".bfa-faq-photo", state="visible")
         page.locator('details[open]').first.scroll_into_view_if_needed()
-    if state == "quiz_wrong":
+    if state in ("quiz_wrong", "quiz_right"):
         page.wait_for_selector(".qz-grid", state="visible")
     if state == "quiz_start":
         page.wait_for_selector('[class*="st-key-qz_tiles"]', state="visible")
