@@ -1,0 +1,303 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Final design reference: test-yourself, dark</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&amp;family=Anek+Latin:wdth,wght@75..125,300..800&amp;family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,300..800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#1A151C}
+a{color:#FF8CCB}a:hover{color:#FFB8DE}
+button:focus-visible,a:focus-visible{outline:2px solid #FF8CCB;outline-offset:2px}
+.onband a:focus-visible,.onband button:focus-visible{outline-color:#FFFFFF}
+@keyframes drift{0%{transform:translateY(0);opacity:.15}50%{opacity:.55}100%{transform:translateY(-46px);opacity:.15}}
+@keyframes wipe{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+@keyframes inA{from{opacity:0;transform:translateX(28px)}to{opacity:1;transform:none}}
+@keyframes inB{from{opacity:0;transform:translateX(28px)}to{opacity:1;transform:none}}
+@keyframes pop{0%{transform:scale(1)}40%{transform:scale(1.04)}100%{transform:scale(1)}}
+@keyframes shake{0%,100%{transform:none}20%{transform:translateX(-7px)}40%{transform:translateX(7px)}60%{transform:translateX(-4px)}80%{transform:translateX(4px)}}
+@keyframes slideIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes markIn{0%{transform:scale(.3)}70%{transform:scale(1.2)}100%{transform:scale(1)}}
+.dot{position:absolute;border-radius:50%;background:#241E27;animation:drift linear infinite alternate}
+.stitch-in{animation:wipe 2s cubic-bezier(.4,0,.2,1) .4s both}
+.qin.inA{animation:inA .4s cubic-bezier(.2,.7,.2,1) both}
+.qin.inB{animation:inB .4s cubic-bezier(.2,.7,.2,1) both}
+.opt{position:relative;min-height:92px;padding:14px 22px;border:0;border-radius:18px;background:#241E27;color:#F4EEF3;display:grid;grid-template-columns:34px minmax(0,1fr) auto;align-items:center;gap:16px;font:inherit;text-align:left;cursor:pointer;transition:background .2s,color .2s,opacity .25s,transform .12s}
+.opt:hover{background:#2E2731}
+.opt:active{transform:scale(.98)}
+.opt .key{width:34px;height:34px;border-radius:10px;background:#3A323E;color:#F4EEF3;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:15px}
+.opt .val{font-family:'Bricolage Grotesque','Hind Siliguri',sans-serif;font-weight:700;letter-spacing:-0.5px;line-height:1.15}
+.opt .tag{font-size:15px;font-weight:600;white-space:nowrap}
+.opt.right{background:#D1007E;color:#FFFFFF;animation:pop .35s ease}
+.opt.right .key{background:#241E27;color:#D1007E}
+.opt.wrong{background:#F4EEF3;color:#1A151C;animation:shake .4s ease}
+.opt.wrong .key{background:rgba(26,21,28,.12);color:#1A151C}
+.opt.wrong .val{text-decoration:line-through;text-decoration-thickness:3px}
+.opt.dim{color:#B8AEBB}
+.fb{animation:slideIn .4s cubic-bezier(.2,.8,.2,1) both}
+.mk{display:block;aspect-ratio:1;box-sizing:border-box;transition:background .3s}
+.mk.got{animation:markIn .45s cubic-bezier(.2,.8,.2,1)}
+@media (prefers-reduced-motion: reduce){*{animation:none !important;transition:none !important}.stitch-in{clip-path:none}}
+@keyframes sewReveal{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+.sw1{stroke-dasharray:1;stroke-dashoffset:1;animation:sewReveal 2.6s cubic-bezier(.45,0,.3,1) .7s forwards}
+.sw2{stroke-dasharray:1;stroke-dashoffset:1;animation:sewReveal 1.5s cubic-bezier(.45,0,.3,1) 2.1s forwards}
+@media (prefers-reduced-motion: reduce){.sw1,.sw2{animation:none !important;stroke-dashoffset:0}.needle{display:none}}
+@keyframes frameIn{from{opacity:0;transform:translateY(24px) rotate(var(--tilt))}to{opacity:1;transform:rotate(var(--tilt))}}
+.frame{margin:0;background:#EDE6EC;padding:12px 12px 0;border-radius:6px;transform:rotate(var(--tilt));box-shadow:0 30px 50px -24px rgba(0,0,0,0.85),0 2px 6px rgba(0,0,0,.18);animation:frameIn .9s cubic-bezier(.2,.8,.2,1) .3s both}
+.frame img{display:block;width:100%;aspect-ratio:3 / 2;object-fit:cover;border-radius:2px}
+.frame figcaption{padding:9px 2px 11px;font-size:13px;color:#B8AEBB;text-align:right}
+.seam{position:absolute;inset:var(--si,9px);width:calc(100% - 2 * var(--si,9px));height:calc(100% - 2 * var(--si,9px));overflow:visible;pointer-events:none}
+.seam rect{fill:none;stroke:currentColor;stroke-width:1.6;stroke-dasharray:10 6 2.5 6;stroke-linecap:round}
+.stitchline{display:block;margin-top:10px}
+.opt{--seamc:rgba(255,255,255,.14)}.opt.right{--seamc:rgba(255,255,255,.55)}.opt.wrong{--seamc:rgba(26,21,28,.25)}
+.opt{box-shadow:0 1px 2px rgba(0,0,0,0.15),0 14px 26px -20px rgba(0,0,0,0.59)}
+.opt.right{box-shadow:0 18px 32px -18px rgba(184,0,107,.6)}
+.opt.wrong{box-shadow:0 18px 30px -18px rgba(0,0,0,.55)}
+.fb{box-shadow:0 1px 2px rgba(0,0,0,0.15),0 16px 30px -22px rgba(0,0,0,0.59)}
+.frame{box-shadow:0 2px 4px rgba(0,0,0,.16),0 32px 54px -22px rgba(0,0,0,0.85)}
+.frame img{filter:brightness(.92)}
+</style>
+</head><body><template id="tpl">
+
+<div style="min-height: 1180px; background: #1A151C; color: #F4EEF3; font-family: 'Anek Latin', 'Hind Siliguri', Arial, sans-serif; display: flex; flex-direction: column">
+
+  <section class="onband" style="position: relative; overflow: hidden; background: #4A0A2E; color: #FFFFFF; padding-bottom: 48px">
+    <sc-for list="{{ dots }}" as="d" hint-placeholder-count="42">
+      <span class="dot" aria-hidden="true" style="left: {{ d.x }}; top: {{ d.y }}; width: {{ d.s }}; height: {{ d.s }}; animation-duration: {{ d.dur }}; animation-delay: {{ d.del }}"></span>
+    </sc-for>
+    <svg aria-hidden="true" viewBox="0 0 900 310" style="position: absolute; left: 50%; margin-left: -190px; bottom: 6px; width: 830px; height: 286px; overflow: visible; opacity: 0.9; pointer-events: none"><defs><mask id="sewQuiz" maskUnits="userSpaceOnUse" x="-40" y="-40" width="980" height="390"><path class="sw1" pathLength="1" d="M0 310 C60 220 140 175 260 155 C380 135 470 150 585 152 C720 160 850 90 900 0" fill="none" stroke="#FFFFFF" stroke-width="16"></path></mask></defs><g mask="url(#sewQuiz)" fill="none" stroke="#FFFFFF" stroke-width="3.25" stroke-linecap="round" stroke-dasharray="10 6 2 6"><path d="M0 310 C60 220 140 175 260 155 C380 135 470 150 585 152 C720 160 850 90 900 0"></path></g><g class="needle" opacity="0"><g transform="scale(1.084)"><path d="M-14 0 L10 0" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round"></path><ellipse cx="-11" cy="0" rx="3" ry="1.6" fill="none" stroke="#FFFFFF" stroke-width="1.2"></ellipse></g><animateMotion dur="2.6s" begin="0.7s" fill="freeze" rotate="auto" keyPoints="0;1" keyTimes="0;1" calcMode="spline" keySplines=".45 0 .3 1" path="M0 310 C60 220 140 175 260 155 C380 135 470 150 585 152 C720 160 850 90 900 0"></animateMotion><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.05;.95;1" dur="2.6s" begin="0.7s" fill="freeze"></animate></g></svg>
+    <header style="position: relative; max-width: 1160px; margin: 0 auto; padding: 0 24px; height: 72px; display: flex; align-items: center; gap: 28px; flex-wrap: wrap">
+      <a href="#" style="display: flex; align-items: center; gap: 14px; text-decoration: none; color: #FFFFFF">
+        <img src="../assets/brac-logo-white.svg" alt="BRAC" style="width: 80px; height: auto; display: block">
+        <span style="width: 1px; height: 22px; background: rgba(255,255,255,0.45)"></span>
+        <span style="font-family: 'Bricolage Grotesque', sans-serif; font-size: 18px; font-weight: 700; letter-spacing: -0.3px">Field Assistant</span>
+      </a>
+      <nav aria-label="Sections" style="display: flex; gap: 4px; height: 72px; align-items: stretch">
+        <a href="#" style="display: flex; align-items: center; padding: 0 12px; font-size: 15px; color: #FFFFFF; text-decoration: none; opacity: 0.9">Ask</a>
+        <a href="#" style="display: flex; align-items: center; padding: 0 12px; font-size: 15px; color: #FFFFFF; text-decoration: none; opacity: 0.9">FAQ</a>
+        <a href="#" aria-current="page" style="display: flex; align-items: center; padding: 0 12px; font-size: 15px; font-weight: 700; color: #FFFFFF; text-decoration: none; box-shadow: inset 0 -3px 0 #FFFFFF">Test yourself</a>
+      </nav>
+      <div style="margin-left: auto; display: flex; align-items: center; gap: 10px">
+        <div role="group" aria-label="Language" style="display: flex; background: #6B1F4A; border-radius: 999px; padding: 3px">
+          <button type="button" style="font-family: 'Hind Siliguri', sans-serif; font-size: 14px; border: 0; background: transparent; color: #FFFFFF; padding: 5px 12px; border-radius: 999px; cursor: pointer">বাংলা</button>
+          <button type="button" aria-pressed="true" style="font-family: inherit; font-size: 14px; font-weight: 700; border: 0; background: #FFFFFF; color: #4A0A2E; padding: 5px 12px; border-radius: 999px; cursor: pointer">English</button>
+        </div>
+        <button type="button" aria-label="Switch to light theme" style="width: 38px; height: 38px; border: 0; border-radius: 999px; background: #6B1F4A; display: flex; align-items: center; justify-content: center; cursor: pointer; color: #FFFFFF">
+          <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path></svg>
+        </button>
+      </div>
+    </header>
+    <div style="position: relative; max-width: 1160px; margin: 0 auto; padding: 24px 24px 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 40px; align-items: center">
+      <div style="display: flex; flex-direction: column; gap: 12px">
+        <h1 style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-size: 80px; line-height: 0.92; font-weight: 800; letter-spacing: -3px">Test<br>yourself.</h1>
+        <p style="margin: 0; max-width: 34ch; font-size: 20px; line-height: 1.45">10 questions a round from the Dabi and Progoti manuals. Every answer shows the clause it comes from.</p>
+      </div>
+      <figure class="frame" style="--tilt: 3deg; justify-self: end; width: 100%; max-width: 360px; position: relative; z-index: 1">
+        <img src="../assets/quiz-photo-boat.jpg" alt="A woman rowing a boat on a river" style="object-position: center 35%">
+        <figcaption>Photo: BRAC</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <main style="flex: 1; max-width: 1160px; width: 100%; box-sizing: border-box; margin: 0 auto; padding: 40px 24px 56px; display: flex; flex-wrap: wrap; gap: 40px; align-items: flex-start">
+
+    <sc-if value="{{ playing }}" hint-placeholder-val="{{ true }}">
+      <section class="qin {{ enterCls }}" aria-labelledby="qq" style="flex: 999 1 600px; min-width: 0; display: flex; flex-direction: column; gap: 24px">
+        <p style="margin: 0; font-size: 16px; color: #B8AEBB">Question <span style="color: #F4EEF3; font-weight: 700">{{ num }}</span> of 10, {{ q.topic }}</p>
+        <div style="display: flex; flex-direction: column; gap: 8px">
+          <h2 id="qq" style="margin: 0; max-width: 24ch; font-family: 'Bricolage Grotesque', sans-serif; font-size: {{ q.size }}; line-height: 1.02; font-weight: 800; letter-spacing: -1.4px">{{ q.text }}</h2>
+          <sc-if value="{{ q.unreviewed }}" hint-placeholder-val="{{ false }}">
+            <p style="margin: 0; display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 15px; color: #B8AEBB"><span>English version not yet reviewed.</span><span lang="bn" style="font-family: 'Hind Siliguri', sans-serif; color: #F4EEF3">{{ q.bn }}</span></p>
+          </sc-if>
+        </div>
+
+        <div role="radiogroup" aria-labelledby="qq" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+          <sc-for list="{{ opts }}" as="o" hint-placeholder-count="4">
+            <button type="button" role="radio" aria-checked="{{ o.checked }}" class="opt {{ o.cls }}" onClick="{{ o.pick }}">
+              <svg class="seam" aria-hidden="true" style="color: var(--seamc); --si: 7px"><rect width="100%" height="100%" rx="11"></rect></svg>
+              <span class="key">{{ o.key }}</span>
+              <span class="val" style="font-size: {{ o.size }}">{{ o.label }}</span>
+              <span class="tag">{{ o.tag }}</span>
+            </button>
+          </sc-for>
+        </div>
+
+        <sc-if value="{{ notAnswered }}" hint-placeholder-val="{{ true }}">
+          <div style="display: flex; align-items: center; gap: 18px; padding: 6px 4px 0">
+            <svg class="" aria-hidden="true" viewBox="-82 -82 164 164" width="64" height="64" style="display: block; opacity: 0.55"><g fill="none" stroke="#FF8CCB" stroke-width="2" stroke-linecap="round" stroke-dasharray="7 4.5 1.8 4.5"><path d="M0 -16 C 15 -32, 15 -52, 0 -66 C -15 -52, -15 -32, 0 -16 Z" transform="rotate(0)"></path><path d="M0 -16 C 15 -32, 15 -52, 0 -66 C -15 -52, -15 -32, 0 -16 Z" transform="rotate(45)"></path><path d="M0 -16 C 15 -32, 15 -52, 0 -66 C -15 -52, -15 -32, 0 -16 Z" transform="rotate(90)"></path><path d="M0 -16 C 15 -32, 15 -52, 0 -66 C -15 -52, -15 -32, 0 -16 Z" transform="rotate(135)"></path><path d="M0 -16 C 15 -32, 15 -52, 0 -66 C -15 -52, -15 -32, 0 -16 Z" transform="rotate(180)"></path><path d="M0 -16 C 15 -32, 15 -52, 0 -66 C -15 -52, -15 -32, 0 -16 Z" transform="rotate(225)"></path><path d="M0 -16 C 15 -32, 15 -52, 0 -66 C -15 -52, -15 -32, 0 -16 Z" transform="rotate(270)"></path><path d="M0 -16 C 15 -32, 15 -52, 0 -66 C -15 -52, -15 -32, 0 -16 Z" transform="rotate(315)"></path><circle r="76"></circle></g><g fill="none" stroke="#FF8CCB" stroke-width="1.6" stroke-linecap="round" stroke-dasharray="4 3.5"><path d="M0 -14 C 6 -22, 6 -30, 0 -36 C -6 -30, -6 -22, 0 -14 Z" transform="rotate(22.5)"></path><path d="M0 -14 C 6 -22, 6 -30, 0 -36 C -6 -30, -6 -22, 0 -14 Z" transform="rotate(67.5)"></path><path d="M0 -14 C 6 -22, 6 -30, 0 -36 C -6 -30, -6 -22, 0 -14 Z" transform="rotate(112.5)"></path><path d="M0 -14 C 6 -22, 6 -30, 0 -36 C -6 -30, -6 -22, 0 -14 Z" transform="rotate(157.5)"></path><path d="M0 -14 C 6 -22, 6 -30, 0 -36 C -6 -30, -6 -22, 0 -14 Z" transform="rotate(202.5)"></path><path d="M0 -14 C 6 -22, 6 -30, 0 -36 C -6 -30, -6 -22, 0 -14 Z" transform="rotate(247.5)"></path><path d="M0 -14 C 6 -22, 6 -30, 0 -36 C -6 -30, -6 -22, 0 -14 Z" transform="rotate(292.5)"></path><path d="M0 -14 C 6 -22, 6 -30, 0 -36 C -6 -30, -6 -22, 0 -14 Z" transform="rotate(337.5)"></path><circle r="8"></circle></g></svg>
+            <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px">
+              <p style="margin: 0; font-size: 17px; line-height: 1.5; color: #B8AEBB">Pick an answer. The clause it comes from opens straight after.</p>
+              <svg aria-hidden="true" viewBox="0 0 600 36" preserveAspectRatio="none" style="display: block; width: 100%; height: 36px"><polyline points="0,8.0 8,9.2 16,10.3 24,11.2 32,12.0 40,12.6 48,12.9 56,13.0 64,12.8 72,12.3 80,11.5 88,10.6 96,9.6 104,8.4 112,7.2 120,6.1 128,5.1 136,4.2 144,3.6 152,3.1 160,3.0 168,3.1 176,3.5 184,4.2 192,5.0 200,6.0 208,7.2 216,8.3 224,9.5 232,10.6 240,11.5 248,12.2 256,12.7 264,13.0 272,12.9 280,12.6 288,12.1 296,11.3 304,10.3 312,9.2 320,8.1 328,6.9 336,5.8 344,4.8 352,4.0 360,3.4 368,3.1 376,3.0 384,3.2 392,3.7 400,4.4 408,5.3 416,6.4 424,7.5 432,8.7 440,9.8 448,10.9 456,11.7 464,12.4 472,12.8 480,13.0 488,12.9 496,12.5 504,11.9 512,11.0 520,10.0 528,8.9 536,7.7 544,6.6 552,5.5 560,4.5 568,3.8 576,3.3 584,3.0 592,3.0 600,3.3" fill="none" stroke="#FF8CCB" stroke-opacity="0.55" stroke-width="2" stroke-dasharray="10 6 2.5 6" stroke-linecap="round"></polyline><polyline points="0,30.2 8,30.7 16,31.0 24,31.0 32,30.7 40,30.1 48,29.3 56,28.4 64,27.3 72,26.1 80,25.0 88,23.8 96,22.8 104,22.0 112,21.4 120,21.1 128,21.0 136,21.2 144,21.7 152,22.4 160,23.3 168,24.3 176,25.5 184,26.6 192,27.8 200,28.8 208,29.7 216,30.4 224,30.8 232,31.0 240,30.9 248,30.5 256,29.9 264,29.1 272,28.1 280,26.9 288,25.8 296,24.6 304,23.5 312,22.6 320,21.8 328,21.3 336,21.0 344,21.0 352,21.3 360,21.9 368,22.6 376,23.6 384,24.7 392,25.8 400,27.0 408,28.1 416,29.1 424,29.9 432,30.5 440,30.9 448,31.0 456,30.8 464,30.4 472,29.7 480,28.8 488,27.7 496,26.6 504,25.4 512,24.3 520,23.2 528,22.3 536,21.6 544,21.2 552,21.0 560,21.1 568,21.4 576,22.1 584,22.9 592,23.9 600,25.0" fill="none" stroke="#FF8CCB" stroke-opacity="0.22" stroke-width="2" stroke-dasharray="10 6 2.5 6" stroke-linecap="round"></polyline></svg>
+            </div>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{ answered }}" hint-placeholder-val="{{ false }}">
+          <div class="fb" aria-live="polite" style="position: relative; display: flex; flex-wrap: wrap; gap: 20px; align-items: center; justify-content: space-between; padding: 22px 24px; border-radius: 20px; background: {{ fbBg }}">
+            <svg class="seam" aria-hidden="true" style="color: rgba(255,140,203,.35); --si: 8px"><rect width="100%" height="100%" rx="13"></rect></svg>
+            <div style="display: flex; flex-direction: column; gap: 4px; flex: 1 1 320px">
+              <p style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-size: 24px; font-weight: 800; letter-spacing: -0.4px; color: {{ fbHead }}">{{ fbTitle }}</p>
+              <p style="margin: 0; font-size: 16px; line-height: 1.55; color: #B8AEBB">{{ q.exp }} <a href="#" style="font-weight: 700">Read {{ q.clause }}</a></p>
+            </div>
+            <button type="button" onClick="{{ next }}" style="height: 52px; padding: 0 26px; border: 0; border-radius: 14px; background: #D1007E; color: #FFFFFF; font: inherit; font-size: 17px; font-weight: 700; cursor: pointer">{{ nextLabel }}</button>
+          </div>
+        </sc-if>
+      </section>
+    </sc-if>
+
+    <sc-if value="{{ done }}" hint-placeholder-val="{{ false }}">
+      <section style="flex: 999 1 600px; min-width: 0; display: flex; flex-direction: column; gap: 18px; padding-top: 12px">
+        <h2 style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-size: 64px; line-height: 0.95; font-weight: 800; letter-spacing: -2.4px">{{ resultTitle }}</h2>
+        <p style="margin: 0; max-width: 40ch; font-size: 19px; line-height: 1.5; color: #B8AEBB">{{ resultText }}</p>
+        <div style="display: flex; flex-wrap: wrap; gap: 10px">
+          <button type="button" onClick="{{ restart }}" style="height: 52px; padding: 0 26px; border: 0; border-radius: 14px; background: #D1007E; color: #FFFFFF; font: inherit; font-size: 17px; font-weight: 700; cursor: pointer">Start a new round</button>
+          <a href="#" style="height: 52px; padding: 0 26px; border-radius: 14px; background: #241E27; color: #F4EEF3; font-size: 17px; font-weight: 700; display: inline-flex; align-items: center; text-decoration: none">Open the FAQ</a>
+        </div>
+      </section>
+    </sc-if>
+
+    <aside aria-labelledby="rd" style="position: relative; overflow: hidden; box-shadow: 0 1px 2px rgba(0,0,0,0.18), 0 18px 34px -22px rgba(0,0,0,0.54); flex: 1 1 320px; min-width: 0; background: #241E27; border-radius: 24px; padding: 26px; box-sizing: border-box; display: flex; flex-direction: column; gap: 18px">
+      <svg class="seam" aria-hidden="true" style="color: rgba(255,255,255,.14)"><rect width="100%" height="100%" rx="16"></rect></svg>
+      <h2 id="rd" style="margin: 0; font-size: 16px; font-weight: 700">This round</h2>
+      <p style="margin: 0; display: flex; align-items: baseline; gap: 10px">
+        <span style="font-family: 'Bricolage Grotesque', sans-serif; font-size: 84px; line-height: 0.85; font-weight: 800; letter-spacing: -3px">{{ score }}<span style="color: #8A808D">/{{ answeredN }}</span></span>
+        <span style="font-size: 16px; color: #B8AEBB">right so far</span>
+      </p>
+      <div role="img" aria-label="{{ progLabel }}" style="display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 6px">
+        <sc-for list="{{ marks }}" as="m" hint-placeholder-count="10">
+          <span class="mk {{ m.cls }}" style="border-radius: {{ m.br }}; background: {{ m.bg }}; border: {{ m.bd }}; box-shadow: {{ m.sh }}; transform: {{ m.tf }}"></span>
+        </sc-for>
+      </div>
+      <div style="display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 14px; color: #B8AEBB">
+        <span style="display: inline-flex; align-items: center; gap: 6px"><span style="width: 12px; height: 12px; border-radius: 4px; background: #D1007E"></span>Right</span>
+        <span style="display: inline-flex; align-items: center; gap: 6px"><span style="width: 8px; height: 8px; border-radius: 4px; border: 2px solid #F4EEF3"></span>Wrong</span>
+        <span style="display: inline-flex; align-items: center; gap: 6px"><span style="width: 12px; height: 12px; border-radius: 4px; background: #3A323E"></span>Still to do</span>
+      </div>
+      <button type="button" onClick="{{ restart }}" style="align-self: flex-start; height: 42px; padding: 0 16px; font: inherit; font-size: 15px; font-weight: 700; color: #F4EEF3; background: #3A323E; border: 0; border-radius: 12px; cursor: pointer">Start a new round</button>
+      <div style="position: relative; display: flex; flex-direction: column; gap: 12px; padding-top: 16px; margin-top: 4px">
+        <svg aria-hidden="true" width="100%" height="4" style="position: absolute; top: 0; left: 0"><line x1="2" y1="2" x2="100%" y2="2" stroke="rgba(255,255,255,.14)" stroke-width="1.6" stroke-dasharray="10 6 2.5 6" stroke-linecap="round"></line></svg>
+        <h3 style="margin: 0; font-size: 16px; font-weight: 700">How a round works</h3>
+        <ol style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 10px; font-size: 15px; line-height: 1.45; color: #B8AEBB; max-width: 70%">
+          <li style="display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 8px"><span style="width: 24px; height: 24px; border-radius: 50%; background: #3A323E; color: #FF8CCB; font-weight: 800; font-size: 13px; display: flex; align-items: center; justify-content: center">1</span>Pick one of four answers.</li>
+          <li style="display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 8px"><span style="width: 24px; height: 24px; border-radius: 50%; background: #3A323E; color: #FF8CCB; font-weight: 800; font-size: 13px; display: flex; align-items: center; justify-content: center">2</span>Read the clause it comes from.</li>
+          <li style="display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 8px"><span style="width: 24px; height: 24px; border-radius: 50%; background: #3A323E; color: #FF8CCB; font-weight: 800; font-size: 13px; display: flex; align-items: center; justify-content: center">3</span>After 10, see your score.</li>
+        </ol>
+      </div>
+      <div aria-hidden="true" style="position: absolute; right: -34px; bottom: -34px; pointer-events: none"><svg class="" aria-hidden="true" viewBox="-82 -82 164 164" width="170" height="170" style="display: block; opacity: 0.18"><g fill="none" stroke="#FF8CCB" stroke-width="2" stroke-linecap="round" stroke-dasharray="7 4.5 1.8 4.5"><path d="M0 -16 C 15 -32, 15 -52, 0 -66 C -15 -52, -15 -32, 0 -16 Z" transform="rotate(0)"></path><path d="M0 -16 C 15 -32, 15 -52, 0 -66 C -15 -52, -15 -32, 0 -16 Z" transform="rotate(45)"></path><path d="M0 -16 C 15 -32, 15 -52, 0 -66 C -15 -52, -15 -32, 0 -16 Z" transform="rotate(90)"></path><path d="M0 -16 C 15 -32, 15 -52, 0 -66 C -15 -52, -15 -32, 0 -16 Z" transform="rotate(135)"></path><path d="M0 -16 C 15 -32, 15 -52, 0 -66 C -15 -52, -15 -32, 0 -16 Z" transform="rotate(180)"></path><path d="M0 -16 C 15 -32, 15 -52, 0 -66 C -15 -52, -15 -32, 0 -16 Z" transform="rotate(225)"></path><path d="M0 -16 C 15 -32, 15 -52, 0 -66 C -15 -52, -15 -32, 0 -16 Z" transform="rotate(270)"></path><path d="M0 -16 C 15 -32, 15 -52, 0 -66 C -15 -52, -15 -32, 0 -16 Z" transform="rotate(315)"></path><circle r="76"></circle></g><g fill="none" stroke="#FF8CCB" stroke-width="1.6" stroke-linecap="round" stroke-dasharray="4 3.5"><path d="M0 -14 C 6 -22, 6 -30, 0 -36 C -6 -30, -6 -22, 0 -14 Z" transform="rotate(22.5)"></path><path d="M0 -14 C 6 -22, 6 -30, 0 -36 C -6 -30, -6 -22, 0 -14 Z" transform="rotate(67.5)"></path><path d="M0 -14 C 6 -22, 6 -30, 0 -36 C -6 -30, -6 -22, 0 -14 Z" transform="rotate(112.5)"></path><path d="M0 -14 C 6 -22, 6 -30, 0 -36 C -6 -30, -6 -22, 0 -14 Z" transform="rotate(157.5)"></path><path d="M0 -14 C 6 -22, 6 -30, 0 -36 C -6 -30, -6 -22, 0 -14 Z" transform="rotate(202.5)"></path><path d="M0 -14 C 6 -22, 6 -30, 0 -36 C -6 -30, -6 -22, 0 -14 Z" transform="rotate(247.5)"></path><path d="M0 -14 C 6 -22, 6 -30, 0 -36 C -6 -30, -6 -22, 0 -14 Z" transform="rotate(292.5)"></path><path d="M0 -14 C 6 -22, 6 -30, 0 -36 C -6 -30, -6 -22, 0 -14 Z" transform="rotate(337.5)"></path><circle r="8"></circle></g></svg></div>
+    </aside>
+  </main>
+
+  <footer style="border-top: 1px solid #3A323E">
+    <div style="max-width: 1160px; margin: 0 auto; padding: 20px 24px 28px; display: flex; flex-wrap: wrap; gap: 8px 32px; justify-content: space-between; font-size: 14px; line-height: 1.55; color: #B8AEBB">
+      <p style="margin: 0; max-width: 640px">Questions come from the operations manuals. Check the printed manual before acting.</p>
+      <p style="margin: 0; font-weight: 700; color: #F4EEF3">BRAC Microfinance Programme</p>
+    </div>
+  </footer>
+</div>
+</template><div id="root"></div>
+<script>class DCLogic{constructor(p){this.props=p}setState(o){Object.assign(this.state,o)}}
+
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    var seed = 31;
+    function rnd() { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; }
+    var dots = [];
+    for (var k = 0; k < 42; k++) {
+      var s = 2 + Math.round(rnd() * 3);
+      dots.push({ x: (rnd() * 100).toFixed(1) + "%", y: (10 + rnd() * 80).toFixed(1) + "%", s: s + "px",
+                  dur: (6 + rnd() * 8).toFixed(1) + "s", del: (-rnd() * 8).toFixed(1) + "s" });
+    }
+    this.dots = dots;
+    this.state = { i: 0, picked: null, results: [], done: false };
+  }
+  questions() {
+    return [
+      { topic: "products", text: "What is the service charge on a Prottasha loan?", size: "52px", unreviewed: false, bn: "",
+        opts: ["12%", "15%", "18%", "24%"], ans: 2, optSize: "34px",
+        exp: "The service charge on a Prottasha loan is 18%.", clause: "[manual §clause]" },
+      { topic: "insurance", text: "In crop insurance enrolment, which post enters the premium in the ERP?", size: "44px", unreviewed: true,
+        bn: "শস্য নিরাপত্তা বিমার অন্তর্ভুক্তিকরণ পদ্ধতিতে প্রিমিয়ামের টাকা ERP-এ এন্ট্রি দেওয়ার দায়িত্ব কোন পদে থাকে?",
+        opts: ["Accounts Officer", "Branch Manager", "Divisional Manager", "Regional Manager"], ans: 0, optSize: "24px",
+        exp: "Step 4: the branch Accounts Officer enters the premium in the ERP from the enrolment form.", clause: "Progoti §5.3.3" },
+      { topic: "legal process", text: "When a case is filed against a staff member, who helps enter the papers in the register and keep the court file?", size: "40px", unreviewed: true,
+        bn: "দাবি কর্মসূচিতে কর্মীর বিরুদ্ধে মামলা দায়েরের সময় ফাইলিংয়ের সব কাগজপত্র রেজিস্টারে এন্ট্রি ও কোর্ট ফাইলে সংরক্ষণের কাজে কে সহযোগিতা করবেন?",
+        opts: ["DM", "AM", "Branch Manager", "Programme Head"], ans: 1, optSize: "28px",
+        exp: "The plaintiff and the LC lawyer do this, with help from the AM (Dabi).", clause: "Dabi §3.9.2" }
+    ];
+  }
+  pick(k) {
+    var s = this.state;
+    if (s.picked !== null || s.done) return;
+    var Q = this.questions();
+    var right = k === Q[s.i % Q.length].ans;
+    this.setState({ picked: k, results: s.results.concat([right]) });
+  }
+  next() {
+    var s = this.state;
+    if (s.i + 1 >= 10) this.setState({ done: true });
+    else this.setState({ i: s.i + 1, picked: null });
+  }
+  restart() { this.setState({ i: 0, picked: null, results: [], done: false }); }
+  renderVals() {
+    var self = this, s = this.state;
+    var Q = this.questions();
+    var q = Q[s.i % Q.length];
+    var keys = ["A", "B", "C", "D"];
+    var opts = q.opts.map(function (o, k) {
+      var cls = "", tag = "";
+      if (s.picked !== null) {
+        if (k === q.ans) { cls = "right"; tag = "✓ Right answer"; }
+        else if (k === s.picked) { cls = "wrong"; tag = "Your answer"; }
+        else cls = "dim";
+      }
+      return { key: keys[k], label: o, size: q.optSize, cls: cls, tag: tag, checked: s.picked === k ? "true" : "false",
+               pick: function () { self.pick(k); } };
+    });
+    var score = s.results.filter(function (r) { return r; }).length;
+    var marks = [];
+    for (var k = 0; k < 10; k++) {
+      var r = s.results[k];
+      if (r === true) marks.push({ cls: "got", br: "4px", bg: "#D1007E", bd: "0", sh: "none", tf: "none" });
+      else if (r === false) marks.push({ cls: "got", br: "50%", bg: "transparent", bd: "2px solid #F4EEF3", sh: "none", tf: "scale(0.8)" });
+      else if (k === s.i && !s.done) marks.push({ cls: "", br: "50%", bg: "transparent", bd: "2px solid #F4EEF3", sh: "0 0 0 2px #241E27, 0 0 0 4px #FF8CCB", tf: "none" });
+      else marks.push({ cls: "", br: "4px", bg: "#3A323E", bd: "0", sh: "none", tf: "none" });
+    }
+    var answered = s.picked !== null;
+    var right = answered && s.picked === q.ans;
+    var n = s.results.length;
+    return {
+      dots: this.dots,
+      playing: !s.done, done: s.done,
+      q: q, opts: opts, answered: answered, notAnswered: !answered,
+      num: String(s.i + 1),
+      enterCls: s.i % 2 ? "inB" : "inA",
+      fbBg: right ? "#3A1830" : "#2A232D",
+      fbHead: right ? "#FF8CCB" : "#F4EEF3",
+      fbTitle: (right ? "Right. It's " : "Not this time. It's ") + q.opts[q.ans] + ".",
+      nextLabel: s.i + 1 >= 10 ? "See your score" : "Next question",
+      next: function () { self.next(); },
+      restart: function () { self.restart(); },
+      score: String(score), answeredN: String(n),
+      marks: marks,
+      progLabel: "Progress: " + n + " of 10 answered, " + score + " right, " + (n - score) + " wrong",
+      resultTitle: score >= 9 ? "Well done." : score >= 6 ? "Nearly there." : "Keep practising.",
+      resultText: score + " of 10 right. Read the clause behind any question you missed, then start a new round."
+    };
+  }
+}
+
+const c=new Component({}); if(c.componentDidMount){} const v=c.renderVals();
+function get(ctx,p){return p.split('.').reduce((o,k)=>o==null?undefined:o[k],ctx)}
+function sub(s,ctx){return s.replace(/\{\{\s*([\w.]+)\s*\}\}/g,(m,p)=>{const x=get(ctx,p);return typeof x==='function'?'':(x==null?'':x)})}
+function walk(node,ctx){
+ for(const ch of [...node.childNodes]){
+  if(ch.nodeType===3){ch.textContent=sub(ch.textContent,ctx);continue}
+  if(ch.nodeType!==1)continue;
+  const tag=ch.tagName.toLowerCase();
+  if(tag==='sc-for'){const m=ch.getAttribute('list').match(/[\w.]+/);const list=get(ctx,m[0])||[];const as=ch.getAttribute('as');
+    const frag=document.createDocumentFragment();
+    for(const it of list){const cl=document.createElement('div');cl.innerHTML=ch.innerHTML;const c2=Object.assign({},ctx,{[as]:it});walk(cl,c2);while(cl.firstChild)frag.appendChild(cl.firstChild)}
+    ch.replaceWith(frag);continue}
+  if(tag==='sc-if'){const m=ch.getAttribute('value').match(/[\w.]+/);const val=get(ctx,m[0]);
+    if(val){const cl=document.createElement('div');cl.innerHTML=ch.innerHTML;walk(cl,ctx);const frag=document.createDocumentFragment();while(cl.firstChild)frag.appendChild(cl.firstChild);ch.replaceWith(frag)}else ch.remove();continue}
+  for(const a of [...ch.attributes]){if(/^on[A-Z]/.test(a.name)){ch.removeAttribute(a.name);continue}a.value=sub(a.value,ctx)}
+  walk(ch,ctx)}}
+const root=document.getElementById('root');root.innerHTML=document.getElementById('tpl').innerHTML;walk(root,v);
+</script></body></html>

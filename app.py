@@ -32,14 +32,12 @@ Run:
   BFA_DEV=1 streamlit run app.py     # with the developer diagnostics
 """
 
-import base64
 import html
 import json
 import os
 import re
 from datetime import datetime, timezone
 from pathlib import Path
-from string import Template
 
 import streamlit as st
 
@@ -52,169 +50,16 @@ import forbidden_store
 import retrieve
 from bnnorm import canon
 import ui_strings
+import ui_parts                       # Direction B: the page's pieces
+import ui_theme                       # Direction B: colours, fonts, style
 
 
 # ------------------------------------------------------------------- brand
-# ONE PLACE TO CORRECT. Every colour, font stack and size the chrome uses
-# comes from here; nothing below writes a hex or a px for brand identity.
-#
-# OFFICIAL CODES ONLY: the brand book's colour table, BRAND.md section 3.1,
-# as quoted in the restyle brief. BRAND.md itself was NOT on this machine
-# when this was written (journal 4m), so these are the brief's transcription
-# of the table and have not been read off the table directly. Nothing that
-# is not in that list appears here -- the old #2b2f38 top bar, #f7f7f7 band,
-# #e6e6e6 rule and #6b7078 grey are gone for that reason, and yellow
-# #FBD00F is deliberately absent.
-PALETTE = {
-    "magenta": "#EC008C",        # 100%: logo area, tab underline, large
-                                 # headings, the footer bar. 4.25:1 on white,
-                                 # so never small text.
-    "magenta_text": "#B8006B",   # approved tint for magenta TEXT on light
-    "magenta_hi": "#FDE6F2",     # magenta highlight tint (fill)
-    "magenta_hi_line": "#F6B3D6",  # its border; also small magenta text on dark
-    "ink": "#27281C",            # body text, near-black
-    "grey": "#4D4F53",           # supporting text
-    "card": "#F3F3F4",           # neutral card
-    "card_line": "#D9D9DC",      # its border
-    "white": "#FFFFFF",
-    "teal": "#00594C",           # status: active (text)
-    "teal_tint": "#E4F2EE",      # status: active (fill)
-    "brick": "#A41E22",          # status: suspended (text)
-    "risk_tint": "#F8E6E6",      # status: suspended (fill)
-}
-
-
-def _mix(a, b, share):
-    """`share` of colour b laid over colour a. -> '#RRGGBB'
-
-    The ONE way the dark theme gets a colour the table does not hold: as a
-    stated blend of two official codes. Each use below names both parents
-    and the share, so a reviewer can rebuild it -- and reject it."""
-    a, b = a.lstrip("#"), b.lstrip("#")
-    return "#" + "".join(
-        f"{round(int(a[i:i + 2], 16) * (1 - share) + int(b[i:i + 2], 16) * share):02X}"
-        for i in (0, 2, 4))
-
-
-# ROLES, PER THEME. CSS reads these as custom properties, so the stylesheet
-# names a role (--ink, --chip-bg) and never a hex.
-#
-# THE DARK THEME IS DERIVED AND UNAPPROVED. BRAND.md has no dark palette.
-# Every value below is an official code, or a blend of two official codes
-# stated in place; none is a new colour. It needs brand-team approval before
-# it is anything more than a reading aid -- journal 4m.
-#
-# Contrast, measured (WCAG 2.x), for the pairs that carry text:
-#   light  ink/white 14.93  grey/card 7.40  magenta_text/white 6.46
-#          chip text/fill 5.47  active 7.20  suspended 6.26
-#          button white on #B8006B 6.46   (white on #EC008C is 4.25 -- fails)
-#   dark   ink/ground 13.46  grey/card 8.83  #F6B3D6 on ground 8.77, on card
-#          7.31, on chip fill 7.68  button #27281C on #F6B3D6 8.77
-#          #EC008C on ground 3.52 -- large headings only; on a card 2.93,
-#          which is why a stat figure on a dark card is #F6B3D6, not magenta.
-THEMES = {
-    "light": {
-        "bg": PALETTE["white"], "ink": PALETTE["ink"], "muted": PALETTE["grey"],
-        "card": PALETTE["card"], "card-line": PALETTE["card_line"],
-        "raised": PALETTE["white"],           # a flag inside a card
-        "magenta": PALETTE["magenta"],        # non-text and large text only
-        "heading": PALETTE["magenta"],        # large headings, on the ground
-        "stat": PALETTE["magenta"],           # 30px bold figure, on a card
-        "accent": PALETTE["magenta_text"],    # SMALL magenta text
-        "chip-bg": PALETTE["magenta_hi"], "chip-line": PALETTE["magenta_hi_line"],
-        "chip-ink": PALETTE["magenta_text"],
-        "ok-bg": PALETTE["teal_tint"], "ok-ink": PALETTE["teal"],
-        "risk-bg": PALETTE["risk_tint"], "risk-ink": PALETTE["brick"],
-        "upd-bg": PALETTE["magenta_hi"], "upd-ink": PALETTE["magenta_text"],
-        "input-bg": PALETTE["white"], "input-line": PALETTE["grey"],
-        "focus": PALETTE["magenta"],
-        "btn-bg": PALETTE["magenta_text"], "btn-ink": PALETTE["white"],
-        "logo": "logo",
-        # THE OFFICIAL VECTORS (svg_html): every path is currentColor, so
-        # these set their colour. The logo is magenta on light (BRAND.md
-        # 2.4). The stitch's grey and opacity and the illustration's tint
-        # are the design brief's values (2026-11-02), not codes from the
-        # table: at 1200px the stitch matches the certificate's weight.
-        "logo-ink": PALETTE["magenta"],
-        "stitch": "#333333", "stitch-op": ".85",
-        "illus": PALETTE["magenta_text"],
-    },
-    "dark": {
-        "bg": PALETTE["ink"], "ink": PALETTE["card"],
-        "muted": PALETTE["card_line"],
-        "card": _mix(PALETTE["ink"], PALETTE["white"], 0.06),     # #34352A
-        "card-line": PALETTE["grey"],
-        "raised": PALETTE["ink"],
-        "magenta": PALETTE["magenta"],
-        "heading": PALETTE["magenta"],
-        "stat": PALETTE["magenta_hi_line"],
-        "accent": PALETTE["magenta_hi_line"],
-        "chip-bg": _mix(PALETTE["ink"], PALETTE["magenta"], 0.22),  # #521F35
-        "chip-line": PALETTE["magenta"],
-        "chip-ink": PALETTE["magenta_hi_line"],
-        # Status in dark: the SAME official pair, inverted -- the deep colour
-        # becomes the fill and its tint the text. No new hue.
-        "ok-bg": PALETTE["teal"], "ok-ink": PALETTE["teal_tint"],
-        "risk-bg": PALETTE["brick"], "risk-ink": PALETTE["risk_tint"],
-        "upd-bg": PALETTE["magenta_text"], "upd-ink": PALETTE["magenta_hi"],
-        "input-bg": _mix(PALETTE["ink"], PALETTE["white"], 0.12),  # #414237
-        "input-line": PALETTE["card_line"],
-        "focus": PALETTE["magenta_hi_line"],
-        "btn-bg": PALETTE["magenta_hi_line"], "btn-ink": PALETTE["ink"],
-        "logo": "logo_white",
-        # White, reversed out, on the dark ground (BRAND.md 2.4). The
-        # stitch and illustration tints are the brief's, like the rest of
-        # this theme unapproved.
-        "logo-ink": PALETTE["white"],
-        "stitch": "#E0E0E0", "stitch-op": ".6",
-        "illus": "#F48CC6",
-    },
-}
-DEFAULT_THEME = "light"
-
-# FONTS. BRAND.md: Kohinoor Bangla for Bengali, Helvetica Neue then Arial for
-# English.
-#
-# ONE STACK FOR MIXED TEXT, AND THE ORDER IS THE MECHANISM. Arial has no
-# Bengali glyphs, so the browser falls through it, per character, to the
-# Bengali faces listed after it -- Latin lands on Helvetica Neue or Arial
-# and Bengali on Kohinoor Bangla or its fallback, inside one sentence.
-# Without a Bengali face in the chrome stack, a Bengali label falls to
-# whatever the OS has (Nirmala UI on Windows), which is neither.
-#
-# KOHINOOR BANGLA IS NOT SELF-HOSTED. No BRAC font pack -- no web font files
-# and no licence permitting web use -- was found on this machine, so there is
-# nothing to put behind an @font-face. Kohinoor is named first so the brand
-# face is used wherever it is installed (it ships with macOS and iOS); Noto
-# Sans Bengali, loaded from Google Fonts, is the DEVIATION everywhere else.
-# Recorded in journal 4m. Helvetica Neue is in the same position: named,
-# used where installed, Arial otherwise -- which is the brand's own fallback.
-BRAND = {
-    "magenta": PALETTE["magenta"],   # must equal primaryColor in config.toml
-    "latin": ('"Helvetica Neue", Arial, '
-              '"Kohinoor Bangla", "Noto Sans Bengali", sans-serif'),
-    "bengali": ('"Kohinoor Bangla", "Noto Sans Bengali", '
-                '"Helvetica Neue", Arial, sans-serif'),
-    # Bengali sits at 21px against 13-14px English chrome. Not a preference:
-    # at a matching point size Bengali renders visually smaller than Latin,
-    # the figures ARE the answer, and a wrong figure at 14px is easy to miss.
-    "bengali_px": "21px",
-    # The chrome, per interface language, for the same reason: Bengali
-    # chrome at the English 13px reads as a size smaller.
-    "chrome_px": {"en": "13px", "bn": "15px"},
-    "small_px": {"en": "12px", "bn": "14px"},
-    # LINE HEIGHT, per interface language. BRAND.md 4: "Line height is 1.4
-    # for body text and 1.0-1.25 for headings." English interface text now
-    # takes that 1.4.
-    #
-    # Bengali does not, and the reason is the same one that puts Bengali at
-    # 21px against 13px English chrome: the script carries ascenders,
-    # descenders and the matra bar above the x-height, so glyphs collide
-    # vertically at a leading Latin handles comfortably. 1.6 is the floor of
-    # the exception and the value most of this stylesheet already used; the
-    # Bengali ANSWER body stays at 1.8, its ceiling, because it is 21px.
-    "leading": {"en": "1.4", "bn": "1.6"},
-}
+# DIRECTION B (2026-11-24): every colour, font and size the page uses is in
+# ui_theme.py, bound per theme into assets/theme.css. The theme names live
+# there; this file only reads which one a session has chosen.
+THEMES = ui_theme.THEMES
+DEFAULT_THEME = ui_theme.DEFAULT_THEME
 
 # ------------------------------------------------------- the configuration
 # THE MEASURED CONFIGURATION, pinned. Each line is a decision made upstream;
@@ -332,7 +177,6 @@ FLOOR = INDEX_FLOOR.get(str(INDEX_DIR).replace("\\", "/"),
 GOLD_FILES = ("gold/bootstrap.yaml", "gold/bootstrap_livestock_grow.yaml")
 FORBIDDEN_NUMBERS = Path("out/forbidden.json")
 EVAL_REPORT = Path("out/eval_report.json")
-GOLD_MAIN = Path("gold/bootstrap.yaml")
 # Where dedupe.py persists clause_display and the manual labels.
 MANIFEST = Path("data/processed/chunk_manifest.json")
 
@@ -358,26 +202,6 @@ ASSETS = Path("assets")
 
 
 # ------------------------------------------------------------------ assets
-def _data_uri(path, mime):
-    return f"data:{mime};base64," + base64.b64encode(
-        Path(path).read_bytes()).decode("ascii")
-
-
-@st.cache_data(show_spinner=False)
-def assets():
-    """The PNG lockups, inlined -- for quiz_app's standalone page, which
-    still draws them. This page draws the official vector (svg_html) since
-    2026-11-02.
-
-    MAGENTA ON LIGHT, WHITE ON DARK, never on a tint. brac-logo-white.png
-    is a pixel-exact alpha conversion of the magenta file, derived here and
-    not delivered (journal 4m)."""
-    return {
-        "logo": _data_uri(ASSETS / "brac-logo.png", "image/png"),
-        "logo_white": _data_uri(ASSETS / "brac-logo-white.png", "image/png"),
-    }
-
-
 # THE OFFICIAL VECTORS, UNCHANGED. Extracted as vectors from the official
 # BRAC certificate template (the logo and the "Always a way" stitch) and
 # the social-media template (the group-meeting illustration), and copied
@@ -421,11 +245,25 @@ def svg_html(path, cls, label=None):
     return f'{head} class="{cls}" focusable="false"{a11y}>{rest}'
 
 
-@st.cache_data(show_spinner=False)
-def _photo_uri(path, mtime):
-    """Inline one photo. `mtime` is in the cache key on purpose: a photo
-    that is replaced is picked up on the next run, not after a restart."""
-    return _data_uri(path, "image/webp")
+@st.cache_resource(show_spinner=False)
+def svg_markup(path):
+    """An official SVG's markup, read from disk once per process. -> str"""
+    return Path(path).read_text(encoding="utf-8")
+
+
+_SVG_ROOT_A11Y = re.compile(r'\s(?:role|aria-label)="[^"]*"')
+
+
+def svg_html(path, cls, label=None):
+    """The SVG inline, so currentColor follows the theme. Only the root
+    tag changes: a class, and either the label a screen reader reads or,
+    for a decorative drawing, aria-hidden. The drawing is untouched."""
+    markup = svg_markup(str(path))
+    head, rest = markup.split(">", 1)
+    head = _SVG_ROOT_A11Y.sub("", head)
+    a11y = (f' role="img" aria-label="{esc(label)}"' if label
+            else ' aria-hidden="true"')
+    return f'{head} class="{cls}" focusable="false"{a11y}>{rest}'
 
 
 def faq_photo_html(lang):
@@ -433,498 +271,10 @@ def faq_photo_html(lang):
     FAQ_PHOTOS. '' when the file is absent -- never a broken-image icon.
     A photo missing from FAQ_PHOTOS raises: tests/test_design.py renders
     the tab with each one, in both languages."""
-    p = Path(FAQ_PHOTO)
-    if not p.exists():
-        return ""
-    uri = _photo_uri(str(p), p.stat().st_mtime)
-    return ('<figure class="bfa-faq-fig">'
-            f'<img class="bfa-faq-photo" src="{uri}" '
-            f'alt="{esc(t(FAQ_PHOTOS[FAQ_PHOTO], lang))}">'
-            f'<figcaption>{esc(t("photo_credit", lang))}</figcaption>'
-            '</figure>')
-
-
-# --------------------------------------------------------------------- CSS
-# A Template, not an f-string: CSS is made of braces.
-#
-# TWO PARTS. CSS is the stylesheet and names ROLES only (var(--ink)); it is
-# the same for every session. theme_vars() is the :root block that binds
-# those roles to one theme and one interface language, and it is the only
-# part that differs between sessions. A switch therefore changes nine-odd
-# custom properties, not the stylesheet.
-#
-# STREAMLIT'S OWN WIDGETS ARE RESTYLED HERE, AND THAT IS NEW. config.toml
-# pins base = "light", so the widgets no longer follow the OS -- that was
-# the black-input-in-a-white-page defect. But a pinned light base cannot
-# follow a per-session dark switch either: Streamlit's theme is a server
-# option shared by every session, and changing it for one viewer would
-# change it for all of them. So the input, select, radio, button, tabs,
-# expander and the switches themselves are given the role colours here,
-# under both themes. Colour and type only; no widget is reshaped. Every
-# selector below was checked against the computed style of the running page
-# (journal 4m has the measurements) -- the lesson of 4e is that a rule that
-# exists is not a rule that applies.
-CSS = Template("""
-@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;500;600;700&display=swap');
-
-html, body, [data-testid="stApp"], [data-testid="stAppViewContainer"],
-[data-testid="stMain"] { font-family: $latin; color: var(--ink);
-        background: var(--bg); }
-
-/* MEASURED, not assumed (4e). Streamlit puts its own font-family on the
-   markdown container and on every widget, so the face is named on each
-   explicitly. Never `*`: the expander arrow and the select chevron are
-   Material Symbols glyphs, and a blanket rule turns them into words. */
-.bfa-header, .bfa-title, .bfa-sub, .bfa-card, .bfa-label, .bfa-answer-en,
-.bfa-faq-en,
-.bfa-chip, .bfa-flag, .bfa-meta, .bfa-chunk, .bfa-footer, .bfa-foot-note,
-.bfa-budget, .bfa-stat, .bfa-soon, .bfa-orphan, .bfa-badge,
-[data-testid="stMarkdownContainer"], [data-testid="stWidgetLabel"],
-[data-testid="stTextInputField"], [data-testid="stSelectbox"] input,
-[data-testid="stRadio"] label, [data-testid="stTab"] p,
-[data-testid="stForm"] button,
-[data-testid="stExpander"] summary, [data-testid="stButtonGroup"] button,
-[data-testid="stSpinner"] { font-family: $latin; }
-.bfa-answer, .bfa-flag .bn, .bfa-name, .bfa-footer .name.bn {
-    font-family: $bengali; }
-.bfa-footer .name.en { font-family: $latin; }
-
-/* The page starts at the logo, so Streamlit's own toolbar and the block
-   padding go. This is the app frame, not a widget. */
-header[data-testid="stHeader"] { display: none; }
-.block-container { padding: 0 !important; max-width: 100% !important; }
-/* THE FOOTER FOLLOWS THE CONTENT: the last element in flow -- not fixed,
-   not sticky, not pushed down. Until 2026-11-02 the last element took the
-   slack (margin-top: auto in a full-height column), so on a short page the
-   bar sat on the window's bottom edge and read as pinned to it.
-
-   THE -16px. Streamlit puts margin-bottom: -16px on EVERY
-   stMarkdownContainer to trim the trailing margin of a markdown paragraph.
-   These blocks are not paragraphs -- they are full-bleed bands -- so each
-   one would draw 16px into the next. Zeroed for the top-level sections
-   only, so the chunk rows nested inside the expander keep Streamlit's
-   spacing. */
-[data-testid="stMainBlockContainer"] > [data-testid="stVerticalBlock"]
-  > [data-testid="stElementContainer"] [data-testid="stMarkdownContainer"] {
-    margin-bottom: 0; }
-
-/* SCOPED TO THE TOP-LEVEL BLOCK, and the scoping is the whole point.
-   A bare `[data-testid="stVerticalBlock"] { gap: 0 }` reached the block
-   inside the form too and glued the submit button to the input. The page
-   sections want no gap because each sets its own spacing; the widgets
-   inside a form want Streamlit's. */
-[data-testid="stMainBlockContainer"] > [data-testid="stVerticalBlock"] {
-    gap: 0; }
-
-/* ---------------------------------------------------- Streamlit widgets */
-[data-testid="stWidgetLabel"], [data-testid="stWidgetLabel"] p {
-    color: var(--muted) !important; font-size: var(--chrome); }
-
-/* SELECTORS ARE STREAMLIT 1.64's DOM, and that is a dependency. 1.64
-   renders its widgets with react-aria, not BaseWeb: every data-baseweb
-   selector written for the older DOM matched NOTHING when measured. Only
-   data-testid, role and aria-* attributes are used below -- the emotion
-   class names are hashes and change between builds. After a Streamlit
-   upgrade, re-run the measurement in journal 4m before trusting this. */
-
-/* Text input. The fill, the border and the text, all three, in both
-   themes: setting only the text is how a dark page gets a white box. */
-[data-testid="stTextInputRootElement"] {
-    background-color: var(--input-bg) !important;
-    border: 1px solid var(--input-line) !important; }
-[data-testid="stTextInputRootElement"]:focus-within {
-    border-color: var(--focus) !important; }
-[data-testid="stTextInputField"] { font-size: 15px;
-    color: var(--ink) !important; -webkit-text-fill-color: var(--ink);
-    caret-color: var(--ink); background-color: transparent !important; }
-[data-testid="stTextInputField"]::placeholder { color: var(--muted);
-    -webkit-text-fill-color: var(--muted); opacity: 1; }
-
-/* Select box, and its menu -- which renders in a portal under <body>, not
-   under the select, so it is targeted on its own. */
-[data-testid="stSelectbox"] [role="group"] {
-    background-color: var(--input-bg) !important;
-    border: 1px solid var(--input-line) !important; }
-[data-testid="stSelectbox"] [role="group"]:focus-within {
-    border-color: var(--focus) !important; }
-[data-testid="stSelectbox"] input[role="combobox"] {
-    color: var(--ink) !important; -webkit-text-fill-color: var(--ink); }
-[data-testid="stSelectbox"] input[role="combobox"]::placeholder {
-    color: var(--muted); -webkit-text-fill-color: var(--muted); opacity: 1; }
-[data-testid="stSelectbox"] svg { color: var(--muted); }
-[data-testid="stSelectboxVirtualDropdown"] {
-    background-color: var(--card) !important;
-    border: 1px solid var(--card-line) !important; }
-[data-testid="stSelectboxVirtualDropdown"] [role="option"] {
-    color: var(--ink) !important; font-family: $latin; }
-[data-testid="stSelectboxVirtualDropdown"] [role="option"][data-focused],
-[data-testid="stSelectboxVirtualDropdown"] [role="option"]:hover,
-[data-testid="stSelectboxVirtualDropdown"] [role="option"][aria-selected="true"] {
-    background-color: var(--input-bg) !important; }
-
-/* Radio. The text, and the ring: Streamlit draws an unselected ring at 20%
-   of textColor, which is near-black and so vanishes on the dark ground.
-   Ring muted, selected ring the brand magenta (4.25:1 on white, 3.52:1 on
-   the dark ground, both above the 3:1 a control needs), centre the page. */
-[data-testid="stRadioOption"] p { color: var(--ink) !important;
-    font-size: var(--chrome); }
-[data-testid="stRadioOption"] > div > div:first-child {
-    background-color: var(--muted) !important; }
-[data-testid="stRadioOption"]:has(input:checked) > div > div:first-child {
-    background-color: var(--magenta) !important; }
-[data-testid="stRadioOption"] > div > div:first-child > div {
-    background-color: var(--bg) !important; }
-
-/* Primary buttons. NOT plain magenta: white on #EC008C is 4.25:1, under
-   the 4.5:1 a 14px label needs. Light uses the approved text tint #B8006B
-   as the fill (6.46:1); dark uses the light tint #F6B3D6 with near-black
-   text (8.77:1). */
-[data-testid="stBaseButton-primaryFormSubmit"],
-[data-testid="stBaseButton-primary"] {
-    background-color: var(--btn-bg) !important;
-    border-color: var(--btn-bg) !important; color: var(--btn-ink) !important; }
-[data-testid="stBaseButton-primaryFormSubmit"] p,
-[data-testid="stBaseButton-primary"] p { color: var(--btn-ink) !important;
-    font-size: var(--chrome); font-weight: 600; }
-[data-testid="stBaseButton-primaryFormSubmit"]:hover,
-[data-testid="stBaseButton-primary"]:hover,
-[data-testid="stBaseButton-primaryFormSubmit"]:focus-visible {
-    box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--magenta) !important; }
-
-/* SECONDARY BUTTONS: "Open it in the FAQ" under a reviewed answer, and the
-   form download. OUTLINED in the magenta text tint on the page ground, and
-   on hover the magenta highlight fill (BRAND.md 3.3) -- not a magenta fill,
-   which is white on #EC008C at 4.25:1, and not filled like the primary
-   button, which is the page's one main action. Until 2026-11-02 they had no
-   rule: the light base drew them white, and in the dark theme they took
-   the page's near-white ink, 1.11:1. Measured (test_button_contrast.py):
-   light #B8006B on white 6.46, on #FDE6F2 5.47; dark #F6B3D6 on #27281C
-   8.77, on #521F35 7.68.
-   IN stMain ONLY: Streamlit's own "install skills" card -- drawn on a
-   local, non-headless server, never on Streamlit Cloud -- is outside it,
-   has a secondary button of its own, and keeps its own look. */
-[data-testid="stMain"] [data-testid="stBaseButton-secondary"] {
-    background-color: var(--bg) !important; color: var(--accent) !important;
-    border: 1px solid var(--accent) !important; }
-[data-testid="stMain"] [data-testid="stBaseButton-secondary"] p {
-    color: var(--accent) !important; font-size: var(--chrome);
-    font-weight: 600; }
-[data-testid="stMain"] [data-testid="stBaseButton-secondary"]:hover,
-[data-testid="stMain"] [data-testid="stBaseButton-secondary"]:focus-visible {
-    background-color: var(--chip-bg) !important; }
-
-/* The two switches. Segmented controls: the selected half is the button
-   colour, the other is the page. */
-[data-testid="stButtonGroup"] button[role="radio"] {
-    background-color: var(--bg) !important; color: var(--ink) !important;
-    border-color: var(--input-line) !important; }
-[data-testid="stButtonGroup"] button[role="radio"] * {
-    color: inherit !important; font-size: var(--small); }
-[data-testid="stButtonGroup"] button[role="radio"][aria-checked="true"] {
-    background-color: var(--btn-bg) !important; color: var(--btn-ink) !important;
-    border-color: var(--btn-bg) !important; font-weight: 600; }
-
-/* DISABLED, every button. None is disabled today. When one is, it must
-   still read (Streamlit's own was 2.36:1 light, 1.00:1 dark) and must look
-   unavailable: the neutral card, grey text, no magenta. Light #4D4F53 on
-   #F3F3F4 7.40, dark #D9D9DC on #34352A 8.83. After the rules above, which
-   it overrides at equal weight; in stMain, like the secondary buttons. */
-[data-testid="stMain"] [data-testid^="stBaseButton"]:disabled,
-[data-testid="stMain"] [data-testid="stButtonGroup"] button[role="radio"]:disabled {
-    background-color: var(--card) !important; color: var(--muted) !important;
-    border-color: var(--card-line) !important; box-shadow: none !important;
-    cursor: not-allowed; }
-[data-testid="stMain"] [data-testid^="stBaseButton"]:disabled p {
-    color: var(--muted) !important; }
-
-/* Tabs. The underline is 100% magenta; the selected label is small text,
-   so it is the text tint -- Streamlit's default puts #EC008C on it, 4.25:1
-   at 14px, which is the failure the tint exists to fix. */
-[data-testid="stTabs"] { padding: 0 22px; }
-[data-testid="stTab"] p { font-size: 14px; color: var(--muted) !important; }
-[data-testid="stTab"][aria-selected="true"] p { color: var(--accent) !important;
-    font-weight: 600; }
-[data-testid="stTab"] .react-aria-SelectionIndicator,
-[data-testid="stTabs"] [role="tablist"] .react-aria-SelectionIndicator {
-    background-color: var(--magenta) !important; }
-[data-testid="stTabs"] [role="tablist"] {
-    border-bottom-color: var(--card-line) !important; }
-
-/* Expander. A CLOSED EXPANDER MUST NOT LAY OUT ITS BODY: measured, the
-   collapsed <details> kept a 97px body box running past the footer, so
-   the footer sat mid-page. Containment, not restyling. */
-details:not([open]) [data-testid="stExpanderDetails"] { display: none; }
-[data-testid="stExpander"] details { background-color: var(--bg) !important;
-    border-color: var(--card-line) !important; }
-[data-testid="stExpander"] summary { color: var(--ink) !important;
-    background-color: var(--bg) !important; }
-[data-testid="stExpander"] summary p { font-size: 20px; }
-[data-testid="stExpander"] summary:hover { color: var(--accent) !important; }
-[data-testid="stExpander"] summary [data-testid="stIconMaterial"] {
-    color: var(--accent) !important; }
-
-/* The spinner's arc is a <span> with an animated top border -- no <svg>,
-   no <i> -- so that is what is coloured. The label is a <p>. */
-[data-testid="stSpinner"] span { border-top-color: var(--magenta) !important; }
-[data-testid="stSpinner"] p { color: var(--muted); }
-
-/* THE SWITCHES ON THE TAB ROW (render_prefs). Drawn just before the tabs.
-   On a wide screen the strip takes no height and sits on the right end of
-   the tab row, so the tabs and the switches share one row -- and nothing is
-   above the header, where the stitch's right end leaves it. Below 640px it
-   is an ordinary right-aligned row above the tabs, so the tabs never wrap. */
-.st-key-prefs { padding: 8px 16px 0; }
-@media (min-width: 641px) {
-  /* The wrapper Streamlit puts round the strip is what takes the height;
-     collapsed (this page's column gap is 0), the tab row starts where the
-     strip does, and the switches sit centred on the 40px tab row. */
-  [data-testid="stLayoutWrapper"]:has(> .st-key-prefs) {
-      position: relative; z-index: 5; height: 0 !important;
-      min-height: 0 !important; overflow: visible; pointer-events: none; }
-  .st-key-prefs { padding: 4px 22px 0 !important; pointer-events: none; }
-  .st-key-prefs > * { pointer-events: auto; }
-  /* The stitch's left end leaves the header through its bottom edge, just
-     above the tab row; this keeps the tab labels clear of it. */
-  .bfa-mast { margin-bottom: 24px; }
-}
-.st-key-mode { padding: 16px 22px 0; }
-.st-key-ask { padding: 10px 22px 18px; }
-.st-key-chunks { padding: 40px 22px 28px; }
-
-/* ------------------------------------------------------------- the page */
-/* THE LOGO STANDS ALONE. Top left, on the page ground, with nothing in its
-   row: the canvas already holds its clear space (the mark sits ~25% in
-   from every edge), and the title starts below it rather than beside it. */
-.bfa-header { padding: 0 22px; background: var(--bg); }
-.bfa-header img { height: 64px; display: block; margin-left: -15px; }
-.bfa-title { font-size: 28px; font-weight: 700; line-height: 1.2;
-             color: var(--heading); margin: 6px 0 2px; }
-.bfa-sub { font-size: var(--chrome); color: var(--muted);
-           line-height: var(--leading);
-           margin-bottom: 18px; }
-
-/* THE MASTHEAD, laid out like the BRAC certificate. The official stitch
-   runs behind the whole header: its left piece ends before the title and
-   its right piece starts after it and sweeps up to the top right, as it
-   runs around COMPLETION on the certificate. overflow:hidden lets the page
-   edges cut its ends, as the certificate's do. Its size is fixed and its
-   aspect ratio the SVG's own: smaller, the line is too thin to see.
-   The logo is the official vector, top left, with clear space of at least
-   the circle in its symbol (BRAND.md 2.3: about 0.4 of its height, 13px at
-   96px wide) -- nothing enters it.
-   (.bfa-header above is quiz_app's standalone page; it is not drawn here.) */
-.bfa-mast { position: relative; height: 220px; overflow: hidden;
-            background: var(--bg); }
-.bfa-stitch { position: absolute; left: 50%; transform: translateX(-50%);
-              top: -40px; width: 1200px; height: 419px; max-width: none;
-              pointer-events: none; color: var(--stitch);
-              opacity: var(--stitch-op); z-index: 0; }
-.bfa-mast-logo { position: absolute; left: 22px; top: 22px; width: 96px;
-                 height: auto; aspect-ratio: 155.91 / 51.79;
-                 color: var(--logo-ink); z-index: 2; }
-.bfa-mast-text { position: absolute; left: 50%; transform: translateX(-50%);
-                 top: 96px; width: 420px; text-align: center; z-index: 1; }
-.bfa-mast-title { font-size: 28px; font-weight: 700; line-height: 1.2;
-                  color: var(--heading); }
-.bfa-mast-sub { font-size: var(--chrome); color: var(--muted);
-                line-height: var(--leading); margin-top: 2px; }
-@media (max-width: 640px) {
-  /* Only the string's two ends show beside the title here, as intended. */
-  .bfa-mast { height: 200px; }
-  .bfa-stitch { width: 720px; height: 251px; top: -14px; }
-  .bfa-mast-text { width: 260px; top: 84px; }
-  /* MEASURED, 390px: at the title's height the string's ends leave a gap
-     from about -154px to +109px around the centre, so a centred title has
-     about 204px. The Bangla title is wider and touched the right end; it
-     wraps to two lines instead, and the box is not widened. */
-  .bfa-mast-title { max-width: 204px; margin: 0 auto; }
-  .bfa-mast-logo { width: 84px; left: 16px; top: 16px; }
-}
-
-/* THE WELCOME CARD (render_ask): the official group-meeting illustration
-   beside the intro and the controls, until the first question; then it
-   goes, and the answer has the space. Whole, at its natural ratio. */
-.st-key-welcome { background: var(--card); border: 1px solid var(--card-line);
-                  border-radius: 10px; padding: 22px;
-                  margin: 12px 22px 18px; width: calc(100% - 44px) !important; }
-.st-key-welcome .st-key-mode, .st-key-welcome .st-key-ask {
-  padding-left: 0; padding-right: 0; }
-.bfa-illus { display: block; width: 100%; height: auto;
-             aspect-ratio: 578.75 / 350.21; color: var(--illus); }
-.bfa-welcome-intro { font-size: 15px; line-height: var(--leading);
-                     color: var(--ink); }
-@media (max-width: 640px) {
-  .bfa-illus { max-width: 340px; margin: 0 auto; }
-}
-
-/* Stat cards. Four across, collapsing to two then one on a narrow
-   screen -- an officer's phone should not scroll sideways. */
-.bfa-stats { display: grid; grid-template-columns: repeat(4, 1fr);
-             gap: 12px; padding: 0 22px 18px; }
-@media (max-width: 900px) { .bfa-stats { grid-template-columns: 1fr 1fr; } }
-@media (max-width: 520px) { .bfa-stats { grid-template-columns: 1fr; } }
-.bfa-stat { background: var(--card); border: 1px solid var(--card-line);
-            border-radius: 10px; padding: 14px 16px; }
-.bfa-stat .v { font-size: 30px; font-weight: 700; line-height: 1.1;
-               color: var(--stat); }
-.bfa-stat .l { font-size: var(--chrome); color: var(--ink); margin-top: 4px; }
-.bfa-stat .n { font-size: 11px; color: var(--muted); margin-top: 3px;
-               overflow-wrap: anywhere; }
-
-/* THE FAQ INTRO PHOTO, AT ITS OWN 3:2. The file is 1200x800, so
-   cover at 3/2 crops nothing -- the banners this replaces showed a 3:2
-   photo at about 5.5:1 and cut away some 70% of it. !important, MEASURED:
-   Streamlit's markdown image rule otherwise wins (journal 4m). */
-.bfa-faq-fig { margin: 0; }
-.bfa-faq-photo { display: block; width: 100% !important;
-                 max-width: 100% !important; height: auto !important;
-                 aspect-ratio: 3 / 2; object-fit: cover !important;
-                 border-radius: 10px; }
-.bfa-faq-fig figcaption { font-size: var(--small); color: var(--muted);
-                          margin-top: 6px; }
-.bfa-faq-head { font-size: 22px; font-weight: 700; line-height: 1.25;
-                color: var(--heading); margin-bottom: 6px; }
-.st-key-faq_intro { margin-bottom: 6px; }
-/* THE FAQ (render_faq). One expander per approved question, in the same
-   22px gutter as every other section. The answer keeps its line breaks:
-   a figure list is lines, and run together it is a paragraph of numbers. */
-.st-key-faq { padding: 4px 22px 28px; }
-.st-key-faq .bfa-label { margin-top: 18px; }
-.st-key-faq [data-testid="stExpander"] summary p { font-size: 17px; }
-.bfa-faq-body { white-space: pre-line; }
-.bfa-faq-en { font-size: 15px; line-height: var(--leading);
-              color: var(--ink); }
-.bfa-soon { background: var(--card); border: 1px solid var(--card-line);
-            border-radius: 10px; padding: 22px; margin: 4px 22px 22px;
-            font-size: 14px; line-height: var(--leading);
-            color: var(--ink); }
-.bfa-soon .k { font-weight: 700; color: var(--accent);
-               text-transform: uppercase; letter-spacing: .12em;
-               font-size: var(--small); display: block; margin-bottom: 8px; }
-
-.bfa-section { padding: 4px 22px 18px; }
-.bfa-card { background: var(--card); border: 1px solid var(--card-line);
-            border-radius: 10px; padding: 20px 22px; }
-.bfa-label { font-size: var(--small); font-weight: 700; letter-spacing: .14em;
-             text-transform: uppercase; color: var(--accent);
-             margin: 0 0 12px; }
-/* THE ONE LITERAL LEADING LEFT. The answer body is Bengali whatever
-   the interface language is, so it does not follow --leading: 1.8 is
-   the top of the exception and this is 21px text. */
-.bfa-answer { font-size: $bengali_px; line-height: 1.8;
-              color: var(--ink); }
-.bfa-answer-en { font-size: 14px; line-height: var(--leading);
-                 color: var(--muted); }
-.bfa-chips { margin-top: 14px; }
-/* Citation chips: the magenta highlight tint, not white on magenta, which
-   is 4.25:1 and under the 4.5:1 a 12px label needs. */
-.bfa-chip { display: inline-block; background: var(--chip-bg);
-            border: 1px solid var(--chip-line); color: var(--chip-ink);
-            /* 1.6 LITERAL, not --leading: a chip is one line inside a
-               pill, so this sets the pill's height, not the leading of a
-               paragraph. Tying it to the language would change the
-               chip's geometry between en and bn for no reason.
-               .bfa-badge below is left alone for the same reason. */
-            font-size: var(--small); line-height: 1.6;
-            border-radius: 999px;
-            padding: 2px 11px; margin: 0 6px 6px 0; }
-
-/* Disclosure rows, in TWO weights, and the split is the point (4e).
-     .bfa-flag        why THIS answer is not what the model first said.
-                      Magenta bar, full size. At most one ever shows.
-     .bfa-flag.note   standing conditions true of every query. Quieter,
-                      grey, and they stay ON the page. */
-.bfa-flag { border-left: 3px solid var(--magenta); background: var(--raised);
-            padding: 10px 14px; margin-top: 14px; font-size: var(--chrome);
-            line-height: var(--leading); color: var(--ink); }
-.bfa-flag.note { border-left: 2px solid var(--card-line);
-                 font-size: var(--small); color: var(--muted);
-                 padding: 7px 12px; margin-top: 10px; }
-.bfa-flag.note .k { color: var(--ink); }
-.bfa-flag .k { font-weight: 600; }
-.bfa-flag .bn { font-size: 16px; }
-.bfa-flag code, .bfa-meta code { font-size: var(--small);
-    color: var(--muted); background: transparent; }
-
-/* Status badges, by MEANING (BRAND.md 3.2): active teal, suspended risk,
-   updated rule magenta highlight. Anything else -- including the empty
-   registry's "unknown" -- is neutral, because colouring a status nobody
-   recorded would be a claim. */
-.bfa-status { margin-top: 6px; }
-.bfa-name { font-size: 16px; color: var(--ink); margin-right: 8px; }
-.bfa-badge { display: inline-block; font-size: var(--small); font-weight: 600;
-             line-height: 1.5; border-radius: 999px; padding: 1px 10px;
-             border: 1px solid transparent; }
-.bfa-badge.ok { background: var(--ok-bg); color: var(--ok-ink); }
-.bfa-badge.risk { background: var(--risk-bg); color: var(--risk-ink); }
-.bfa-badge.upd { background: var(--upd-bg); color: var(--upd-ink);
-                 border-color: var(--chip-line); }
-.bfa-badge.neutral { background: var(--card); color: var(--muted);
-                     border-color: var(--card-line); }
-
-/* The token budget is a condition of the DAY, not of this answer, so it
-   sits outside the answer card. */
-.bfa-budget { padding: 0 22px 18px; }
-.bfa-budget .inner { border-left: 3px solid var(--muted);
-                     background: var(--card); padding: 10px 14px;
-                     font-size: var(--chrome);
-                     line-height: var(--leading);
-                     color: var(--ink); }
-.bfa-budget .k { font-weight: 600; }
-.bfa-meta { margin-top: 12px; font-size: var(--small); color: var(--muted); }
-
-.bfa-chunk { display: flex; flex-wrap: wrap; gap: 4px 16px;
-             align-items: baseline; padding: 9px 0;
-             border-bottom: 1px solid var(--card-line);
-             font-size: var(--chrome); color: var(--ink); }
-.bfa-chunk .id { min-width: 180px; }
-.bfa-chunk .cl { min-width: 190px; color: var(--muted); }
-.bfa-chunk .sc { color: var(--muted); }
-/* An outline, not a fill: a chip is what the model claimed, this badge is
-   where that claim landed in the evidence. Small text, so the tint. */
-.bfa-chunk .cited { font-size: 10px; font-weight: 700; letter-spacing: .08em;
-                    color: var(--accent); border: 1px solid var(--accent);
-                    border-radius: 3px; padding: 1px 5px; margin-left: 2px; }
-.bfa-orphan { border-left: 3px solid var(--magenta); background: var(--card);
-              padding: 10px 14px; margin: 4px 0 12px; font-size: var(--chrome);
-              line-height: var(--leading); color: var(--ink); }
-.bfa-orphan .k { font-weight: 600; }
-
-/* THE NOTE IS OFF THE BAR. Small text on the page ground, in grey, where
-   it reads at 8.21:1 (light) / 10.60:1 (dark) -- on magenta it was 4.25:1. */
-.bfa-foot-note { font-size: var(--small); line-height: var(--leading);
-                 color: var(--muted); max-width: 820px;
-                 padding: 32px 22px 16px; }
-/* THE BAR: the programme name and nothing else, left-aligned, 21px white
-   on #EC008C, in a 52px bar (BRAND.md 11), in the interface language --
-   English in the Helvetica/Arial stack, Bangla in the Bengali one. BOLD
-   700, not BRAND.md's semibold -- a RECORDED EXCEPTION (journal 4p): white
-   on #EC008C is 4.25:1, a pass only as WCAG large text, and at 21px that
-   needs bold. Full width as a block: width 100% of its column, padding
-   inside it, never 100vw -- so it ends at the scrollbar and adds no
-   horizontal scroll. */
-.bfa-footer { background: var(--magenta); height: 52px; width: 100%;
-               box-sizing: border-box; padding: 0 22px;
-               display: flex; align-items: center; }
-.bfa-footer .name { font-size: 21px; font-weight: 700; line-height: 1;
-                    color: var(--on-magenta); text-align: left; }
-""").safe_substitute(latin=BRAND["latin"], bengali=BRAND["bengali"],
-                     bengali_px=BRAND["bengali_px"])
-
-
-def theme_vars(theme, lang):
-    """The :root block binding the stylesheet's roles to one theme and one
-    interface language. -> str"""
-    roles = {k: v for k, v in THEMES[theme].items() if k != "logo"}
-    roles["on-magenta"] = PALETTE["white"]
-    roles["chrome"] = BRAND["chrome_px"][lang]
-    roles["small"] = BRAND["small_px"][lang]
-    roles["leading"] = BRAND["leading"][lang]
-    body = " ".join(f"--{k}: {v};" for k, v in roles.items())
-    # color-scheme tells the browser which way to draw what CSS cannot
-    # reach -- scrollbars, autofill, the caret.
-    scheme = "dark" if theme == "dark" else "light"
-    return f":root {{ {body} color-scheme: {scheme}; }}"
+    import ui_deco
+    return ui_deco.framed_photo(FAQ_PHOTO, t(FAQ_PHOTOS[FAQ_PHOTO], lang),
+                                t("photo_credit", lang), "tilt-l",
+                                img_cls="bfa-faq-photo")
 
 
 # --------------------------------------------------------------- the parts
@@ -1122,34 +472,6 @@ def stat_cards():
     return cards
 
 
-@st.cache_data(show_spinner=False)
-def gold_menu():
-    """[(id, question, mark_key)] for the browse dropdown. Read, never typed.
-
-    The unanswerable ones are marked. A viewer who picks one and sees a
-    refusal should be able to tell that the refusal is CORRECT -- the
-    manual has no answer -- rather than reading it as the demo failing.
-
-    The mark is a ui_strings key, translated at render: this is cached
-    and the interface language is not. The widget's VALUE is the id, so
-    switching language relabels the options without changing the pick.
-    """
-    import yaml
-    if not GOLD_MAIN.exists():
-        return []
-    doc = yaml.safe_load(GOLD_MAIN.read_text(encoding="utf-8")) or {}
-    out = []
-    for q in doc.get("questions") or []:
-        text = (q.get("question_bn") or "").strip()
-        if not text:
-            continue
-        ans = str(q.get("answerable", "")).lower()
-        mark = {"no": "gold_mark_no",
-                "partial": "gold_mark_partial"}.get(ans)
-        out.append((q["id"], text, mark))
-    return out
-
-
 def _mf_manual(c):
     """The chunk's manual, as a human names it. Falls back to the corpus
     tag, visibly, when the manifest has no label for it."""
@@ -1286,15 +608,6 @@ def model_refused(answer, meta):
 
 def esc(s):
     return html.escape(s or "")
-
-
-def esc_lines(s):
-    """esc(), with each line break kept as <br>. The answer sits in ONE
-    markdown string, and CommonMark ends an HTML block at a blank line: the
-    rest of a multi-line answer rendered as markdown ("- " and "**" literal
-    beside rendered bullets), and a figure list ran together (QA hunt
-    2026-11-24, BUG-15)."""
-    return esc(s).replace("\r\n", "\n").replace("\n", "<br>")
 
 
 def _ts():
@@ -1760,24 +1073,31 @@ def render_prefs(lang):
 
     THE LANGUAGE SWITCH keeps key="lang": its labels ("English", "বাংলা")
     are the same in both languages, so its stored label never goes stale.
-    THE DISPLAY SWITCH's labels are translated ("Light", "লাইট"), so its
-    choice is kept by keep_choice -- the same defect as the ask-mode radio.
-    required=True, because a segmented control otherwise deselects on a
-    second click and leaves the page with no language at all."""
+    Bangla first (the mockup). required=True, because a segmented control
+    otherwise deselects on a second click and leaves the page with no
+    language at all.
+
+    THE THEME is one round button that switches to the other theme. The
+    choice is stored as its key ("light", "dark") in st.session_state
+    ["theme"], never as a label, so a language switch cannot lose it (the
+    stored-label defect keep_choice exists for). The button is keyed by
+    what it does (theme_to_dark, theme_to_light): theme.css draws the moon
+    or the sun by that key, and its translated name is its only text."""
     st.session_state.setdefault("lang", ui_strings.DEFAULT_LANG)
     with st.container(key="prefs", horizontal=True,
                       horizontal_alignment="right", gap="small"):
         st.segmented_control(
-            t("lang_label", lang), ui_strings.LANGS,
+            t("lang_label", lang), ("bn", "en"),
             format_func=lambda v: t(f"lang_{v}", lang),
             required=True, key="lang", persist_state="session",
             label_visibility="collapsed")
-        st.segmented_control(
-            t("theme_label", lang), tuple(THEMES),
-            format_func=lambda v: t(f"theme_{v}", lang),
-            required=True, key=keep_choice("theme", DEFAULT_THEME, THEMES),
-            on_change=choice_changed, args=("theme",),
-            label_visibility="collapsed")
+        to = "dark" if current_theme() == "light" else "light"
+        st.button(t(f"theme_to_{to}", lang), key=f"theme_to_{to}",
+                  on_click=_set_theme, args=(to,))
+
+
+def _set_theme(theme):
+    st.session_state["theme"] = theme
 
 
 # The provider keys, by the names generate.load_key reads, and the key of
@@ -1815,19 +1135,11 @@ def main():
     lang, theme = current_lang(), current_theme()
     st.set_page_config(page_title=t("page_title", lang),
                        layout="wide", initial_sidebar_state="collapsed")
-    st.markdown(f"<style>{theme_vars(theme, lang)}{CSS}</style>",
+    # DIRECTION B (ui_theme, assets/theme.css): the band or the white bar,
+    # by the open tab and whether a question has been asked.
+    st.markdown(ui_theme.page_style(theme, lang, ui_parts.view()),
                 unsafe_allow_html=True)
-
-
-    # The stitch is drawn first, so it sits behind the logo and the title.
-    st.markdown(
-        '<div class="bfa-mast">'
-        + svg_html(STITCH_SVG, "bfa-stitch")
-        + svg_html(LOGO_SVG, "bfa-mast-logo", label=t("logo_alt", lang))
-        + '<div class="bfa-mast-text">'
-        f'<div class="bfa-mast-title">{esc(t("title", lang))}</div>'
-        f'<div class="bfa-mast-sub">{esc(t("subtitle", lang))}</div>'
-        '</div></div>', unsafe_allow_html=True)
+    st.markdown(ui_parts.top_html(lang), unsafe_allow_html=True)
 
     # Corpus and evaluation figures: developer information only.
     cards = stat_cards() if DEV else []
@@ -1886,24 +1198,17 @@ def main():
         import quiz_app
         quiz_app.render_quiz(lang)
 
-    # The note sits on the page, above the bar, where small grey text is
-    # readable; the bar carries the programme name and nothing else.
-    st.markdown(
-        f'<div class="bfa-foot-note">{esc(t("footer_note", lang))}</div>'
-        f'<div class="bfa-footer"><div class="name {lang}">'
-        f'{esc(t("footer_bar", lang))}</div></div>', unsafe_allow_html=True)
+    # Plain text after the content: the note, then the programme's name.
+    st.markdown(ui_parts.footer_html(lang), unsafe_allow_html=True)
 
 
 
-def _pick_sample(texts):
-    """A sample question chosen: store it (keep_choice) and put it in the
-    input. A callback, so it has run before the page is drawn -- and the
-    welcome card is already gone on the run that answers it."""
-    choice_changed("gold_pick")
-    pick = st.session_state.get("gold_pick")
-    if pick:
-        st.session_state["q"] = texts[pick]
-        submitted()
+def asked():
+    """The question in the input, or "" when it has no content. Spaces or
+    zero-width characters alone are no question: they were sent to the
+    embedder and on to the model (QA hunt 2026-11-24, BUG-29). The Ask page
+    and its header (ui_parts.view) decide on this, not on the raw input."""
+    return _ZERO_WIDTH.sub("", st.session_state.get("q") or "").strip()
 
 
 def submitted():
@@ -1919,39 +1224,15 @@ def _retryable(result):
                 or result.get("infra") or result.get("unprotected"))
 
 
-def ask_controls(gold, lang):
-    """The mode switch, the sample questions and the input. Keyed, so they
-    keep their values whether they are drawn inside the welcome card or
-    above the answer."""
-    with st.container(key="mode"):
-        # The VALUES are fixed keys and the labels come from format_func,
-        # and keep_choice holds the choice across a language switch:
-        # Streamlit itself stores the label, which the switch changes.
-        mode = st.radio(
-            t("mode_label", lang), ("browse", "own"),
-            format_func=lambda v: t(f"mode_{v}", lang),
-            horizontal=True, key=keep_choice("ask_mode", "browse", ("browse", "own")),
-            on_change=choice_changed, args=("ask_mode",),
-            label_visibility="collapsed")
-        if mode == "browse" and gold:
-            texts = {qid: text for qid, text, _m in gold}
-            marks = {qid: m for qid, _text, m in gold}
-            # Set the INPUT, do not bypass it: the chosen question then
-            # travels the same path a typed one does, through the same
-            # guard, so nothing about the answer surface special-cases it.
-            # Its labels carry a translated mark ("[no answer in the
-            # manual]"), so it is kept the same way.
-            st.selectbox(
-                t("gold_select", lang, n=len(gold)),
-                list(texts), index=None,
-                key=keep_choice("gold_pick", None, [None, *texts]),
-                on_change=_pick_sample, args=(texts,),
-                # The question id is an evaluation handle: developer only.
-                format_func=lambda qid: (
-                    (f"{qid}  " if DEV else "") + texts[qid]
-                    + (f"  {t(marks[qid], lang)}" if marks[qid] else "")),
-                placeholder=t("gold_placeholder", lang))
+def ask_controls(lang, followup=False):
+    """The question input. DRAWN ON EVERY RUN -- in the question card
+    before the first question, as the follow-up box under an answer after
+    it -- because the asked question lives in its key, "q", and Streamlit
+    drops a widget's state on a run that does not draw it.
 
+    In the question card the visible label is the card's own line (the
+    locked design: "Your question in Bangla, English or Banglish" and its
+    example tag); the widget keeps its label for a screen reader."""
     with st.container(key="ask"):
         # The placeholder is BANGLISH, not Bengali, and not because Bengali
         # would not fit. A Bengali example would put a bare product name in
@@ -1963,8 +1244,10 @@ def ask_controls(gold, lang):
         # the button -- rather than on every keystroke's rerun.
         with st.form("ask", border=False, clear_on_submit=False):
             st.text_input(
-                t("input_label", lang), key="q", max_chars=MAX_QUESTION_CHARS,
-                placeholder=t("input_placeholder", lang))
+                t("followup_label" if followup else "input_label", lang),
+                key="q", max_chars=MAX_QUESTION_CHARS,
+                placeholder=t("input_placeholder", lang),
+                label_visibility="visible" if followup else "collapsed")
             st.form_submit_button(t("submit", lang), type="primary",
                                   key="ask_submit", on_click=submitted)
 
@@ -1981,24 +1264,13 @@ def render_ask(lang):
     illustration beside the intro and the controls. Once a question is in
     the input the card is gone and the controls sit above the answer.
     """
-    gold = gold_menu()
-    if st.session_state.get("q"):
-        ask_controls(gold, lang)
-    else:
-        with st.container(key="welcome"):
-            pic, side = st.columns([5, 7], gap="large",
-                                   vertical_alignment="center")
-            with pic:
-                st.markdown(svg_html(ILLUSTRATION_SVG, "bfa-illus"),
-                            unsafe_allow_html=True)
-            with side:
-                st.markdown(f'<div class="bfa-welcome-intro">'
-                            f'{esc(t("empty", lang))}</div>',
-                            unsafe_allow_html=True)
-                ask_controls(gold, lang)
-    # Spaces or zero-width characters alone are no question: they were sent
-    # to the embedder and on to the model (QA hunt 2026-11-24, BUG-29).
-    question = _ZERO_WIDTH.sub("", st.session_state.get("q") or "").strip()
+    question = asked()
+    if not question:
+        # Before the first question: the band, the question card, the
+        # reviewed answers. After it, the input is the follow-up box under
+        # the answer (ui_parts.answer_view draws it). A blank question
+        # counts as none (BUG-29): the question card stays.
+        ui_parts.ask_start(lang)
 
     # THE BUDGET, BEFORE ANYTHING IS TYPED. Warned, not enforced here: a
     # demo should say the day is nearly spent while there is still time to
@@ -2135,8 +1407,7 @@ def render_ask(lang):
         # answer states the status, as approved.
         v = result["faq"]["view"]
         cls = "bfa-answer" if v["lang_used"] == "bn" else "bfa-faq-en"
-        body.append(f'<div class="{cls} bfa-faq-body">'
-                    f'{esc_lines(v["answer"])}</div>')
+        body.append(ui_parts.answer_html(v["answer"], f"{cls} bfa-faq-body"))
         # citations in the INTERFACE language, as on the FAQ tab (faq.view)
         cites = [faq.cite_text(c, lang, manifest()[1])
                  for c in faq.cite_list(result["faq"]["row"])]
@@ -2181,7 +1452,7 @@ def render_ask(lang):
     else:
         answer, meta = result["answer"], result["meta"]
         shown = display_answer(answer["answer"], result.get("chunks") or [])
-        body.append(f'<div class="bfa-answer">{esc_lines(shown)}</div>')
+        body.append(ui_parts.answer_html(shown))
         if answer.get("citations"):
             chips = "".join(
                 f'<span class="bfa-chip">'
@@ -2261,22 +1532,33 @@ def render_ask(lang):
                 + '</div>')
 
     reviewed = (result or {}).get("faq")
-    if reviewed:
-        # A form the answer refers to, ABOVE the answer, as on the FAQ tab.
-        render_attachment(reviewed["view"], lang, "ask")
-    st.markdown(
-        '<div class="bfa-section"><div class="bfa-card">'
-        f'<div class="bfa-label">{esc(t("answer_label", lang))}</div>'
-        + "".join(body) +
-        '</div></div>' + budget_warn, unsafe_allow_html=True)
-    if reviewed:
-        st.button(t("reviewed_open", lang), key="reviewed_open",
-                  on_click=open_in_faq, args=(reviewed["id"], lang))
+    # DIRECTION B: two columns. Left, what was asked and the answer, then
+    # the follow-up box; right, the cited clauses. Below 640px the right
+    # column follows the left, so the answer comes first.
+    status = ui_parts.answer_status(result)
+    left, right = st.container(key="answer_view").columns([7, 5],
+                                                          gap="large")
+    with left:
+        st.markdown(ui_parts.asked_html(question, status, lang),
+                    unsafe_allow_html=True)
+        if reviewed:
+            # A form the answer refers to, ABOVE the answer, as on the FAQ
+            # tab.
+            render_attachment(reviewed["view"], lang, "ask")
+        st.markdown(ui_parts.answer_card_html(body) + budget_warn,
+                    unsafe_allow_html=True)
+        if status:
+            ui_parts.feedback(result, question, lang)
+        ask_controls(lang, followup=True)
+    with right:
+        ui_parts.manual_panel(result, status, lang)
+        if reviewed:
+            st.button(t("reviewed_open", lang), key="reviewed_open",
+                      on_click=open_in_faq, args=(reviewed["id"], lang))
+        elif status:
+            ui_parts.related(result, lang)
 
-    # THE DIVIDER IS GONE (BRAND.md 5: the motif is never redrawn, and no
-    # official export is in assets/). The 40px of white space that replaces
-    # it is .st-key-chunks' top padding.
-    with st.container(key="chunks"):
+    with right.container(key="chunks"):
         with st.expander(t("chunks_title", lang), expanded=False):
             chunks = (result or {}).get("chunks") or []
             cited, orphans = cite_match(
@@ -2357,38 +1639,51 @@ def render_faq(lang):
             st.markdown(f'<div class="bfa-sub">{esc(t("faq_empty", lang))}'
                         '</div>', unsafe_allow_html=True)
             return
-        with st.container(key="faq_intro"):
-            pic, side = st.columns([1, 1], gap="large",
-                                   vertical_alignment="center")
-            with pic:
-                st.markdown(faq_photo_html(lang), unsafe_allow_html=True)
-            with side:
-                st.markdown(
-                    f'<div class="bfa-faq-head">{esc(t("faq_heading", lang))}'
-                    f'</div><div class="bfa-sub">'
-                    f'{esc(t("faq_intro", lang, n=len(rows)))}</div>',
+        # DIRECTION B: the band (heading, count, photo), then a floating
+        # search card with the filter pills, the list, and a way back to Ask.
+        st.markdown(ui_parts.faq_band_html(len(rows), lang),
                     unsafe_allow_html=True)
-                query = st.text_input(
-                    t("faq_search_label", lang), key="faq_q",
-                    placeholder=t("faq_search_placeholder", lang),
-                    label_visibility="collapsed")
+        with st.container(key="faq_search"):
+            query = st.text_input(
+                t("faq_search_label", lang), key="faq_q",
+                placeholder=t("faq_search_placeholder", lang),
+                label_visibility="collapsed")
+            # The VALUES are keys and the labels come from format_func;
+            # keep_choice holds the pick across a language switch.
+            filters = ui_parts.faq_filters(rows)
+            st.pills(t("filter_label", lang), filters,
+                     format_func=lambda k: ui_parts.faq_filter_label(k, lang,
+                                                                     rows),
+                     key=keep_choice("faq_filter", "all", filters),
+                     on_change=choice_changed, args=("faq_filter",),
+                     label_visibility="collapsed")
+        pick = st.session_state.get("faq_filter")
         manuals = manifest()[1]
-        views = [(r, faq.view(r, lang, manuals)) for r in rows]
+        views = [(r, faq.view(r, lang, manuals)) for r in rows
+                 if ui_parts.faq_keep(r, pick)]
         if (query or "").strip():
             views = [(r, v) for r, v in views if faq_matches(r, v, query)]
             if not views:
                 st.markdown(f'<div class="bfa-sub">'
                             f'{esc(t("faq_no_match", lang, q=query.strip()))}'
                             '</div>', unsafe_allow_html=True)
-        for cat in faq.CATEGORIES:
-            items = [v for r, v in views if r["category"] == cat]
-            if not items:
-                continue
-            st.markdown(f'<div class="bfa-label">'
-                        f'{esc(t(f"faq_cat_{cat}", lang))}</div>',
-                        unsafe_allow_html=True)
-            for v in items:
-                render_faq_item(v, lang)
+        with st.container(key="faq_list"):
+            shown = (t("faq_showing_all", lang, total=n(len(rows), lang))
+                     if len(views) == len(rows) else
+                     t("faq_showing", lang, n=n(len(views), lang),
+                       total=n(len(rows), lang)))
+            st.markdown(f'<p class="bfa-count" aria-live="polite">'
+                        f'{esc(shown)}</p>', unsafe_allow_html=True)
+            for cat in faq.CATEGORIES:
+                items = [(r, v) for r, v in views if r["category"] == cat]
+                if not items:
+                    continue
+                st.markdown(f'<h2 class="bfa-h2 bfa-sec sm faq">'
+                            f'{esc(t(f"faq_cat_{cat}", lang))}</h2>',
+                            unsafe_allow_html=True)
+                for r, v in items:
+                    render_faq_item(v, lang, r)
+        ui_parts.faq_end(lang)
 
 
 # Zero-width characters: invisible, and typed or not depending on the
@@ -2424,28 +1719,19 @@ def render_attachment(v, lang, where):
             t(f"faq_dl_{att.stem}", lang), data=att.read_bytes(),
             file_name=att.name, key=f"{where}_dl_{v['id']}",
             mime=mimetypes.guess_type(att.name)[0]
-            or "application/octet-stream")
+            or "application/octet-stream", type="primary")
 
 
-def render_faq_item(v, lang):
+def render_faq_item(v, lang, row):
     """One question. A form the answer refers to is offered ABOVE the
     answer, because the answer's first lines point at it.
 
     Open when the officer came here from a reviewed answer on the ask tab
     (open_in_faq); that one only."""
-    with st.expander(v["question"],
+    with st.expander(ui_parts.faq_item_label(v, row, lang),
                      expanded=st.session_state.get("faq_open") == v["id"]):
         render_attachment(v, lang, "faq")
-        body = "bfa-answer" if v["lang_used"] == "bn" else "bfa-faq-en"
-        parts = [f'<div class="{body} bfa-faq-body">{esc_lines(v["answer"])}</div>']
-        if v["cites"]:
-            chips = "".join(f'<span class="bfa-chip">{esc(c)}</span>'
-                            for c in v["cites"])
-            parts.append(f'<div class="bfa-chips">{chips}</div>')
-        if v["fell_back"]:
-            parts.append(f'<div class="bfa-flag note">'
-                         f'{esc(t("faq_en_pending", lang))}</div>')
-        st.markdown("".join(parts), unsafe_allow_html=True)
+        ui_parts.faq_item_body(v, row, lang)
 
 # Convention 1: importing this module must never write a file or call a
 # provider. Everything above is a definition; main() does the work.

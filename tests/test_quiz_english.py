@@ -87,16 +87,29 @@ def _page(doc, ids):
         shutil.rmtree(tmp, ignore_errors=True)
 
 
+def _option_labels(at, q):
+    """The option buttons' labels for question `q`, in order."""
+    return [b.label for b in at.button
+            if (b.key or "").startswith(f"qz_opt_{q['id']}_")]
+
+
 def test_english_mode_shows_reviewed_english_and_falls_back_otherwise():
+    """One question at a time (the locked design): the reviewed English
+    question, its options labelled in English; the unreviewed one in its
+    reviewed Bangla, with "English version not yet reviewed" under it."""
     import ui_strings
+    from ui_parts import md_label
+    note = ui_strings.STRINGS["quiz_en_pending"]["en"]
     doc = _doc()
     done, pending = _pair(doc)
-    at, html = _page(_with_en_review(doc, done), [done["id"], pending["id"]])
+    doc = _with_en_review(doc, done)
+    at, html = _page(doc, [done["id"], pending["id"]])
     assert done["question_en"] in html and done["question_bn"] not in html
-    assert list(at.radio[0].options) == done["options_en"]
+    assert _option_labels(at, done) == [md_label(o) for o in done["options_en"]]
+    assert note not in html
+    at, html = _page(doc, [pending["id"], done["id"]])
     assert pending["question_bn"] in html and pending["question_en"] not in html
-    assert list(at.radio[1].options) == pending["options"]
-    note = ui_strings.STRINGS["quiz_en_pending"]["en"]
+    assert _option_labels(at, pending) == [md_label(o) for o in pending["options"]]
     assert html.count(note) == 1                  # under the pending one only
 
 

@@ -6,9 +6,11 @@ provider call: the page is rendered with nothing asked.
 
   - STREAMLIT STORES A CHOICE BY ITS LABEL (1.64), so a language switch
     used to leave the ask-mode radio with no selection and put "Ask your
-    own" back to the samples. Each option of the radio and of the display
-    switch is chosen, the language switched to Bangla and back, and the
-    same option must still be chosen -- and shown, in the new language
+    own" back to the samples. That radio went with Direction B
+    (2026-11-24); the choices with translated labels now are the FAQ's
+    filter pills and the display switch. Each is chosen, the language
+    switched to Bangla and back, and the same option must still be chosen
+    -- and shown, in the new language
   - the FAQ search matches whether য় was typed as one character (U+09DF)
     or as য + ় (U+09AF U+09BC), either way round; ignores zero-width
     characters; and treats ২০ and 20 as the same
@@ -44,8 +46,13 @@ import streamlit as st
 real = getattr(app, "_real_keep_choice", app.keep_choice)
 app._real_keep_choice = real
 def disarmed(key, default, options):
-    # the widget is never handed its stored choice again
-    st.session_state.setdefault(key, default)
+    # THE CHOICE IS LOST: the widget is handed its default on every run.
+    # (The original defect -- a radio stored by its translated label --
+    # went with the radio; pills and segmented controls are stored by
+    # option in 1.64. What this test still guards is that a choice is
+    # kept, so the canary is a keep_choice that does not keep it.)
+    st.session_state[key] = default
+    st.session_state[key + "_w"] = default
     return key + "_w"
 app.keep_choice = disarmed if os.environ.get("UI_TEST_CANARY") else real
 import quiz_app
@@ -70,27 +77,39 @@ def _switch(at, lang):
 
 def _choices_survive():
     import app
+    import ui_parts
     d = Path(tempfile.mkdtemp())
     try:
-        for mode in ("own", "browse"):
+        # THE FAQ FILTER PILLS (Direction B), whose labels are translated:
+        # the ask-mode radio this test was written for is gone, and the
+        # pills are kept the same way it was.
+        for pick in ("progoti", "savings"):
             at = _app(d)
-            at.radio(key="ask_mode_w").set_value(mode).run()
+            at.button_group(key="faq_filter_w").set_value(pick).run()
             for lang in ("bn", "en", "bn"):
                 _switch(at, lang)
-                radio = at.radio(key="ask_mode_w")
-                assert radio.value == mode, (mode, lang, radio.value)
-                # and the page shows it: the label sent to the browser
-                # (raw_value) is this language's
-                assert radio.proto.raw_value == app.t(f"mode_{mode}", lang), \
-                    (mode, lang, radio.proto.raw_value)
-        for theme in ("dark", "light"):
-            at = _app(d)
-            at.button_group(key="theme_w").set_value(theme).run()
+                pills = at.button_group(key="faq_filter_w")
+                assert pills.value == pick, (pick, lang, pills.value)
+                assert at.session_state["faq_filter"] == pick
+                # and the page shows it in this language's words, with
+                # its count after two spaces ("Dabi  26")
+                shown = [o.content for o in pills.proto.options]
+                word = ui_parts.faq_filter_label(pick, lang) + "  "
+                assert any(o.startswith(word) for o in shown), \
+                    (pick, lang, shown)
+        # THE THEME BUTTON: the choice is stored as its key, and after each
+        # language switch the button offers the other theme, in that
+        # language.
+        import app
+        at = _app(d)
+        for theme, other in (("dark", "light"), ("light", "dark")):
+            at.button(key=f"theme_to_{theme}").click().run()
             for lang in ("bn", "en"):
                 _switch(at, lang)
-                assert at.button_group(key="theme_w").value == theme, \
-                    (theme, lang)
-                assert at.session_state["theme"] == theme
+                assert at.session_state["theme"] == theme, (theme, lang)
+                button = at.button(key=f"theme_to_{other}")
+                assert button.label == app.t(f"theme_to_{other}", lang), \
+                    (theme, lang, button.label)
     finally:
         shutil.rmtree(d, ignore_errors=True)
 
@@ -137,9 +156,9 @@ def test_a_real_answer_is_found_either_way():
 
 
 def canary():
-    """Convention 3: with keep_choice disarmed the language test must fail
-    (the original defect), and with search_form reduced to lower() the য়
-    test must fail."""
+    """Convention 3: with keep_choice losing the choice the language test
+    must fail, and with search_form reduced to lower() the য় test must
+    fail."""
     import app
     os.environ["UI_TEST_CANARY"] = "1"
     try:

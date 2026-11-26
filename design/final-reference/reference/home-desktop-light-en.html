@@ -1,0 +1,324 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Final design reference: home</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&amp;family=Anek+Latin:wdth,wght@75..125,300..800&amp;family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,300..800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#FFFFFF}
+a{color:#B8006B}a:hover{color:#8E0053}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid #EC008C;outline-offset:2px}
+.onband a:focus-visible,.onband button:focus-visible{outline-color:#FFFFFF}
+@keyframes word{from{opacity:0;transform:translateY(40%) rotate(2deg)}to{opacity:1;transform:none}}
+@keyframes rise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+@keyframes cardIn{from{opacity:0;transform:translateY(40px) scale(.98)}to{opacity:1;transform:none}}
+@keyframes wipe{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+@keyframes illoIn{from{opacity:0;transform:translateX(24px)}to{opacity:1;transform:none}}
+@keyframes floaty{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+@keyframes drift{0%{transform:translateY(0);opacity:.15}50%{opacity:.55}100%{transform:translateY(-46px);opacity:.15}}
+@keyframes caret{0%,49%{opacity:1}50%,100%{opacity:0}}
+@keyframes kb{from{transform:scale(1)}to{transform:scale(1.08)}}
+.w{display:inline-block;animation:word .7s cubic-bezier(.2,.8,.2,1) both}
+.sub{animation:rise .6s ease .55s both}
+.stitch-in{animation:wipe 2s cubic-bezier(.4,0,.2,1) .7s both}
+.illo-in{animation:illoIn .9s cubic-bezier(.2,.7,.2,1) .35s both}
+.illo-in img{animation:floaty 6s ease-in-out 1.3s infinite}
+.card-in{animation:cardIn .7s cubic-bezier(.2,.8,.2,1) .9s both}
+.dot{position:absolute;border-radius:50%;background:#FFFFFF;animation:drift linear infinite alternate}
+.caret{display:inline-block;width:2px;height:1.1em;background:#B8006B;margin-left:2px;vertical-align:-3px;animation:caret 1s step-end infinite}
+.tile{border-radius:24px;overflow:hidden;position:relative;transition:transform .25s ease,box-shadow .25s ease}
+.tile:hover{transform:translateY(-4px);box-shadow:0 22px 40px -24px rgba(92,0,52,.5)}
+.duo{transition:opacity .7s ease}
+.tile:hover .duo{opacity:0}
+.kb{animation:kb 10s ease-in-out infinite alternate}
+.sweep{background:linear-gradient(#FCD9EC,#FCD9EC) no-repeat;background-size:100% 100%;padding:2px 0;box-decoration-break:clone}
+.tchip{display:inline-flex;align-items:center;height:44px;padding:0 18px;border-radius:999px;background:#3A323E;color:#FFFFFF;font-family:'Hind Siliguri',sans-serif;font-size:17px;font-weight:700;text-decoration:none;transition:background .2s,transform .2s}
+.tchip:hover{background:#B8006B;color:#FFFFFF;transform:translateY(-2px)}
+.span4{grid-column:span 4}.span2{grid-column:span 2}.span3{grid-column:span 3}
+@media (max-width:900px){.span4,.span2,.span3{grid-column:1 / -1}}
+@supports (animation-timeline: view()){
+  .px-illo{animation:pxIllo linear both;animation-timeline:scroll(root);animation-range:0 650px}
+  .px-stitch{animation:pxStitch linear both;animation-timeline:scroll(root);animation-range:0 650px}
+  .px-title{animation:pxTitle linear both;animation-timeline:scroll(root);animation-range:0 650px}
+  @keyframes pxIllo{to{transform:translateY(30px) scale(.98)}}
+  @keyframes pxStitch{to{transform:translateY(-90px)}}
+  @keyframes pxTitle{to{transform:translateY(16px);opacity:.4}}
+  .reveal{animation:rv linear both;animation-timeline:view();animation-range:entry 0% cover 28%}
+  .reveal2{animation:rv linear both;animation-timeline:view();animation-range:entry 10% cover 34%}
+  .reveal3{animation:rv linear both;animation-timeline:view();animation-range:entry 20% cover 40%}
+  @keyframes rv{from{opacity:0;transform:translateY(48px) scale(.97)}to{opacity:1;transform:none}}
+  .sweep{animation:sw linear both;animation-timeline:view();animation-range:entry 40% cover 60%}
+  @keyframes sw{from{background-size:0% 100%}to{background-size:100% 100%}}
+  .bub{animation:rv linear both;animation-timeline:view()}
+  .bub1{animation-range:entry 20% cover 40%}.bub2{animation-range:entry 35% cover 52%}.bub3{animation-range:entry 50% cover 64%}
+}
+@media (prefers-reduced-motion: reduce){*{animation:none !important;transition:none !important}.stitch-in{clip-path:none}}
+@keyframes sewReveal{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+.sw1{stroke-dasharray:1;stroke-dashoffset:1;animation:sewReveal 2.6s cubic-bezier(.45,0,.3,1) .7s forwards}
+.sw2{stroke-dasharray:1;stroke-dashoffset:1;animation:sewReveal 1.5s cubic-bezier(.45,0,.3,1) 2.1s forwards}
+@media (prefers-reduced-motion: reduce){.sw1,.sw2{animation:none !important;stroke-dashoffset:0}.needle{display:none}}
+@keyframes frameIn{from{opacity:0;transform:translateY(24px) rotate(var(--tilt))}to{opacity:1;transform:rotate(var(--tilt))}}
+.frame{margin:0;background:#FFFFFF;padding:10px 10px 0;border-radius:6px;transform:rotate(var(--tilt));box-shadow:0 22px 40px -22px rgba(40,0,22,.55),0 2px 6px rgba(0,0,0,.15)}
+.frame img{display:block;width:100%;aspect-ratio:3 / 2;object-fit:cover;border-radius:2px}
+.frame figcaption{padding:7px 2px 9px;font-size:12px;color:#4D4F53;text-align:right}
+.seam{position:absolute;inset:var(--si,9px);width:calc(100% - 2 * var(--si,9px));height:calc(100% - 2 * var(--si,9px));overflow:visible;pointer-events:none}
+.seam rect{fill:none;stroke:currentColor;stroke-width:1.6;stroke-dasharray:10 6 2.5 6;stroke-linecap:round}
+.stitchline{display:block;margin-top:10px}
+.tile{box-shadow:0 1px 2px rgba(35,31,32,.06), 0 18px 34px -22px rgba(92,0,52,.32)}
+.tile[style*="#231F20"]{box-shadow:0 2px 4px rgba(0,0,0,.18), 0 22px 40px -22px rgba(0,0,0,.6)}
+.tile:hover{transform:translateY(-4px);box-shadow:0 2px 4px rgba(35,31,32,.08),0 26px 44px -22px rgba(92,0,52,.45)}
+.bub{box-shadow:0 10px 18px -14px rgba(92,0,52,.45)}
+.tchip{box-shadow:0 6px 12px -8px rgba(0,0,0,.6)}
+.frame{box-shadow:0 2px 4px rgba(0,0,0,.14),0 26px 44px -20px rgba(40,0,22,.55)}
+</style>
+</head><body><template id="tpl">
+
+<div style="min-height: 2000px; background: #FFFFFF; color: #231F20; font-family: 'Anek Latin', 'Hind Siliguri', Arial, sans-serif; display: flex; flex-direction: column">
+
+  <section class="onband" style="position: relative; overflow: hidden; background: #B8006B; color: #FFFFFF; padding-bottom: 150px">
+    <sc-for list="{{ dots }}" as="d" hint-placeholder-count="20">
+      <span class="dot" aria-hidden="true" style="left: {{ d.x }}; top: {{ d.y }}; width: {{ d.s }}; height: {{ d.s }}; animation-duration: {{ d.dur }}; animation-delay: {{ d.del }}"></span>
+    </sc-for>
+    <svg aria-hidden="true" viewBox="0 0 900 310" style="position: absolute; left: 50%; margin-left: -660px; bottom: -185px; width: 1320px; height: 455px; overflow: visible; opacity: 0.9; pointer-events: none"><defs><mask id="sewHome" maskUnits="userSpaceOnUse" x="-40" y="-40" width="980" height="390"><path class="sw1" pathLength="1" d="M0 310 C60 220 140 175 260 155 C380 135 470 150 585 152 C720 160 850 90 900 0" fill="none" stroke="#FFFFFF" stroke-width="16"></path></mask></defs><g mask="url(#sewHome)" fill="none" stroke="#FFFFFF" stroke-width="2.05" stroke-linecap="round" stroke-dasharray="7 4.2 1.4 4.2"><path d="M0 310 C60 220 140 175 260 155 C380 135 470 150 585 152 C720 160 850 90 900 0"></path></g><g class="needle" opacity="0"><g transform="scale(0.682)"><path d="M-14 0 L10 0" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round"></path><ellipse cx="-11" cy="0" rx="3" ry="1.6" fill="none" stroke="#FFFFFF" stroke-width="1.2"></ellipse></g><animateMotion dur="2.6s" begin="0.7s" fill="freeze" rotate="auto" keyPoints="0;1" keyTimes="0;1" calcMode="spline" keySplines=".45 0 .3 1" path="M0 310 C60 220 140 175 260 155 C380 135 470 150 585 152 C720 160 850 90 900 0"></animateMotion><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.05;.95;1" dur="2.6s" begin="0.7s" fill="freeze"></animate></g></svg>
+
+    <header style="position: relative; max-width: 1160px; margin: 0 auto; padding: 0 24px; height: 72px; display: flex; align-items: center; gap: 28px; flex-wrap: wrap">
+      <a href="#" style="display: flex; align-items: center; gap: 14px; text-decoration: none; color: #FFFFFF">
+        <img src="../assets/brac-logo-white.svg" alt="BRAC" style="width: 80px; height: auto; display: block">
+        <span style="width: 1px; height: 22px; background: rgba(255,255,255,0.45)"></span>
+        <span style="font-family: 'Bricolage Grotesque', sans-serif; font-size: 18px; font-weight: 700; letter-spacing: -0.3px">Field Assistant</span>
+      </a>
+      <nav aria-label="Sections" style="display: flex; gap: 4px; height: 72px; align-items: stretch">
+        <a href="#" aria-current="page" style="display: flex; align-items: center; padding: 0 12px; font-size: 15px; font-weight: 700; color: #FFFFFF; text-decoration: none; box-shadow: inset 0 -3px 0 #FFFFFF">Ask</a>
+        <a href="#" style="display: flex; align-items: center; padding: 0 12px; font-size: 15px; color: #FFFFFF; text-decoration: none; opacity: 0.9">FAQ</a>
+        <a href="#" style="display: flex; align-items: center; padding: 0 12px; font-size: 15px; color: #FFFFFF; text-decoration: none; opacity: 0.9">Test yourself</a>
+      </nav>
+      <div style="margin-left: auto; display: flex; align-items: center; gap: 10px">
+        <div role="group" aria-label="Language" style="display: flex; background: #C22480; border-radius: 999px; padding: 3px">
+          <button type="button" style="font-family: 'Hind Siliguri', sans-serif; font-size: 14px; border: 0; background: transparent; color: #FFFFFF; padding: 5px 12px; border-radius: 999px; cursor: pointer">বাংলা</button>
+          <button type="button" aria-pressed="true" style="font-family: inherit; font-size: 14px; font-weight: 700; border: 0; background: #FFFFFF; color: #B8006B; padding: 5px 12px; border-radius: 999px; cursor: pointer">English</button>
+        </div>
+        <button type="button" aria-label="Switch to dark theme" style="width: 38px; height: 38px; border: 0; border-radius: 999px; background: #C22480; display: flex; align-items: center; justify-content: center; cursor: pointer; color: #FFFFFF">
+          <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"></path></svg>
+        </button>
+      </div>
+    </header>
+
+    <div style="position: relative; max-width: 1160px; margin: 0 auto; padding: 40px 24px 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr)); gap: 40px; align-items: center">
+      <div class="px-title" style="display: flex; flex-direction: column; gap: 20px">
+        <h1 style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-size: 92px; line-height: 0.95; font-weight: 800; letter-spacing: -3.4px; overflow: hidden; padding-bottom: 6px">
+          <span class="w" style="animation-delay: .05s">Ask</span> <span class="w" style="animation-delay: .17s">the</span> <span class="w" style="animation-delay: .29s">manual.</span>
+        </h1>
+        <p class="sub" style="margin: 0; max-width: 30ch; font-size: 21px; line-height: 1.45">Rules, limits and products from the Dabi and Progoti manuals, answered with the clause they come from.</p>
+      </div>
+      <div class="px-illo" style="justify-self: end; width: 100%; max-width: 470px">
+        <div class="illo-in">
+          <img src="../assets/mf-illustration-blush.svg" alt="Line drawing of a microfinance group meeting, with a woman holding a tablet" style="width: 100%; height: auto; display: block">
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="card-in" style="position: relative; z-index: 1; margin: -112px auto 0; width: min(800px, calc(100% - 32px))">
+    <form style="background: #FFFFFF; border-radius: 22px; box-shadow: 0 28px 60px -20px rgba(92, 0, 52, 0.38), 0 2px 6px rgba(35, 31, 32, 0.08); padding: 24px; display: flex; flex-direction: column; gap: 16px">
+      <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap">
+        <label for="lq" style="font-size: 15px; font-weight: 700">Your question <span style="font-weight: 400; color: #4D4F53">in Bangla, English or Banglish</span></label>
+        <span aria-hidden="true" style="font-size: 13px; font-weight: 700; color: #B8006B; background: #FBEFF6; padding: 4px 10px; border-radius: 999px">Example in {{ langName }}</span>
+      </div>
+      <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap">
+        <div style="position: relative; flex: 1 1 300px; min-width: 0">
+          <input id="lq" type="text" style="width: 100%; height: 60px; box-sizing: border-box; padding: 0 18px; font: inherit; font-size: 19px; color: #231F20; border: 0; border-radius: 14px; background: #F5F2F6">
+          <span aria-hidden="true" style="position: absolute; left: 18px; right: 18px; top: 0; bottom: 0; display: flex; align-items: center; font-size: 19px; color: #6B6D72; white-space: nowrap; overflow: hidden; pointer-events: none">{{ typed }}<span class="caret"></span></span>
+        </div>
+        <button type="submit" style="height: 60px; padding: 0 28px; font: inherit; font-size: 17px; font-weight: 700; color: #FFFFFF; background: #B8006B; border: 0; border-radius: 14px; cursor: pointer; display: inline-flex; align-items: center; gap: 10px">
+          <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg>
+          Ask
+        </button>
+      </div>
+    </form>
+  </div>
+
+  <main style="max-width: 1160px; width: 100%; box-sizing: border-box; margin: 0 auto; padding: 96px 24px 40px; display: flex; flex-direction: column; gap: 28px">
+    <h2 class="reveal" style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-size: 48px; line-height: 1; font-weight: 800; letter-spacing: -1.6px; max-width: 16ch">What you can do here<svg class="stitchline" aria-hidden="true" width="84" height="6"><line x1="2" y1="3" x2="82" y2="3" stroke="#B8006B" stroke-width="2.4" stroke-dasharray="10 6 2.5 6" stroke-linecap="round"></line></svg></h2>
+
+    <div style="display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 16px">
+
+      <article class="tile span4 reveal" style="background: #F3F0F4; padding: 28px; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 24px; align-items: center; min-height: 320px; box-sizing: border-box">
+        <svg class="seam" aria-hidden="true" style="color: #D6C6D9"><rect width="100%" height="100%" rx="16"></rect></svg>
+        <div style="display: flex; flex-direction: column; gap: 10px">
+          <h3 style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-size: 30px; line-height: 1.05; font-weight: 800; letter-spacing: -0.8px">Every answer shows its clause</h3>
+          <p style="margin: 0; font-size: 17px; line-height: 1.55; color: #3E4044">Open the manual text behind any answer and check it yourself before acting.</p>
+          <div id="ansChip" style="position: relative; z-index: 1; margin-top: 10px; background: #FFFFFF; border-radius: 14px; padding: 14px 16px; box-shadow: 0 14px 30px -20px rgba(92,0,52,.45); display: flex; flex-direction: column; gap: 8px; max-width: 300px">
+            <span style="font-size: 12px; font-weight: 700; color: #B8006B">Answer</span>
+            <span style="font-size: 15px; line-height: 1.45; color: #231F20">When an insured animal dies, the family tells the branch within [the days the manual sets].</span>
+            <span style="align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; color: #6B1F4A; background: #FBEFF6; padding: 4px 10px; border-radius: 999px"><span style="width: 7px; height: 7px; border-radius: 2px; background: #80379B"></span>From Dabi § 5.4</span>
+          </div>
+        </div>
+        <div style="position: relative; z-index: 1; padding: 10px 6px">
+        <span aria-hidden="true" style="position: absolute; inset: 10px 6px; background: #FFFFFF; border-radius: 8px; transform: rotate(4deg) translate(10px, 6px); box-shadow: 0 10px 26px -18px rgba(35,31,32,.4); opacity: .7"></span>
+        <span aria-hidden="true" style="position: absolute; inset: 10px 6px; background: #FFFFFF; border-radius: 8px; transform: rotate(-3deg) translate(-6px, 4px); box-shadow: 0 10px 26px -18px rgba(35,31,32,.4); opacity: .85"></span>
+        <div id="pageCard" lang="bn" style="position: relative; background: #FFFFFF; border-radius: 8px; padding: 20px 22px; box-shadow: 0 1px 2px rgba(35,31,32,0.06), 0 18px 40px -24px rgba(35,31,32,0.35); font-family: 'Hind Siliguri', sans-serif; display: flex; flex-direction: column; gap: 10px">
+          <div style="display: flex; justify-content: space-between; font-family: 'Anek Latin', sans-serif; font-size: 12px; color: #4D4F53; padding-bottom: 10px; border-bottom: 1px solid #ECE8ED">
+            <span style="display: inline-flex; align-items: center; gap: 6px"><span style="width: 8px; height: 8px; border-radius: 2px; background: #80379B"></span>Dabi manual</span>
+            <span>§ 5.4</span>
+          </div>
+          <p style="margin: 0; font-size: 17px; font-weight: 700"><span class="sweep">৫.৪ গবাদিপ্রাণী বিমা</span></p>
+          <p style="margin: 0; font-size: 14px; line-height: 1.8; color: #5E6065">বিমা করা গবাদিপ্রাণী মারা গেলে গ্রাহক বা তার পরিবার [নির্ধারিত সময়ের] মধ্যে শাখাকে জানাবেন …</p>
+        </div>
+        </div>
+        <svg id="ansLink" aria-hidden="true" style="position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; z-index: 2"><path d="M358 268 C 392 268, 372 182, 398 182" fill="none" stroke="#B8006B" stroke-width="2" stroke-dasharray="8 5 2 5" stroke-linecap="round"></path><circle cx="358" cy="268" r="3.5" fill="#B8006B"></circle><circle cx="400" cy="182" r="3.5" fill="#B8006B"></circle></svg>
+      </article>
+
+      <article class="tile span2 reveal2" style="background: #FBEFF6; padding: 24px 24px 26px; display: flex; flex-direction: column; gap: 16px; min-height: 320px; box-sizing: border-box">
+        <svg class="seam" aria-hidden="true" style="color: #E9AED0"><rect width="100%" height="100%" rx="16"></rect></svg>
+        <figure class="frame" style="--tilt: -3deg; position: relative; margin: 4px 6px 0">
+          <img src="../assets/quiz-photo-poultry.jpg" alt="A woman tending chickens on a poultry farm" style="object-position: center 40%">
+          <figcaption>Photo: BRAC</figcaption>
+        </figure>
+        <div style="display: flex; flex-direction: column; gap: 6px; margin-top: auto">
+          <h3 style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-size: 22px; line-height: 1.1; font-weight: 800; letter-spacing: -0.4px">Practise with a quick quiz</h3>
+          <p style="margin: 0; font-size: 14px; line-height: 1.5; color: #3E4044">10 questions a round, each answer checked against the manual.</p>
+          <a href="#" style="font-size: 15px; font-weight: 700">Start a round</a>
+        </div>
+      </article>
+       <article class="tile span4 reveal" style="background: #231F20; color: #FFFFFF; padding: 28px; display: flex; flex-direction: column; gap: 18px; min-height: 300px; box-sizing: border-box">
+        <svg class="seam" aria-hidden="true" style="color: rgba(255,255,255,.32)"><rect width="100%" height="100%" rx="16"></rect></svg>
+        <h3 style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-size: 26px; line-height: 1.05; font-weight: 800; letter-spacing: -0.6px">Browse by topic</h3>
+        <p style="margin: 0; font-size: 16px; line-height: 1.5; color: #D9D4DA">Open the checked answers for one topic.</p>
+        <svg aria-hidden="true" viewBox="0 0 680 112" preserveAspectRatio="none" style="display: block; width: 100%; height: 112px; margin: 8px 0"><polyline points="0,18.0 8,19.5 16,20.9 24,22.1 32,23.2 40,24.1 48,24.7 56,25.0 64,25.0 72,24.6 80,24.0 88,23.1 96,22.0 104,20.8 112,19.4 120,17.9 128,16.4 136,15.0 144,13.8 152,12.7 160,11.9 168,11.3 176,11.0 184,11.1 192,11.4 200,12.0 208,12.9 216,14.1 224,15.3 232,16.8 240,18.2 248,19.7 256,21.1 264,22.3 272,23.4 280,24.2 288,24.7 296,25.0 304,24.9 312,24.6 320,23.9 328,23.0 336,21.9 344,20.5 352,19.1 360,17.7 368,16.2 376,14.8 384,13.6 392,12.6 400,11.8 408,11.2 416,11.0 424,11.1 432,11.5 440,12.2 448,13.1 456,14.2 464,15.6 472,17.0 480,18.5 488,19.9 496,21.3 504,22.5 512,23.5 520,24.3 528,24.8 536,25.0 544,24.9 552,24.5 560,23.8 568,22.8 576,21.7 584,20.3 592,18.9 600,17.4 608,16.0 616,14.6 624,13.4 632,12.4 640,11.7 648,11.2 656,11.0 664,11.1 672,11.6 680,12.3" fill="none" stroke="#FFFFFF" stroke-opacity="0.22" stroke-width="2" stroke-dasharray="10 6 2.5 6" stroke-linecap="round"></polyline><polyline points="0,49.5 8,50.3 16,50.8 24,51.0 32,50.9 40,50.5 48,49.8 56,48.9 64,47.7 72,46.4 80,45.0 88,43.5 96,42.0 104,40.7 112,39.5 120,38.4 128,37.7 136,37.2 144,37.0 152,37.1 160,37.5 168,38.3 176,39.2 184,40.4 192,41.7 200,43.2 208,44.6 216,46.1 224,47.4 232,48.6 240,49.6 248,50.4 256,50.8 264,51.0 272,50.9 280,50.4 288,49.7 296,48.7 304,47.5 312,46.2 320,44.7 328,43.3 336,41.8 344,40.5 352,39.3 360,38.3 368,37.6 376,37.1 384,37.0 392,37.2 400,37.6 408,38.4 416,39.4 424,40.6 432,41.9 440,43.4 448,44.9 456,46.3 464,47.6 472,48.8 480,49.8 488,50.5 496,50.9 504,51.0 512,50.8 520,50.3 528,49.5 536,48.5 544,47.3 552,45.9 560,44.5 568,43.0 576,41.6 584,40.3 592,39.1 600,38.2 608,37.5 616,37.1 624,37.0 632,37.2 640,37.7 648,38.5 656,39.6 664,40.8 672,42.2 680,43.6" fill="none" stroke="#EC008C" stroke-opacity="0.9" stroke-width="2" stroke-dasharray="10 6 2.5 6" stroke-linecap="round"></polyline><polyline points="0,76.8 8,76.3 16,75.6 24,74.6 32,73.4 40,72.0 48,70.5 56,69.1 64,67.6 72,66.3 80,65.2 88,64.2 96,63.5 104,63.1 112,63.0 120,63.2 128,63.7 136,64.5 144,65.5 152,66.7 160,68.1 168,69.6 176,71.0 184,72.5 192,73.8 200,74.9 208,75.9 216,76.5 224,76.9 232,77.0 240,76.8 248,76.2 256,75.4 264,74.4 272,73.2 280,71.8 288,70.3 296,68.9 304,67.4 312,66.1 320,65.0 328,64.1 336,63.4 344,63.1 352,63.0 360,63.3 368,63.8 376,64.6 384,65.7 392,67.0 400,68.3 408,69.8 416,71.3 424,72.7 432,74.0 440,75.1 448,76.0 456,76.6 464,76.9 472,77.0 480,76.7 488,76.1 496,75.3 504,74.2 512,72.9 520,71.6 528,70.1 536,68.6 544,67.2 552,65.9 560,64.8 568,64.0 576,63.4 584,63.0 592,63.0 600,63.3 608,63.9 616,64.8 624,65.9 632,67.2 640,68.6 648,70.0 656,71.5 664,72.9 672,74.2 680,75.2" fill="none" stroke="#FFFFFF" stroke-opacity="0.22" stroke-width="2" stroke-dasharray="10 6 2.5 6" stroke-linecap="round"></polyline><polyline points="0,99.0 8,97.6 16,96.1 24,94.7 32,93.3 40,92.0 48,90.9 56,90.0 64,89.4 72,89.0 80,89.0 88,89.3 96,89.9 104,90.8 112,91.8 120,93.1 128,94.5 136,96.0 144,97.4 152,98.8 160,100.1 168,101.2 176,102.1 184,102.7 192,103.0 200,103.0 208,102.6 216,102.0 224,101.2 232,100.1 240,98.8 248,97.4 256,95.9 264,94.5 272,93.1 280,91.8 288,90.7 296,89.9 304,89.3 312,89.0 320,89.1 328,89.4 336,90.0 344,90.9 352,92.0 360,93.3 368,94.7 376,96.2 384,97.7 392,99.0 400,100.3 408,101.4 416,102.2 424,102.7 432,103.0 440,102.9 448,102.6 456,101.9 464,101.0 472,99.9 480,98.6 488,97.2 496,95.7 504,94.2 512,92.9 520,91.6 528,90.6 536,89.8 544,89.2 552,89.0 560,89.1 568,89.5 576,90.1 584,91.1 592,92.2 600,93.5 608,95.0 616,96.4 624,97.9 632,99.2 640,100.5 648,101.5 656,102.3 664,102.8 672,103.0 680,102.9" fill="none" stroke="#FFFFFF" stroke-opacity="0.14" stroke-width="2" stroke-dasharray="10 6 2.5 6" stroke-linecap="round"></polyline></svg>
+        <div lang="bn" style="display: flex; flex-wrap: wrap; gap: 10px; margin-top: auto">
+          <a href="#" class="tchip" style="background: #80379B">দাবি</a>
+          <a href="#" class="tchip" style="background: #007161">প্রগতি</a>
+          <a href="#" class="tchip">ঋণসীমা</a>
+          <a href="#" class="tchip">সার্ভিস চার্জ</a>
+          <a href="#" class="tchip">সঞ্চয়</a>
+          <a href="#" class="tchip">বিমা</a>
+          <a href="#" class="tchip">ফর্ম</a>
+        </div>
+      </article>
+
+      <article class="tile span2 reveal2" style="background: #FBEFF6; padding: 28px; display: flex; flex-direction: column; gap: 12px; min-height: 320px; box-sizing: border-box">
+        <svg class="seam" aria-hidden="true" style="color: #E9AED0"><rect width="100%" height="100%" rx="16"></rect></svg>
+        <h3 style="margin: 0 0 6px; font-family: 'Bricolage Grotesque', sans-serif; font-size: 26px; line-height: 1.05; font-weight: 800; letter-spacing: -0.6px">Ask the way you talk</h3>
+        <p class="bub bub1" style="margin: 0; align-self: flex-start; background: #FFFFFF; border-radius: 16px 16px 16px 4px; padding: 10px 14px; font-family: 'Hind Siliguri', sans-serif; font-size: 16px; line-height: 1.5">প্রগতি লোনের সার্ভিস চার্জ কত?<br><span style="font-family: 'Anek Latin', sans-serif; font-size: 12px; font-weight: 700; color: #B8006B">Bangla</span></p>
+        <p class="bub bub2" style="margin: 0; align-self: flex-end; background: #B8006B; color: #FFFFFF; border-radius: 16px 16px 4px 16px; padding: 10px 14px; font-size: 16px; line-height: 1.45; max-width: 85%">Who approves a loan above the branch limit?<br><span style="font-size: 12px; font-weight: 700; color: #FBDDEE">English</span></p>
+        <p class="bub bub3" style="margin: 0; align-self: flex-start; background: #FFFFFF; border-radius: 16px 16px 16px 4px; padding: 10px 14px; font-size: 16px; line-height: 1.45">sadhin loan ki ekhon deya jabe?<br><span style="font-size: 12px; font-weight: 700; color: #B8006B">Banglish</span></p>
+      </article>
+
+   </div>
+
+    <div class="reveal" style="display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 24px; margin-top: 48px">
+      <h2 style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-size: 34px; font-weight: 800; letter-spacing: -1px">Already checked<svg class="stitchline" aria-hidden="true" width="84" height="6"><line x1="2" y1="3" x2="82" y2="3" stroke="#B8006B" stroke-width="2.4" stroke-dasharray="10 6 2.5 6" stroke-linecap="round"></line></svg></h2>
+      <a href="#" style="font-size: 15px; font-weight: 600">See all 48 in the FAQ</a>
+    </div>
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 16px">
+      <a href="#" class="tile reveal" style="display: flex; flex-direction: column; gap: 14px; padding: 22px; background: #FBEFF6; text-decoration: none; color: #231F20; min-height: 176px; box-sizing: border-box">
+        <svg class="seam" aria-hidden="true" style="color: #E9AED0"><rect width="100%" height="100%" rx="16"></rect></svg>
+        <span style="display: flex; gap: 12px; align-items: center; font-size: 13px; font-weight: 600; color: #4D4F53"><span style="color: #B8006B">F-08</span><span style="display: inline-flex; align-items: center; gap: 6px"><span style="width: 8px; height: 8px; border-radius: 2px; background: #80379B"></span>Dabi</span><span style="display: inline-flex; align-items: center; gap: 6px"><span style="width: 8px; height: 8px; border-radius: 2px; background: #007161"></span>Progoti</span></span>
+        <span style="font-family: 'Bricolage Grotesque', sans-serif; font-size: 23px; font-weight: 700; line-height: 1.15; letter-spacing: -0.5px">How is the declining rate service charge worked out?</span>
+        <span style="margin-top: auto; font-family: 'Hind Siliguri', sans-serif; font-size: 15px; line-height: 1.6; color: #4D4F53">ক্রমহ্রাসমান হারে সার্ভিস চার্জ কীভাবে হিসাব হয়?</span>
+      </a>
+      <a href="#" class="tile reveal2" style="display: flex; flex-direction: column; gap: 14px; padding: 22px; background: #F3F0F4; text-decoration: none; color: #231F20; min-height: 176px; box-sizing: border-box">
+        <svg class="seam" aria-hidden="true" style="color: #D6C6D9"><rect width="100%" height="100%" rx="16"></rect></svg>
+        <span style="display: flex; gap: 12px; align-items: center; font-size: 13px; font-weight: 600; color: #4D4F53"><span style="color: #B8006B">F-32</span><span style="display: inline-flex; align-items: center; gap: 6px"><span style="width: 8px; height: 8px; border-radius: 2px; background: #80379B"></span>Dabi</span></span>
+        <span style="font-family: 'Bricolage Grotesque', sans-serif; font-size: 23px; font-weight: 700; line-height: 1.15; letter-spacing: -0.5px">Whose policy covers a client's insured animal?</span>
+        <span style="margin-top: auto; font-family: 'Hind Siliguri', sans-serif; font-size: 15px; line-height: 1.6; color: #4D4F53">গ্রাহকের বিমা করা প্রাণী কোন পলিসির আওতায় থাকে?</span>
+      </a>
+      <a href="#" class="tile reveal3" style="display: flex; flex-direction: column; gap: 14px; padding: 22px; background: #231F20; text-decoration: none; color: #FFFFFF; min-height: 176px; box-sizing: border-box">
+        <svg class="seam" aria-hidden="true" style="color: rgba(255,255,255,.32)"><rect width="100%" height="100%" rx="16"></rect></svg>
+        <span style="display: flex; gap: 12px; align-items: center; font-size: 13px; font-weight: 600; color: #D9D4DA"><span style="color: #FFB3DA">F-48</span><span>Forms</span></span>
+        <span style="font-family: 'Bricolage Grotesque', sans-serif; font-size: 23px; font-weight: 700; line-height: 1.15; letter-spacing: -0.5px">Download the travelling bill form</span>
+        <span style="margin-top: auto; display: inline-flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600">
+          <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"></path></svg>
+          PDF form
+        </span>
+      </a>
+    </div>
+  </main>
+
+  <footer style="border-top: 1px solid #E3E0E4; margin-top: auto">
+    <div style="max-width: 1160px; margin: 0 auto; padding: 20px 24px 28px; display: flex; flex-wrap: wrap; gap: 8px 32px; justify-content: space-between; font-size: 14px; line-height: 1.55; color: #4D4F53">
+      <p style="margin: 0; max-width: 640px">Answers come from the operations manuals and may be incomplete. Check the printed manual before acting.</p>
+      <p style="margin: 0; font-weight: 700; color: #231F20">BRAC Microfinance Programme</p>
+    </div>
+  </footer>
+</div>
+</template><div id="root"></div>
+<script>class DCLogic{constructor(p){this.props=p}setState(o){Object.assign(this.state,o)}}
+
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    var list = [
+      { t: "প্রগতি লোনের সার্ভিস চার্জ কত?", lang: "Bangla" },
+      { t: "Who approves a loan above the branch limit?", lang: "English" },
+      { t: "sadhin loan ki ekhon deya jabe?", lang: "Banglish" }
+    ];
+    var seg = (typeof Intl !== "undefined" && Intl.Segmenter) ? new Intl.Segmenter("bn", { granularity: "grapheme" }) : null;
+    this.items = list.map(function (x) {
+      var parts = seg ? Array.from(seg.segment(x.t), function (s) { return s.segment; }) : Array.from(x.t);
+      return { parts: parts, lang: x.lang };
+    });
+    var dots = [];
+    var seed = 7;
+    function rnd() { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; }
+    for (var k = 0; k < 22; k++) {
+      var s = 2 + Math.round(rnd() * 3);
+      dots.push({ x: (rnd() * 100).toFixed(1) + "%", y: (8 + rnd() * 80).toFixed(1) + "%", s: s + "px",
+                  dur: (6 + rnd() * 8).toFixed(1) + "s", del: (-rnd() * 8).toFixed(1) + "s" });
+    }
+    this.dots = dots;
+    this.state = { qi: 0, len: 0, mode: "wait", hold: 0 };
+    this.iv = null;
+    this.startT = null;
+  }
+  componentDidMount() {
+    var self = this;
+    this.startT = setTimeout(function () {
+      self.setState({ mode: "type", len: 0 });
+      self.iv = setInterval(function () { self.tick(); }, 55);
+    }, 1500);
+  }
+  componentWillUnmount() {
+    if (this.iv) clearInterval(this.iv);
+    if (this.startT) clearTimeout(this.startT);
+  }
+  tick() {
+    var s = this.state;
+    var parts = this.items[s.qi].parts;
+    if (s.mode === "type") {
+      if (s.len < parts.length) this.setState({ len: s.len + 1 });
+      else this.setState({ mode: "hold", hold: 0 });
+    } else if (s.mode === "hold") {
+      if (s.hold < 34) this.setState({ hold: s.hold + 1 });
+      else this.setState({ mode: "del" });
+    } else if (s.mode === "del") {
+      if (s.len > 0) this.setState({ len: Math.max(0, s.len - 2) });
+      else this.setState({ mode: "type", qi: (s.qi + 1) % this.items.length });
+    }
+  }
+  renderVals() {
+    var s = this.state;
+    var it = this.items[s.qi];
+    return {
+      dots: this.dots,
+      typed: it.parts.slice(0, s.len).join(""),
+      langName: it.lang
+    };
+  }
+}
+
+const c=new Component({}); if(c.componentDidMount){} const v=c.renderVals();
+function get(ctx,p){return p.split('.').reduce((o,k)=>o==null?undefined:o[k],ctx)}
+function sub(s,ctx){return s.replace(/\{\{\s*([\w.]+)\s*\}\}/g,(m,p)=>{const x=get(ctx,p);return typeof x==='function'?'':(x==null?'':x)})}
+function walk(node,ctx){
+ for(const ch of [...node.childNodes]){
+  if(ch.nodeType===3){ch.textContent=sub(ch.textContent,ctx);continue}
+  if(ch.nodeType!==1)continue;
+  const tag=ch.tagName.toLowerCase();
+  if(tag==='sc-for'){const m=ch.getAttribute('list').match(/[\w.]+/);const list=get(ctx,m[0])||[];const as=ch.getAttribute('as');
+    const frag=document.createDocumentFragment();
+    for(const it of list){const cl=document.createElement('div');cl.innerHTML=ch.innerHTML;const c2=Object.assign({},ctx,{[as]:it});walk(cl,c2);while(cl.firstChild)frag.appendChild(cl.firstChild)}
+    ch.replaceWith(frag);continue}
+  if(tag==='sc-if'){const m=ch.getAttribute('value').match(/[\w.]+/);const val=get(ctx,m[0]);
+    if(val){const cl=document.createElement('div');cl.innerHTML=ch.innerHTML;walk(cl,ctx);const frag=document.createDocumentFragment();while(cl.firstChild)frag.appendChild(cl.firstChild);ch.replaceWith(frag)}else ch.remove();continue}
+  for(const a of [...ch.attributes]){if(/^on[A-Z]/.test(a.name)){ch.removeAttribute(a.name);continue}a.value=sub(a.value,ctx)}
+  walk(ch,ctx)}}
+const root=document.getElementById('root');root.innerHTML=document.getElementById('tpl').innerHTML;walk(root,v);
+</script></body></html>

@@ -27,7 +27,9 @@ sys.path.insert(0, str(ROOT))
 
 BENGALI = re.compile(r"[ঀ-৿]")
 LATIN_WORD = re.compile(r"[A-Za-z][A-Za-z'’-]+")
-ALLOWED_IN_ENGLISH = {"বাংলা"}
+# The language switch, and the FAQ pill that opens the Bangla answer:
+# each names Bangla in its own words.
+ALLOWED_IN_ENGLISH = {"বাংলা", "বাংলায় পড়ুন"}
 ALLOWED_IN_BANGLA = {"Dabi", "Progoti", "BRAC", "English"}
 
 # Content, by its class in the page's HTML: what is inside is not the
@@ -35,9 +37,15 @@ ALLOWED_IN_BANGLA = {"Dabi", "Progoti", "BRAC", "English"}
 CONTENT_CLASSES = {
     "bfa-answer", "bfa-faq-body", "bfa-faq-en",     # answers
     "bfa-chunk",                                    # manual excerpts
-    "bfa-quote",                                    # a quoted FAQ question
-    "qz-q", "qz-exp", "qz-cite", "bn",              # quiz content
+    "bfa-excerpt", "bfa-clause-head",               # ... in the panel
+    "bfa-quote",                                    # a quoted question
+    "bfa-faq-q",                                    # FAQ questions
+    "qz-q", "qz-exp", "qz-cite", "qz-opt", "bn",    # quiz content
+    "bfa-fid",                  # an FAQ id, F-07: data, the same in both
+    "bfa-tile-ans",             # Home's clause tile: a real reviewed answer
 }
+# Buttons whose label is content: a quiz option.
+CONTENT_BUTTONS = ("qz_opt_",)
 SKIP_TAGS = {"style", "script", "svg"}
 TEXT_ATTRS = ("alt", "aria-label", "title", "placeholder")
 
@@ -90,11 +98,19 @@ def interface_text(at, faq_questions):
         out += [(kind, e.value) for e in at.get(kind)]
     for tab in at.tabs:
         out.append(("tab", tab.label))
+    from ui_parts import md_label
+    labels = {md_label(q) for q in faq_questions if q}
     for e in at.expander:
-        if e.label not in faq_questions:           # an FAQ question: content
-            out.append(("expander", e.label))
+        lab = e.label
+        hit = next((q for q in labels if q in lab), None)
+        if hit:     # an FAQ row: its question is content, its marks are not
+            lab = re.sub(r"[*][*]F-[0-9]+[*][*]", "", lab.replace(hit, "")).strip()
+            if not lab:
+                continue
+        out.append(("expander", lab))
     for b in at.button:
-        out.append(("button", b.label))
+        if not (b.key or "").startswith(CONTENT_BUTTONS):
+            out.append(("button", b.label))
     for b in at.get("download_button"):
         out.append(("download button", b.proto.label))
     for r in at.radio:
@@ -118,7 +134,10 @@ SCRIPT = """
 import os, sys
 sys.path.insert(0, {root!r})
 os.chdir({root!r})
-import app, faq
+import app, faq, importlib, quiz_app
+# Other tests' scripts replace render_quiz with a no-op, and modules outlive
+# a script in one pytest process: the real quiz, so its words are checked.
+importlib.reload(quiz_app)
 import streamlit as st
 st.session_state.setdefault("lang", os.environ["LANG_TEST_LANG"])
 if os.environ.get("LANG_TEST_ANSWERED"):

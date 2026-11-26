@@ -287,7 +287,8 @@ NAMED = [
     ("fire_safety_insurance", "ফায়ার সেফটি ইন্স্যুরেন্স", "Fire Safety Insurance",
      r"ফায়ার\s*সেফটি\s*ইন্স্যুরেন্স"),
     ("livestock_insurance", "গবাদিপ্রাণি সুরক্ষা বিমা", "লাইভস্টক গ্রো; Livestock Grow",
-     r"গবাদিপ্রাণি\s*সুরক্ষা\s*বিমা|লাইভস্টক\s*গ্রো"),
+     # প্রাণি as the manual prints it, প্রাণী as the FAQ now spells it
+     r"গবাদিপ্রাণ[িী]\s*সুরক্ষা\s*বিমা|লাইভস্টক\s*গ্রো"),
     ("dairy_cow_insurance", "দুগ্ধজাত গাভীর বিমা", "", r"দুগ্ধজাত\s*গাভীর\s*বিমা"),
     ("cattle_fattening_insurance", "গরু মোটাতাজাকরণ বিমা", "",
      r"গরু\s*মোটাতাজাকরণ\s*বিমা"),

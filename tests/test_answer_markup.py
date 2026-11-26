@@ -6,8 +6,12 @@ an HTML block at a blank line, so everything after it rendered as markdown
 ("- " and "**" literal beside rendered bullets), and with no break kept a
 figure list ran together. All 48 reviewed FAQ answers have line breaks, 18 a
 blank line. Checked on those real answers, parsed as Streamlit parses
-markdown (markdown-it). CONVENTION 3: the canary is plain esc(), which
-falls out of the block on the same answers.
+markdown (markdown-it), through ui_parts.answer_html -- what the page draws
+every answer and FAQ body with since Direction B: a blank line is a new
+paragraph, a line break a <br>, a list a set of steps, and the markup has no
+newline at all. Every line of the answer is kept as its own unit (a
+paragraph, a line within one, or a step). CONVENTION 3: the canary is plain
+esc(), which falls out of the block on the same answers.
 """
 import csv
 import sys
@@ -30,13 +34,15 @@ def _outside_html(markup):
 
 
 def test_answers_stay_inside_their_block_and_keep_breaks():
-    import app
+    import ui_parts
     answers = _answers_with_a_blank_line()
     assert answers, "no FAQ answer with a blank line to test"
     for a in answers:
-        markup = '<div class="bfa-answer">%s</div>' % app.esc_lines(a)
+        markup = ui_parts.answer_html(a)
         assert not _outside_html(markup), a[:60]
-        assert markup.count("<br>") >= a.count("\n")
+        units = sum(markup.count(tag) for tag in ("<br>", "<p>", "<li"))
+        lines = sum(1 for ln in a.splitlines() if ln.strip())
+        assert units >= lines, (a[:60], units, lines)
 
 
 def canary():

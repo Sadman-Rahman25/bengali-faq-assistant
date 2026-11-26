@@ -39,11 +39,12 @@ STRINGS = {
     # ---------------------------------------------------------- page frame
     "page_title": {
         "en": "BRAC Field Assistant",
-        "bn": "ব্র্যাক মাঠকর্মী সহায়ক"},
+        "bn": "ব্র্যাক ফিল্ড অ্যাসিস্ট্যান্ট"},
     "logo_alt": {"en": "BRAC", "bn": "ব্র্যাক"},
+    # The app's name, beside the logo with its clear space (Direction B).
     "title": {
         "en": "Field Assistant",
-        "bn": "মাঠকর্মী সহায়ক"},
+        "bn": "ফিল্ড অ্যাসিস্ট্যান্ট"},
     "subtitle": {
         "en": "Dabi and Progoti operations manuals",
         "bn": "{dabi} ও {progoti} অপারেশন ম্যানুয়াল"},
@@ -52,9 +53,175 @@ STRINGS = {
     "lang_label": {"en": "Language", "bn": "ভাষা"},
     "lang_en": {"en": "English", "bn": "English"},
     "lang_bn": {"en": "বাংলা", "bn": "বাংলা"},
-    "theme_label": {"en": "Display", "bn": "প্রদর্শন"},
-    "theme_light": {"en": "Light", "bn": "লাইট"},
-    "theme_dark": {"en": "Dark", "bn": "ডার্ক"},
+    "theme_to_dark": {"en": "Switch to dark theme", "bn": "ডার্ক থিমে যান"},
+    "theme_to_light": {"en": "Switch to light theme",
+                       "bn": "লাইট থিমে যান"},
+
+    # ---------------------------------------------- Direction B (2026-11-24)
+    # The redesign's own words, in one block. Programme names are filled
+    # from productmatch in Bangla (Convention 2); "Dabi" and "Progoti" are
+    # the English names the interface already uses.
+    "prog_dabi": {"en": "Dabi", "bn": "{dabi}"},
+    "prog_progoti": {"en": "Progoti", "bn": "{progoti}"},
+    "hero_title": {"en": "Ask the manual.",
+                   "bn": "ম্যানুয়ালকে জিজ্ঞাসা করুন।"},
+    "hero_sub": {
+        "en": ("Rules, limits and products from the Dabi and Progoti "
+               "manuals, answered with the clause they come from."),
+        "bn": ("{dabi} ও {progoti} অপারেশন ম্যানুয়াল থেকে উত্তর, প্রতিটির "
+               "সাথে তার ধারা।")},
+    "samples_label": {"en": "Or try a sample question",
+                      "bn": "অথবা একটি নমুনা প্রশ্ন বেছে নিন"},
+    "samples_more": {"en": "Show all {n}", "bn": "সব {n}টি দেখুন"},
+    "samples_fewer": {"en": "Show fewer", "bn": "কম দেখুন"},
+    "checked_head": {"en": "Already checked", "bn": "ইতিমধ্যে যাচাই করা"},
+    "checked_sub": {
+        "en": "Answers a person has checked against the manuals.",
+        "bn": "এই উত্তরগুলো একজন মানুষ ম্যানুয়ালের সাথে মিলিয়ে দেখেছেন।"},
+    "checked_open": {"en": "Read the answer", "bn": "উত্তর পড়ুন"},
+    "checked_all": {"en": "See all {n} in the FAQ",
+                    "bn": "প্রশ্নোত্তরে সব {n}টি দেখুন"},
+    "you_asked": {"en": "You asked:", "bn": "আপনার প্রশ্ন:"},
+    # THE THREE KINDS OF ANSWER, as the status pill names them.
+    "answer_checked": {"en": "Checked answer", "bn": "যাচাই করা উত্তর"},
+    "answer_manual": {
+        "en": "Written from the manual, not reviewed yet",
+        "bn": "ম্যানুয়াল থেকে লেখা, এখনো যাচাই হয়নি"},
+    "answer_products": {"en": "From the product list",
+                        "bn": "পণ্য তালিকা থেকে"},
+    "followup_label": {"en": "Ask another question",
+                       "bn": "আরেকটি প্রশ্ন করুন"},
+    "fb_question": {"en": "Did this help?",
+                    "bn": "উত্তরটি কি কাজে লেগেছে?"},
+    "fb_yes": {"en": "Yes", "bn": "হ্যাঁ"},
+    "fb_report": {"en": "Report a problem", "bn": "সমস্যা জানান"},
+    "fb_form_help": {"en": "Opens a short form in a new tab.",
+                     "bn": "নতুন ট্যাবে একটি ছোট ফর্ম খুলবে।"},
+    "fb_thanks_yes": {"en": "Thank you. Your answer was noted.",
+                      "bn": "ধন্যবাদ। আপনার মতামত লিখে রাখা হয়েছে।"},
+    "fb_thanks_problem": {
+        "en": "Thank you. The problem was noted with this answer.",
+        "bn": "ধন্যবাদ। সমস্যাটি এই উত্তরের সাথে লিখে রাখা হয়েছে।"},
+    "manual_head": {"en": "In the manual", "bn": "ম্যানুয়ালে"},
+    "clause_open": {"en": "Open the whole clause",
+                    "bn": "পুরো ধারাটি দেখুন"},
+    "clause_missing": {"en": "The text of this clause is not available here.",
+                       "bn": "এই ধারার লেখা এখানে নেই।"},
+    "clause_none": {"en": "This answer cites no clause.",
+                    "bn": "এই উত্তরে কোনো ধারার উল্লেখ নেই।"},
+    "clause_products": {
+        "en": ("This answer comes from the product list, not from a clause "
+               "of the manual."),
+        "bn": "এই উত্তর পণ্য তালিকা থেকে, ম্যানুয়ালের কোনো ধারা থেকে নয়।"},
+    "clause_unavailable": {
+        "en": "No clause to show for this question.",
+        "bn": "এই প্রশ্নের জন্য দেখানোর মতো কোনো ধারা নেই।"},
+    "related_head": {"en": "A related checked answer",
+                     "bn": "সম্পর্কিত যাচাই করা উত্তর"},
+    "filter_label": {"en": "Show", "bn": "দেখান"},
+    "filter_all": {"en": "All", "bn": "সব"},
+    # The pill names the language it opens, in that language's own words
+    # (as the language switch does): the other language is always the
+    # other one of the interface's two.
+    "faq_other_lang": {"en": "বাংলায় পড়ুন", "bn": "Read in English"},
+    "faq_more_head": {"en": "Not in the list?", "bn": "তালিকায় নেই?"},
+    "faq_more_body": {
+        "en": "Ask the manual. The answer comes with the clause it is drawn from.",
+        "bn": "ম্যানুয়ালকে জিজ্ঞাসা করুন। উত্তরের সাথে থাকবে যে ধারা থেকে নেওয়া।"},
+    "faq_more_button": {"en": "Ask a question", "bn": "প্রশ্ন করুন"},
+    "quiz_q_of": {"en": "Question {i} of {n}", "bn": "প্রশ্ন {i}, মোট {n}টি"},
+    "quiz_your_answer": {"en": "Your answer", "bn": "আপনার উত্তর"},
+    "quiz_right_answer": {"en": "Right answer", "bn": "সঠিক উত্তর"},
+    # ------------------------------------- the locked design (2026-11-25)
+    "q_label_main": {"en": "Your question", "bn": "আপনার প্রশ্ন,"},
+    "q_label_rest": {"en": "in Bangla, English or Banglish",
+                     "bn": "বাংলা, ইংরেজি বা বাংলিশে"},
+    "example_tag": {"en": "Example in Banglish", "bn": "বাংলিশে উদাহরণ"},
+    "tiles_head": {"en": "What you can do here", "bn": "এখানে যা করতে পারেন"},
+    "tile_clause_head": {"en": "Every answer shows its clause",
+                         "bn": "প্রতিটি উত্তরের সঙ্গে ধারা"},
+    "tile_clause_body": {
+        "en": ("Open the manual text behind any answer and check it "
+               "yourself before acting."),
+        "bn": ("যে লেখা থেকে উত্তর এসেছে, খুলে নিজে মিলিয়ে নিন, তারপর "
+               "কাজ করুন।")},
+    "tile_answer": {"en": "Answer", "bn": "উত্তর"},
+    "tile_from": {"en": "From {prog} § {clause}", "bn": "{prog} § {clause} থেকে"},
+    "tile_quiz_head": {"en": "Practise with a quick quiz",
+                       "bn": "ছোট কুইজে অনুশীলন করুন"},
+    "tile_quiz_body": {
+        "en": "{n} questions a round, each answer checked against the manual.",
+        "bn": ("প্রতি রাউন্ডে {n}টি প্রশ্ন, প্রতিটি উত্তর ম্যানুয়ালের সঙ্গে "
+               "মিলিয়ে দেখা।")},
+    "tile_quiz_link": {"en": "Start a round", "bn": "রাউন্ড শুরু করুন"},
+    "tile_topic_head": {"en": "Browse by topic", "bn": "বিষয় ধরে দেখুন"},
+    "tile_topic_body": {"en": "Open the checked answers for one topic.",
+                        "bn": "একটি বিষয়ের যাচাই করা উত্তরগুলো খুলুন।"},
+    "tile_talk_head": {"en": "Ask the way you talk",
+                       "bn": "যেভাবে কথা বলেন, সেভাবেই জিজ্ঞাসা করুন"},
+    "talk_bangla": {"en": "Bangla", "bn": "বাংলা"},
+    "talk_english": {"en": "English", "bn": "ইংরেজি"},
+    "talk_banglish": {"en": "Banglish", "bn": "বাংলিশ"},
+    # The three examples are questions as officers type them: content, the
+    # same in both interface languages.
+    "talk_ex_bangla": {"en": "{progoti} লোনের সার্ভিস চার্জ কত?",
+                       "bn": "{progoti} লোনের সার্ভিস চার্জ কত?"},
+    "talk_ex_english": {"en": "Who approves a loan above the branch limit?",
+                        "bn": "Who approves a loan above the branch limit?"},
+    "talk_ex_banglish": {"en": "sadhin loan ki ekhon deya jabe?",
+                         "bn": "sadhin loan ki ekhon deya jabe?"},
+    "checked_form": {"en": "Forms", "bn": "ফর্ম"},
+    "checked_pdf": {"en": "PDF form", "bn": "PDF ফর্ম"},
+    "filter_forms": {"en": "Forms", "bn": "ফর্ম"},
+    "topic_ceiling": {"en": "Loan ceiling", "bn": "ঋণসীমা"},
+    "topic_charge": {"en": "Service charge", "bn": "সার্ভিস চার্জ"},
+    "faq_showing": {"en": "{n} of the {total} checked answers",
+                    "bn": "{total}টির মধ্যে {n}টি যাচাই করা উত্তর"},
+    "faq_showing_all": {"en": "All {total} checked answers",
+                        "bn": "সব {total}টি যাচাই করা উত্তর"},
+    "faq_followup": {"en": "Ask a follow-up", "bn": "আরও জিজ্ঞাসা করুন"},
+    "quiz_hero_title": {"en": "Test yourself.", "bn": "নিজেকে যাচাই করুন।"},
+    "quiz_hero_sub": {
+        "en": ("{n} questions a round from the Dabi and Progoti manuals. "
+               "Every answer shows the clause it comes from."),
+        "bn": ("প্রতি রাউন্ডে {dabi} ও {progoti} ম্যানুয়াল থেকে {n}টি প্রশ্ন। "
+               "প্রতিটি উত্তরের সঙ্গে থাকে সেই ধারা।")},
+    "quiz_right_so_far": {"en": "right so far", "bn": "এখন পর্যন্ত সঠিক"},
+    "quiz_photo_alt": {"en": "A woman rowing a boat on a river",
+                       "bn": "নদীতে নৌকা বাইছেন একজন নারী"},
+    "quiz_how_head": {"en": "How a round works", "bn": "রাউন্ড যেভাবে চলে"},
+    "quiz_how_1": {"en": "Pick one of four answers.",
+                   "bn": "চারটি উত্তরের একটি বেছে নিন।"},
+    "quiz_how_2": {"en": "Read the clause it comes from.",
+                   "bn": "উত্তরটি কোন ধারা থেকে, পড়ে নিন।"},
+    "quiz_how_3": {"en": "After {n}, see your score.",
+                   "bn": "{n}টি শেষে আপনার স্কোর দেখুন।"},
+    "quiz_pick_hint": {
+        "en": "Pick an answer. The clause it comes from opens straight after.",
+        "bn": "একটি উত্তর বেছে নিন। সঙ্গে সঙ্গে ধারাটি খুলে যাবে।"},
+    "quiz_read_clause": {"en": "Read {prog} §{clause}",
+                         "bn": "{prog} §{clause} পড়ুন"},
+    "quiz_got_it": {"en": "Right. It's {x}.", "bn": "ঠিক। উত্তর {x}।"},
+    "quiz_not_this_time": {"en": "Not this time. It's {x}.",
+                           "bn": "এবার হয়নি। সঠিক উত্তর {x}।"},
+    "quiz_next": {"en": "Next question", "bn": "পরের প্রশ্ন"},
+    "quiz_finish": {"en": "See your score", "bn": "ফলাফল দেখুন"},
+    "quiz_round_over": {"en": "Round finished", "bn": "রাউন্ড শেষ"},
+    "quiz_done": {"en": "{score} of {n} right.",
+                  "bn": "{n}টির মধ্যে {score}টি সঠিক।"},
+    "quiz_so_far": {"en": "{score}/{n} right so far",
+                    "bn": "এ পর্যন্ত {n}টির মধ্যে {score}টি সঠিক"},
+    "quiz_side_head": {"en": "This round", "bn": "এই রাউন্ড"},
+    "quiz_mark_right": {"en": "Question {i}: right", "bn": "প্রশ্ন {i}: সঠিক"},
+    "quiz_mark_wrong": {"en": "Question {i}: wrong", "bn": "প্রশ্ন {i}: ভুল"},
+    "quiz_mark_now": {"en": "Question {i}: now", "bn": "প্রশ্ন {i}: এখন"},
+    "quiz_mark_todo": {"en": "Question {i}: to do", "bn": "প্রশ্ন {i}: বাকি"},
+    "quiz_legend_right": {"en": "Right", "bn": "সঠিক"},
+    "quiz_legend_wrong": {"en": "Wrong", "bn": "ভুল"},
+    "quiz_legend_now": {"en": "Now", "bn": "এখন"},
+    "quiz_legend_todo": {"en": "Still to do", "bn": "বাকি"},
+    "quiz_new_round": {"en": "Start a new round",
+                       "bn": "নতুন রাউন্ড শুরু করুন"},
 
     # ---------------------------------------------------------- stat cards
     "stat_chunks": {"en": "indexed chunks", "bn": "সূচিভুক্ত অংশ"},
@@ -68,11 +235,11 @@ STRINGS = {
         "bn": "উত্তরযোগ্য প্রশ্নে ({hit}/{scored})"},
 
     # ---------------------------------------------------------------- tabs
-    "tab_ask": {"en": "Ask anything", "bn": "প্রশ্ন করুন"},
+    "tab_ask": {"en": "Ask", "bn": "জিজ্ঞাসা"},
     # No number in the label: it said 50, and the tab shows what a person
     # has approved, which is a different and moving count.
-    "tab_faq": {"en": "FAQ", "bn": "সাধারণ প্রশ্ন"},
-    "tab_quiz": {"en": "Test yourself", "bn": "নিজেকে যাচাই করুন"},
+    "tab_faq": {"en": "FAQ", "bn": "প্রশ্নোত্তর"},
+    "tab_quiz": {"en": "Test yourself", "bn": "নিজেকে যাচাই"},
 
     # -------------------------------------------------------- ask controls
     "mode_label": {
@@ -98,13 +265,13 @@ STRINGS = {
     # three work: an English question too. "Bangla", not "Bengali", in the
     # English, as everywhere in the interface.
     "input_label": {
-        "en": "Ask a question in Bangla, English or Banglish",
-        "bn": "প্রশ্ন করুন: বাংলা, ইংরেজি বা বাংলিশে"},
+        "en": "Your question in Bangla, English or Banglish",
+        "bn": "আপনার প্রশ্ন: বাংলা, ইংরেজি বা বাংলিশে"},
     # Banglish in both languages, and not Bengali: see render_ask().
     "input_placeholder": {
         "en": "progoti loner service charge koto?",
         "bn": "progoti loner service charge koto?"},
-    "submit": {"en": "Search the manuals", "bn": "ম্যানুয়ালে খুঁজুন"},
+    "submit": {"en": "Ask", "bn": "জিজ্ঞাসা করুন"},
     "spinner": {"en": "Searching the manuals…", "bn": "ম্যানুয়ালে খোঁজা হচ্ছে…"},
 
     # ------------------------------------------------------- token budget
@@ -331,7 +498,7 @@ STRINGS = {
                "মানুষ কাজ করছেন। একজন একটি লাল মগ থেকে ধাতব বালতিতে ঢালছেন; "
                "পেছনে অন্যজন একটি সাদা কাপড় হাতে দাঁড়িয়ে আছেন।")},
     "photo_credit": {"en": "Photo: BRAC", "bn": "ছবি: ব্র্যাক"},
-    "faq_heading": {"en": "Common questions", "bn": "সাধারণ প্রশ্ন"},
+    "faq_heading": {"en": "Checked answers.", "bn": "যাচাই করা উত্তর।"},
     "faq_search_label": {"en": "Search the questions",
                          "bn": "প্রশ্ন খুঁজুন"},
     "faq_search_placeholder": {"en": "Search, e.g. service charge",
@@ -341,10 +508,10 @@ STRINGS = {
     # The count is READ from data/faq/answers.csv, never typed: it is the
     # number of answers a person has approved as they now stand.
     "faq_intro": {
-        "en": ("{n} common questions. Each answer was checked against the "
-               "operations manuals by a person."),
-        "bn": ("{n}টি সাধারণ প্রশ্ন। প্রতিটি উত্তর একজন মানুষ অপারেশন "
-               "ম্যানুয়ালের সাথে মিলিয়ে দেখেছেন।")},
+        "en": ("The {n} questions field officers ask most, each checked "
+               "against the Dabi and Progoti manuals."),
+        "bn": ("{n}টি উত্তর, প্রতিটি একজন মানুষ অপারেশন ম্যানুয়ালের সাথে "
+               "মিলিয়ে দেখেছেন।")},
     "faq_empty": {"en": "No reviewed answers yet.",
                   "bn": "এখনো কোনো যাচাই করা উত্তর নেই।"},
     "faq_cat_loan": {"en": "Loans", "bn": "ঋণ"},
@@ -373,17 +540,17 @@ STRINGS = {
         "en": ("Reviewed answer – checked against the operations manuals by "
                "a person. It is the FAQ answer to: “{q}”"),
         "bn": ("যাচাই করা উত্তর – একজন মানুষ অপারেশন ম্যানুয়ালের সাথে "
-               "মিলিয়ে দেখেছেন। এটি সাধারণ প্রশ্নের এই প্রশ্নের উত্তর: “{q}”")},
+               "মিলিয়ে দেখেছেন। এটি প্রশ্নোত্তরের এই প্রশ্নের উত্তর: “{q}”")},
     "reviewed_open": {"en": "Open it in the FAQ",
-                      "bn": "সাধারণ প্রশ্নে দেখুন"},
+                      "bn": "প্রশ্নোত্তরে দেখুন"},
     "reviewed_meta": {
         "en": ("No model call: approved FAQ {id}, similarity {score} "
                "(threshold {threshold}) · {rid} · logged to {path}"),
-        "bn": ("মডেল ডাকা হয়নি: অনুমোদিত সাধারণ প্রশ্ন {id}, মিল {score} "
+        "bn": ("মডেল ডাকা হয়নি: অনুমোদিত প্রশ্নোত্তর {id}, মিল {score} "
                "(সীমা {threshold}) · {rid} · লগ: {path}")},
     "chunks_faq": {
         "en": "Nothing was searched – this is a reviewed FAQ answer.",
-        "bn": "কিছু খোঁজা হয়নি – এটি সাধারণ প্রশ্নের যাচাই করা উত্তর।"},
+        "bn": "কিছু খোঁজা হয়নি – এটি প্রশ্নোত্তরের যাচাই করা উত্তর।"},
 
     # ------------------------------------------------------------ the quiz
     "quiz_no_bank": {"en": "No bank", "bn": "প্রশ্নভান্ডার নেই"},
@@ -470,12 +637,13 @@ STRINGS = {
         "bn": ("উত্তরগুলো অপারেশন ম্যানুয়াল থেকে নেওয়া এবং অসম্পূর্ণ হতে "
                "পারে। কাজ করার আগে ছাপা ম্যানুয়ালের সাথে মিলিয়ে নিন। পণ্যের "
                "অবস্থা ম্যানুয়াল থেকে নয়, মাঠ দলের পণ্য নিবন্ধন থেকে নেওয়া।")},
-    # THE BAR CARRIES THE PROGRAMME NAME, in the interface language. It was
-    # Bangla in both modes, as the brand descriptor; changed 2026-11-02 so an
-    # English page is English throughout (tests/test_interface_language.py).
+    # THE PROGRAMME NAME, in the interface language, as the last line of
+    # the footer. Plain text since Direction B (2026-11-24), no longer a
+    # magenta bar. English throughout on an English page
+    # (tests/test_interface_language.py).
     "footer_bar": {
-        "en": "Microfinance Programme",
-        "bn": "মাইক্রোফাইন্যান্স কর্মসূচি"},
+        "en": "BRAC Microfinance Programme",
+        "bn": "মাইক্রোফাইন্যান্স কর্মসূচি, ব্র্যাক"},
 }
 
 
@@ -514,3 +682,22 @@ def missing():
     allowed_empty = {("error_untranslated", "en")}
     return [(k, lang) for k, v in STRINGS.items() for lang in LANGS
             if (k, lang) not in allowed_empty and not v.get(lang)]
+
+
+# THE TOPIC CHIPS on Home ("Browse by topic"): Bangla in both interface
+# languages, as the locked design shows them -- the officers' own words.
+# (key, label, FAQ filter or None, FAQ search or None). The two programme
+# chips take their names from productmatch (app.programme_names).
+TOPIC_CHIPS = (
+    # (key, label's string key, FAQ filter, search per language). The
+    # searches are the answers' own words: the Bangla answers say সিলিং (as
+    # the manuals do), never ঋণসীমা, which found nothing.
+    ("dabi", "prog_dabi", "dabi", None),
+    ("progoti", "prog_progoti", "progoti", None),
+    ("ceiling", "topic_ceiling", None, {"en": "ceiling", "bn": "সিলিং"}),
+    ("charge", "topic_charge", None,
+     {"en": "service charge", "bn": "সার্ভিস চার্জ"}),
+    ("savings", "faq_cat_savings", "savings", None),
+    ("insurance", "faq_cat_insurance", "insurance", None),
+    ("forms", "filter_forms", "forms", None),
+)

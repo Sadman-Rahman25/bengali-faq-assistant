@@ -68,11 +68,14 @@ st.session_state.setdefault("theme", qp.get("theme", "light"))
 st.session_state.setdefault("q", row["question_en"])
 st.session_state.setdefault("faq_open", row["id"])
 # THE CANARY'S PAGE (?canary=1): the stylesheet without its secondary-button
-# rules -- the page as it was when the defect was reported.
-if not hasattr(app, "_real_css"):
-    app._real_css = app.CSS
-app.CSS = (re.sub({strip!r}, "", app._real_css, flags=re.S)
-           if qp.get("canary") else app._real_css)
+# rules -- the page as it was when the defect was reported. The stylesheet
+# is assets/theme.css, read through ui_theme.css() (Direction B).
+import ui_theme
+if not hasattr(ui_theme, "_real_css"):
+    ui_theme._real_css = ui_theme.css
+ui_theme.css = ((lambda: re.sub({strip!r}, "", ui_theme._real_css(),
+                                flags=re.S))
+                if qp.get("canary") else ui_theme._real_css)
 app.main()
 """
 # The secondary-button rules: their comment, up to the next comment.
@@ -207,6 +210,20 @@ def _browser(p):
     raise Skip("no Edge or Chromium for Playwright")
 
 
+SETTLED_JS = """() => !document.querySelector('[data-stale="true"]')
+    && !document.querySelector('[data-testid="stStatusWidget"]')"""
+
+
+def _settle(page):
+    """Wait out the rerun a tab click starts. Every tab is drawn on every
+    run, so the new tab's content is on the page before the rerun ends; and
+    while the script runs Streamlit dims each element (data-stale) to a
+    third of its contrast. Measured then, a readable control fails."""
+    page.wait_for_timeout(300)
+    page.wait_for_function(SETTLED_JS, timeout=60000)
+    page.wait_for_timeout(400)
+
+
 def _measure_tab(page, where):
     """[(where, state, control, text, ratio, problems)] for one tab."""
     page.mouse.move(0, 0)
@@ -262,11 +279,11 @@ def measure(canary=False, themes=THEMES, sizes=tuple(SIZES)):
                         page.get_by_role("tab", name="FAQ").click()
                         page.wait_for_selector(".bfa-faq-photo",
                                                state="visible")
-                        page.wait_for_timeout(800)
+                        _settle(page)
                         rows += _measure_tab(page, f"{theme} {size}px faq")
                         page.get_by_role("tab", name="Test yourself").click()
                         page.wait_for_selector(".qz-card", state="visible")
-                        page.wait_for_timeout(800)
+                        _settle(page)
                         rows += _measure_tab(page, f"{theme} {size}px quiz")
                     page.close()
             browser.close()
@@ -316,8 +333,8 @@ def canary():
     """Convention 3: with the secondary-button rules taken out -- the page
     as it was when the defect was reported -- the dark theme must fail, on
     the button under the reviewed answer."""
-    import app
-    if not re.search(STRIP, app.CSS, flags=re.S):
+    import ui_theme
+    if not re.search(STRIP, ui_theme.css(), flags=re.S):
         return False                     # nothing to take out: no canary
     bad = failures(measure(canary=True, themes=("dark",), sizes=("1280",)))
     return any("Open it in the FAQ" in r[2] for r in bad)

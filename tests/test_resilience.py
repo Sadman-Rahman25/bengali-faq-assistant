@@ -96,8 +96,8 @@ def test_an_exception_in_ask_is_a_card_not_a_traceback_and_is_not_rerun():
         assert not at.exception, [e.message for e in at.exception]
         md = " ".join(m.value for m in at.markdown)
         assert app.t("error_simple", "en") in md
-        at.button_group(key="theme_w").set_value("dark").run()
-        at.button_group(key="theme_w").set_value("light").run()
+        at.button(key="theme_to_dark").click().run()
+        at.button(key="theme_to_light").click().run()
         assert not at.exception
         calls = log.read_text(encoding="utf-8").count("x")
         assert calls == 1, "ask() ran %d times" % calls

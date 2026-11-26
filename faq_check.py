@@ -374,6 +374,7 @@ def canaries(glossary, glosses, insurers, terms):
 
 def main():
     sys.stdout.reconfigure(encoding="utf-8")
+    from faqmatch import fold_i   # local: the lint baseline names faq_check.py:147
     rows = faq.load()
     glossary = role_glossary()
     reg = registry()
@@ -434,7 +435,9 @@ def main():
                                      reg[pid].get("name_en_gloss", "").strip())
                 if short(name_en) not in en:
                     report(rid, "products", f"needs \"{short(name_en)}\"")
-                elif want not in en:
+                # the registry's name as the manual prints it (প্রাণি) or as
+                # the reviewed FAQ spells it (প্রাণী): one name
+                elif fold_i(want) not in fold_i(en):
                     report(rid, "products",
                            f"first mention needs \"{want}\"")
             for name, g in glosses:

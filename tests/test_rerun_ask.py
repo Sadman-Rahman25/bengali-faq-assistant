@@ -19,6 +19,9 @@ stubbed and counting:
   - Search pressed during the spinner after a SUCCESSFUL answer costs one;
   - Search pressed again after an error card asks again;
   - Search pressed again after an answer shows it again, unpaid.
+  - The question card (the locked design) draws with no call, and a
+    TOPIC CHIP on Home opens the FAQ: no call either. (The sample-question
+    chips that asked are gone with Direction B.)
 
 CONVENTION 3. The canary runs the old two-step store under the same
 harness and requires the second call -- so these tests cannot pass on a
@@ -41,7 +44,7 @@ PAGE = """
 import os, sys
 sys.path.insert(0, {root!r})
 os.chdir({root!r})
-import app
+import app, ui_parts
 import streamlit as st
 from streamlit.runtime.scriptrunner import get_script_run_ctx
 from streamlit.runtime.scriptrunner_utils.script_requests import RerunData
@@ -64,7 +67,8 @@ app.ask = ask
 import quiz_app
 quiz_app.render_quiz = lambda lang: None
 st.session_state.setdefault("lang", "en")
-st.session_state.setdefault("q", "a question")
+if MODE != "card":
+    st.session_state.setdefault("q", "a question")
 app.main()
 """
 
@@ -111,7 +115,13 @@ def _search_again(at):
 
 
 def _theme(at):
-    at.button_group(key="theme_w").set_value("dark").run()
+    at.button(key="theme_to_dark").click().run()
+
+
+def _topic(at):
+    """Tap Home's first topic chip: it opens the FAQ, filtered."""
+    at.button(key="topic_dabi").click().run()
+    assert at.session_state["faq_filter"] == "dabi"
 
 
 def setup_module(_module):
@@ -136,6 +146,14 @@ def test_an_error_is_not_retried_by_a_theme_click():
 
 def test_search_again_after_an_answer_shows_it_unpaid():
     assert _run("ok", then=_search_again) == 1
+
+
+def test_the_question_card_costs_nothing_until_a_tap():
+    assert _run("card") == 0
+
+
+def test_a_topic_chip_costs_nothing():
+    assert _run("card", then=_topic) == 0
 
 
 def canary():

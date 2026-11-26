@@ -1,26 +1,30 @@
-"""The quiz score and explanations stay after a click (QA hunt 2026-11-24,
-BUG-26).
+"""The quiz score and earlier answers survive any click (QA hunt 2026-11-24,
+BUG-26), in Direction B's one-question-at-a-time quiz.
 
-THE DEFECT. render_quiz drew the score and the per-question review only when
-st.form_submit_button returned True -- on the one run the submit click
-started. app.py's tabs rerun on change, and so do the language and theme
-switches: any click after submitting wiped the results while the picks
-stayed selected. The explanations are the point of the quiz.
+THE DEFECT. The old quiz drew the score and the explanations only on the
+run the submit click started (st.form_submit_button is True on that run
+alone). The tabs rerun on change, and so do the language and theme
+switches: any click after submitting wiped the results. The explanations
+are the point of the quiz.
 
-WHAT IS CHECKED, through Streamlit's AppTest with the real bank: after a
-submit, the score is still there after a plain rerun and after a language
-switch, and it is the score of the picks as submitted.
+WHAT IS CHECKED, through Streamlit's AppTest on the WHOLE PAGE (app.main(),
+the real bank, no model): one question answered right, the next wrong.
+Then, in turn, the tab switched away and back, the language switched to
+Bangla, the theme switched to dark -- and after each: the score ("1/2 right
+so far", in the page's language), one mark right and one wrong, every other
+question still to do, the wrong pick still shown as "Your answer" on the
+second question, and the answers in session state unchanged.
 
-CONVENTION 3. The canary runs a form that draws its result only on the
-submit run, under the same harness, and requires the result to vanish on
-the next rerun -- so these tests cannot pass on a harness whose rerun keeps
-everything anyway.
+CONVENTION 3. The canary runs the same test on the same page with BUG-26's
+shape put back: the quiz's state kept only for the run a quiz click
+started, and dropped on any other. The test must fail.
 
 No model, no index, no network.
 
 Runs standalone (python tests/test_quiz_results_persist.py) or under pytest.
 """
 import os
+import re
 import sys
 from pathlib import Path
 
@@ -31,17 +35,15 @@ SCRIPT = """
 import os, sys
 sys.path.insert(0, {root!r}); os.chdir({root!r})
 import streamlit as st
-import quiz_app
-quiz_app.render_quiz(st.session_state.get("lang", "en"))
-"""
-
-OLD = """
-import streamlit as st
-with st.form("f"):
-    st.radio("q", ["a", "b"], key="pick")
-    done = st.form_submit_button("Submit")
-if done:
-    st.markdown('<div class="qz-score">score</div>', unsafe_allow_html=True)
+import app
+if os.environ.get("QZ_CANARY") and not any(
+        k.startswith("qz_") and st.session_state.get(k) is True
+        for k in list(st.session_state.keys())):
+    for k in ("quiz_answers", "quiz_pos"):     # BUG-26: gone on other runs
+        st.session_state.pop(k, None)
+st.session_state.setdefault("lang", "en")
+st.session_state.setdefault("tabs", app.t("tab_quiz", "en"))
+app.main()
 """
 
 
@@ -49,53 +51,87 @@ def setup_module(_module):
     os.chdir(ROOT)
 
 
-def _score(at):
-    return [m.value for m in at.markdown if 'class="qz-score"' in m.value]
+def _md(at):
+    return " ".join(m.value for m in at.markdown)
 
 
-def _submitted_all_correct():
+def _tile(at, q, right):
+    opts = list(q["options"])
+    i = (opts.index(q["correct"]) if right
+         else next(j for j, o in enumerate(opts) if o != q["correct"]))
+    at.button(key=f"qz_opt_{q['id']}_{i}").click().run()
+    assert not at.exception, at.exception
+    return opts[i]
+
+
+def _play():
+    """Q1 right, Next, Q2 wrong. -> (at, q2, {id: pick})"""
     from streamlit.testing.v1 import AppTest
     import quiz_app
-    qs, _meta = quiz_app.bank()
-    correct = {q["id"]: q["correct"] for q in qs}
-    at = AppTest.from_string(SCRIPT.format(root=str(ROOT)), default_timeout=60)
+    at = AppTest.from_string(SCRIPT.format(root=str(ROOT)),
+                             default_timeout=120)
     at.run()
     assert not at.exception, at.exception
-    radios = [r for r in at.radio if (r.key or "").startswith("pick_")]
-    assert radios, "no quiz questions drawn"
-    for r in radios:
-        r.set_value(correct[r.key[len("pick_"):]])
-    at.button[0].click().run()
-    assert not at.exception, at.exception
-    return at, len(radios)
+    bank = {q["id"]: q for q in quiz_app.bank()[0]}
+    q1, q2 = (bank[i] for i in at.session_state["quiz_ids"][:2])
+    picks = {q1["id"]: _tile(at, q1, right=True)}
+    at.button(key="qz_next").click().run()
+    picks[q2["id"]] = _tile(at, q2, right=False)
+    return at, q2, picks
 
 
-def test_the_score_survives_a_rerun():
-    at, n = _submitted_all_correct()
-    assert _score(at), "no score right after submit"
+def _check(at, lang, q2, picks, after):
+    import ui_parts
+    assert not at.exception, (after, at.exception)
+    md = _md(at)
+    score = re.search(r'<p class="qz-score">(.*?)</p>', md)
+    # The big score, "/2" after it, and the words (the locked design).
+    n = ui_parts._app().n
+    want = (f'<span class="big">{n(1, lang)}<span class="of">/{n(2, lang)}'
+            f'</span></span> <span class="sofar">'
+            f'{ui_parts.esc(ui_parts.t("quiz_right_so_far", lang))}</span>')
+    assert score and score.group(1) == want, (after, "score",
+                                              score and score.group(1), want)
+    marks = re.findall(r'<li class="qz-mark (\w+)"', md)
+    assert marks[:2] == ["right", "wrong"], (after, "marks", marks)
+    assert set(marks[2:]) == {"todo"}, (after, "marks", marks)
+    assert ui_parts.esc(q2["question_bn"]) in md, (after, "not on question 2")
+    assert ui_parts.esc(ui_parts.t("quiz_your_answer", lang)) in md, (
+        after, "the wrong pick is no longer marked as yours")
+    assert dict(at.session_state["quiz_answers"]) == picks, (after, "picks")
+
+
+def test_score_and_answers_survive_tab_language_and_theme():
+    import app
+    at, q2, picks = _play()
+    _check(at, "en", q2, picks, "right after the second answer")
+
+    at.session_state["tabs"] = app.t("tab_ask", "en")
     at.run()
-    shown = _score(at)
-    assert shown, "score vanished on the next rerun"
-    assert "<b>%d</b>" % n in shown[0], shown[0]
-
-
-def test_the_score_survives_a_language_switch():
-    at, _n = _submitted_all_correct()
-    at.session_state["lang"] = "bn"
+    assert at.session_state["tabs"] == app.t("tab_ask", "en"), "no tab switch"
+    at.session_state["tabs"] = app.t("tab_quiz", "en")
     at.run()
-    assert _score(at), "score vanished after the language switch"
+    _check(at, "en", q2, picks, "after the Ask tab and back")
+
+    at.button_group(key="lang").set_value("bn").run()
+    _check(at, "bn", q2, picks, "after the switch to Bangla")
+
+    at.button(key="theme_to_dark").click().run()
+    assert at.session_state["theme"] == "dark", "no theme switch"
+    _check(at, "bn", q2, picks, "after the switch to dark")
 
 
 def canary():
-    from streamlit.testing.v1 import AppTest
-    at = AppTest.from_string(OLD).run()
-    at.button[0].click().run()
-    after_submit = bool(_score(at))
-    at.run()
-    gone = not _score(at)
-    hit = after_submit and gone
-    print("  canary results_only_on_submit_run  shown=%s then gone=%s  [%s]"
-          % (after_submit, gone, "DETECTED" if hit else "MISSED"))
+    os.environ["QZ_CANARY"] = "1"
+    try:
+        test_score_and_answers_survive_tab_language_and_theme()
+        hit, why = False, "passed"
+    except AssertionError as e:
+        hit, why = True, str(e)[:120]
+    finally:
+        del os.environ["QZ_CANARY"]
+    print("  canary state_only_on_the_click_run  %s  [%s]"
+          % (why, "DETECTED" if hit else "MISSED"))
     return hit
 
 

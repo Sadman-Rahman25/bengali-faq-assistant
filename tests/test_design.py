@@ -18,10 +18,23 @@ re-ran the app's logic instead of the page: it could only ever agree with
 the app. The one test that drew the page drew it once, with the default
 photo, in English. Now the key is named in FAQ_PHOTOS, the page is drawn
 for every photo in both languages, and the canary is that exact crash.
-  - the welcome card (the illustration) is drawn until a question is in
-    the input, and not after
+  - DIRECTION B (2026-11-24): the magenta band -- heading, illustration,
+    stitch -- until a question is in the input; then the white top bar
+    and the answer with its status pill. The logo stays.
+  - the question, the answer and the manual's text are ESCAPED wherever
+    they reach custom HTML (canary: ui_parts.esc switched off)
+  - an answer's list becomes numbered steps, in the answer's numerals
+  - the quiz deals one question at a time; an answered tile says "Your
+    answer" / "Right answer" in words; the score counts; a new round
+    draws again
+  - the FAQ tab has its band and the "Not in the list?" panel
+
+The screens themselves -- every state, both languages, both themes, two
+widths -- are photographed and checked by design_screens.py, which needs a
+browser; this file needs none.
 """
 import os
+import re
 import shutil
 import sys
 import tempfile
@@ -146,13 +159,211 @@ def _page(question):
         shutil.rmtree(d, ignore_errors=True)
 
 
-def test_the_welcome_card_goes_after_the_first_question():
+def test_the_hero_goes_after_the_first_question():
+    """THE LOCKED DESIGN. Before a question: Home's hero on the magenta
+    band, with the heading, the illustration and the needle stitch, and the
+    question card. After it: the answer with its status pill -- and no
+    illustration or stitch (the welcome goes, as it always did). The header
+    is the band on every page now; the logo stays."""
     before = _page("")
-    assert 'class="bfa-illus"' in before
-    assert 'class="bfa-stitch"' in before and 'class="bfa-mast-logo"' in before
+    assert 'class="bfa-hero home' in before and 'class="bfa-illus"' in before
+    assert 'class="bfa-sew home"' in before and 'class="bfa-logo"' in before
+    assert "--top-bg: var(--band);" in before          # the band header
     after = _page("a question")
     assert 'class="bfa-illus"' not in after
-    assert 'class="bfa-stitch"' in after
+    assert 'class="bfa-sew home"' not in after   # every tab draws: FAQ's is there
+    assert 'class="bfa-logo"' in after
+    assert "--top-bg: var(--band);" in after
+    assert 'class="bfa-status-pill checked"' in after
+
+
+ESC_SCRIPT = """
+import os, sys
+sys.path.insert(0, {root!r})
+os.chdir({root!r})
+import app, ui_parts
+import streamlit as st
+EVIL = os.environ["DESIGN_TEST_EVIL"]
+rows, _m = app.manifest()
+cid = next(c for c, r in rows.items()
+           if r["manual_id"] == "progoti" and r.get("clause") == "1.1.2")
+chunk = {{"chunk_id": cid, "manual_id": "progoti", "clause": "1.1.2",
+          "fused_score": 0.8, "heading_path": [EVIL], "display_text": EVIL}}
+app.ask = lambda q: {{
+    "id": "D-test", "chunks": [chunk],
+    "answer": {{"id": "D-test", "citations": ["progoti §1.1.2"],
+                "answer": "1. " + EVIL + "\\n2. **bold** " + EVIL}},
+    "meta": {{"model": "stub", "floor_fired": False,
+              "filter_fired": False}}}}
+real = getattr(ui_parts, "_real_texts", ui_parts.chunk_texts)
+ui_parts._real_texts = real
+ui_parts.chunk_texts = lambda: {{cid: ([EVIL], EVIL + " " * 500 + EVIL)}}
+import quiz_app
+quiz_app.render_quiz = lambda lang: None
+st.session_state.setdefault("q", EVIL)
+app.main()
+ui_parts.chunk_texts = real
+"""
+EVIL = '<img src=x onerror=alert(1)><script>alert(2)</script>'
+
+
+def _escaped_page():
+    from streamlit.testing.v1 import AppTest
+    d = Path(tempfile.mkdtemp())
+    try:
+        (d / "s.py").write_text(ESC_SCRIPT.format(root=str(ROOT)),
+                                encoding="utf-8")
+        os.environ["DESIGN_TEST_EVIL"] = EVIL
+        at = AppTest.from_file(str(d / "s.py"), default_timeout=120)
+        at.run()
+        assert not at.exception, at.exception
+        return " ".join(m.value for m in at.markdown)
+    finally:
+        shutil.rmtree(d, ignore_errors=True)
+
+
+def test_user_answer_and_manual_text_are_escaped():
+    """The question as typed, the model's answer, the clause heading and
+    the manual excerpt all carry markup; none of it may reach the page as
+    markup. The model's **bold** may: it is matched after escaping."""
+    md = _escaped_page()
+    assert "<img src=x" not in md and "<script>" not in md, \
+        "raw markup reached the page"
+    assert "&lt;img src=x onerror=alert(1)&gt;" in md
+    assert "&lt;script&gt;alert(2)&lt;/script&gt;" in md
+    assert "<strong>bold</strong>" in md
+    assert 'class="bfa-steps"' in md                  # two numbered lines
+
+
+def test_steps_take_the_answer_s_numerals():
+    import ui_parts
+    bn = ui_parts.answer_html("ভূমিকা\n১. প্রথম ধাপ\n২. দ্বিতীয় ধাপ")
+    assert '<ol class="bfa-steps bn">' in bn and bn.count("<li>") == 2
+    en = ui_parts.answer_html("Steps:\n1. First (ই-অনুমোদন)\n2. Second")
+    assert '<ol class="bfa-steps">' in en
+    one = ui_parts.answer_html("1. Only one numbered line")
+    assert "<ol" not in one                           # one line is no list
+    # A BULLETED list of facts is not a procedure: no numbered circles. A
+    # "label: value" bullet is a row; the words are kept as written.
+    facts = ui_parts.answer_html("ঋণ:\n- **ঋণসীমা:** ৫০,০০০ টাকা\n- মেয়াদ: ১২ মাস\n"
+                                 "- সাপ্তাহিক কিস্তি")
+    assert "<ol" not in facts and '<ul class="bfa-facts">' in facts
+    assert ('<li class="kv"><span class="k">ঋণসীমা:</span> '
+            '<span class="v">৫০,০০০ টাকা</span></li>') in facts
+    assert "<li>সাপ্তাহিক কিস্তি</li>" in facts
+    # lettered lines are not renumbered: they stay as written
+    assert "a. first<br>b. second" in ui_parts.answer_html("a. first\nb. second")
+    assert ui_parts.answer_html("a <b>\n\nb") == \
+        '<div class="bfa-answer"><p>a &lt;b&gt;</p><p>b</p></div>'
+
+
+QUIZ_SCRIPT = """
+import os, sys, random, importlib
+sys.path.insert(0, {root!r})
+os.chdir({root!r})
+import app, quiz_app
+# Other tests' scripts replace render_quiz with a no-op, and modules outlive
+# a script in one pytest process: the real one, fresh.
+quiz_app = importlib.reload(quiz_app)
+import streamlit as st
+st.session_state.setdefault("lang", "en")
+if "quiz_ids" not in st.session_state:
+    qs, _m = quiz_app.bank()
+    st.session_state["quiz_ids"] = [
+        q["id"] for q in quiz_app.draw(qs, rng=random.Random(3))]
+quiz_app.render_quiz("en")
+"""
+
+
+def _quiz():
+    from streamlit.testing.v1 import AppTest
+    d = Path(tempfile.mkdtemp())
+    (d / "s.py").write_text(QUIZ_SCRIPT.format(root=str(ROOT)),
+                            encoding="utf-8")
+    at = AppTest.from_file(str(d / "s.py"), default_timeout=120)
+    at.run()
+    assert not at.exception, at.exception
+    return at, d
+
+
+def _md(at):
+    return " ".join(m.value for m in at.markdown)
+
+
+def _text(md):
+    """The markdown's words, tags dropped: the score is spans now."""
+    return re.sub(r"<[^>]+>", "", md)
+
+
+def test_a_cut_explanation_ends_on_a_whole_sentence():
+    """quiz_build cuts a long explanation at 400 characters mid-word and
+    adds "..."; the page shows it back to its last ।, or its last whole
+    word when it has none. A whole explanation is left alone."""
+    import yaml
+    import ui_parts
+    ws = ui_parts.whole_sentences
+    assert ws("প্রথম বাক্য। দ্বিতীয় বাক্য অর্ধেক জম...") == "প্রথম বাক্য।"
+    assert ws("কোনো দাঁড়ি নেই এখানে জম...") == "কোনো দাঁড়ি নেই এখানে …"
+    assert ws("পুরো বাক্য।") == "পুরো বাক্য।"
+    assert ws("তালিকা শেষ-") == "তালিকা শেষ-"
+    assert ws("One rule. Paid by 5:30...") == "One rule."
+    assert ws("Tk 2.5 lakh is the most and then") == "Tk 2.5 lakh is the most and then"
+    bank = yaml.safe_load((ROOT / "quiz" / "bank_validated.yaml")
+                          .read_text(encoding="utf-8"))["questions"]
+    cut = [e for q in bank for e in (q["explanation"], q.get("explanation_en") or "")
+           if e.rstrip().endswith(("...", "…"))]
+    assert cut, "no cut explanation left to check"
+    for e in cut:
+        shown = ws(e)
+        assert shown.endswith(("।", ".", "…")) and not shown.endswith("..."), shown[-30:]
+        assert e.startswith(shown.rstrip(" …"))
+
+
+def test_the_quiz_is_one_question_at_a_time():
+    """Four tiles; a wrong pick turns that tile dark and struck through
+    with "Your answer" and the right one magenta with "Right answer" --
+    in WORDS, not colour alone; the score counts it; Next moves on; a new
+    round draws again through quiz_app.draw."""
+    import quiz_app
+    at, d = _quiz()
+    try:
+        ids = list(at.session_state["quiz_ids"])
+        qs = {q["id"]: q for q in quiz_app.bank()[0]}
+        first = qs[ids[0]]
+        assert f"Question 1 of {len(ids)}" in _md(at)
+        tiles = [b for b in at.button if (b.key or "").startswith("qz_opt_")]
+        assert len(tiles) == len(first["options"]) == 4
+        wrong = next(i for i, o in enumerate(first["options"])
+                     if o != first["correct"])
+        at.button(key=f"qz_opt_{first['id']}_{wrong}").click().run()
+        md = _md(at)
+        assert 'class="qz-tile wrong"' in md and "Your answer" in md
+        assert 'class="qz-tile right"' in md and "Right answer" in md
+        assert "Not this time." in md and "0/1 right so far" in _text(md)
+        assert not [b for b in at.button if (b.key or "").startswith("qz_opt_")]
+        at.button(key="qz_next").click().run()
+        second = qs[ids[1]]
+        assert "Question 2 of" in _md(at)
+        right = second["options"].index(second["correct"])
+        at.button(key=f"qz_opt_{second['id']}_{right}").click().run()
+        md = _md(at)
+        assert 'class="qz-tile both"' in md and "1/2 right so far" in _text(md)
+        at.button(key="qz_restart").click().run()
+        assert at.session_state["quiz_answers"] == {}
+        assert len(at.session_state["quiz_ids"]) == len(ids)
+        assert "Question 1 of" in _md(at)
+    finally:
+        shutil.rmtree(d, ignore_errors=True)
+
+
+def test_the_faq_has_its_band_and_its_way_back():
+    import app
+    import ui_strings
+    for lang in ui_strings.LANGS:
+        md = _faq_tab(app.FAQ_PHOTO, lang)
+        assert 'class="bfa-hero faq"' in md
+        assert app.esc(app.t("faq_heading", lang)) in md
+        assert app.esc(app.t("faq_more_head", lang)) in md
 
 
 def canary():
@@ -180,7 +391,18 @@ def canary():
     finally:
         app.FAQ_PHOTOS.clear()
         app.FAQ_PHOTOS.update(named)
-    return vectors and photos
+    # And with ui_parts' escaping switched off, the escape test must fail.
+    import ui_parts
+    real_esc = ui_parts.esc
+    ui_parts.esc = lambda s: s or ""
+    try:
+        test_user_answer_and_manual_text_are_escaped()
+        escaping = False
+    except AssertionError:
+        escaping = True
+    finally:
+        ui_parts.esc = real_esc
+    return vectors and photos and escaping
 
 
 def test_canary_fires():
