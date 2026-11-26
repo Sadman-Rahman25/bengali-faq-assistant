@@ -43,6 +43,20 @@ def test_either_i_reaches_the_answer():
                         row("প্রাণী চিকিৎসার খরচ")) == ["ছাগল"]
 
 
+def test_pashu_reaches_the_prani_answer():
+    """Matching only: an officer's পশু is read as the FAQ's প্রাণী, so
+    গবাদিপশু reaches what গবাদিপ্রাণী reaches, case endings and either i
+    included; a different word is still not covered."""
+    def row(q):
+        return {"question_bn": q, "answer_bn": "", "question_en": "",
+                "answer_en": ""}
+    faq_text = row("গবাদিপ্রাণীর চিকিৎসার খরচ")
+    assert fm.uncovered("গবাদিপশুর চিকিৎসার খরচ", faq_text) == []
+    assert fm.uncovered("গবাদিপশু চিকিৎসার খরচ", faq_text) == []
+    assert fm.uncovered("পশুর চিকিৎসার খরচ", row("প্রাণির চিকিৎসার খরচ")) == []
+    assert fm.uncovered("ছাগলের চিকিৎসার খরচ", faq_text) == ["ছাগলের"]
+
+
 def canary():
     old = re.search(r"(?<![a-z])" + re.escape("20".rstrip("s")), "a fee of 200 taka")
     print("  canary number_prefix  old rule covers 20 with 200: %s  [%s]"

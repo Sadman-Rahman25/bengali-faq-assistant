@@ -208,15 +208,22 @@ def fold_i(s):
     return s.replace("\u09c0", "\u09bf")
 
 
+def _fold_words(s):
+    """For matching only, never shown: পশু read as প্রাণী -- the FAQ says
+    গবাদিপ্রাণী since the wording review, and officers still type গবাদিপশু
+    -- then ী as ি (fold_i). Both sides are folded alike."""
+    return fold_i(s.replace("পশু", "প্রাণী"))
+
+
 def uncovered(question, row):
     """Content words of `question` that the FAQ row's question and answer,
     in the question's script, do not contain. -> [word]"""
     bn = bool(_BN.search(question or ""))
     text = canon((row["question_bn"] + "\n" + row["answer_bn"]) if bn
                  else (row["question_en"] + "\n" + row["answer_en"]))
-    text = fold_i(text)
+    text = _fold_words(text)
     return [w for w in content_words(question)
-            if not _covered(fold_i(w), text)]
+            if not _covered(_fold_words(w), text)]
 
 
 def best(qv, model, rows=None):
