@@ -1209,17 +1209,44 @@ def main():
 
 
 def asked():
-    """The question in the input, or "" when it has no content. Spaces or
-    zero-width characters alone are no question: they were sent to the
-    embedder and on to the model (QA hunt 2026-11-24, BUG-29). The Ask page
-    and its header (ui_parts.view) decide on this, not on the raw input."""
-    return _ZERO_WIDTH.sub("", st.session_state.get("q") or "").strip()
+    """The question asked -- what the Ask page answers and "You asked"
+    shows -- or "" when it has no content. KEPT APART FROM THE BOX (key
+    "q"), which empties on every submission (2026-11-29): the question
+    lives in "asked". Spaces or zero-width characters alone are no
+    question: they were sent to the embedder and on to the model (QA hunt
+    2026-11-24, BUG-29)."""
+    return _ZERO_WIDTH.sub("", st.session_state.get("asked") or "").strip()
+
+
+def _clean(text):
+    return _ZERO_WIDTH.sub("", text or "").strip()
 
 
 def submitted():
-    """A question was submitted -- Search, Enter, or a sample picked. Counted,
-    so render_ask can tell a submission from every other rerun."""
+    """Ask or Enter: the box's question becomes the asked one, and the box
+    empties -- here, in the callback, before the box is drawn again.
+
+    AN EMPTY BOX SENDS NOTHING. THE SAME QUESTION PRESSED AGAIN BEFORE ITS
+    ANSWER HAS BEEN SHOWN is the same press -- a double click while the
+    spinner turns -- and not a second question; once its answer is on the
+    page, pressing again is a deliberate retry (after an error card,
+    render_ask asks again). Counted, so render_ask can tell a submission
+    from every other rerun."""
+    q = st.session_state.get("q") or ""
+    st.session_state["q"] = ""
+    if not _clean(q):
+        return
+    if (_clean(q) == asked() and st.session_state.get("_shown_sub")
+            != st.session_state.get("_submits", 0)):
+        return
+    st.session_state["asked"] = q
     st.session_state["_submits"] = st.session_state.get("_submits", 0) + 1
+
+
+def edit_question():
+    """ "Edit question": the asked question back in the box, to change and
+    send again."""
+    st.session_state["q"] = st.session_state.get("asked") or ""
 
 
 def _retryable(result):
@@ -1230,10 +1257,9 @@ def _retryable(result):
 
 
 def ask_controls(lang, followup=False):
-    """The question input. DRAWN ON EVERY RUN -- in the question card
-    before the first question, as the follow-up box under an answer after
-    it -- because the asked question lives in its key, "q", and Streamlit
-    drops a widget's state on a run that does not draw it.
+    """The question input: the question card before the first question,
+    the follow-up box under an answer after it. It empties on every
+    submission (submitted); the question asked is kept in "asked".
 
     In the question card the visible label is the card's own line (the
     locked design: "Your question in Bangla, English or Banglish" and its
@@ -1558,8 +1584,13 @@ def render_ask(lang):
     left, right = st.container(key="answer_view").columns([7, 5],
                                                           gap="large")
     with left:
-        st.markdown(ui_parts.asked_html(question, status, lang),
-                    unsafe_allow_html=True)
+        # "You asked: ..." -- the box has emptied, the question stays here
+        # -- and "Edit question", which puts it back in the box
+        with st.container(key="asked_row", horizontal=True, gap="small"):
+            st.markdown(ui_parts.asked_html(question, status, lang),
+                        unsafe_allow_html=True)
+            st.button(t("edit_question", lang), key="edit_q",
+                      on_click=edit_question, type="tertiary")
         if reviewed:
             # A form the answer refers to, ABOVE the answer, as on the FAQ
             # tab.
@@ -1569,6 +1600,8 @@ def render_ask(lang):
         if status:
             ui_parts.feedback(result, question, lang)
         ask_controls(lang, followup=True)
+        # the typed example in the empty box under the answer too
+        ui_parts.typing_example(lang)
     with right:
         ui_parts.manual_panel(result, status, lang)
         if reviewed:
@@ -1576,6 +1609,9 @@ def render_ask(lang):
                       on_click=open_in_faq, args=(reviewed["id"], lang))
         elif status:
             ui_parts.related(result, lang)
+
+    # THIS SUBMISSION'S ANSWER IS ON THE PAGE (submitted reads it).
+    st.session_state["_shown_sub"] = st.session_state.get("_submits", 0)
 
     with right.container(key="chunks"):
         with st.expander(t("chunks_title", lang), expanded=False):

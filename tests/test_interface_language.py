@@ -146,7 +146,7 @@ if os.environ.get("LANG_TEST_ANSWERED"):
     app.ask = lambda q: {{"id": "D-test", "chunks": [], "meta": {{}},
                          "faq": {{"id": "F-07", "score": 0.95, "lang": "en",
                                   "row": row, "view": faq.view(row, "en")}}}}
-    st.session_state.setdefault("q", "What is the Migration Loan?")
+    st.session_state.setdefault("asked", "What is the Migration Loan?")
 app.main()
 """
 

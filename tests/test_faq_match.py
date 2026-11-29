@@ -233,7 +233,7 @@ app.ask = ask
 import quiz_app
 quiz_app.render_quiz = lambda lang: None
 st.session_state.setdefault("lang", os.environ["FAQ_TEST_LANG"])
-st.session_state.setdefault("q", "ট্রাভেলিং বিল কীভাবে পূরণ করব?")
+st.session_state.setdefault("asked", "ট্রাভেলিং বিল কীভাবে পূরণ করব?")
 app.main()
 """
 

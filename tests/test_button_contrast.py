@@ -65,7 +65,7 @@ app.ask = lambda q: {{"id": "D-test", "chunks": [], "meta": {{}},
                               "row": row, "view": faq.view(row, "en")}}}}
 qp = st.query_params
 st.session_state.setdefault("theme", qp.get("theme", "light"))
-st.session_state.setdefault("q", row["question_en"])
+st.session_state.setdefault("asked", row["question_en"])
 st.session_state.setdefault("faq_open", row["id"])
 # THE CANARY'S PAGE (?canary=1): the stylesheet without its secondary-button
 # rules -- the page as it was when the defect was reported. The stylesheet

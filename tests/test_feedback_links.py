@@ -59,9 +59,9 @@ if os.environ["FB_TEST_LOCAL"] == "1" or os.environ.get("FB_TEST_CANARY"):
 if os.environ.get("FB_TEST_CANARY"):
     real = saved[3]
     ui_parts.prefilled = lambda url, v: real(
-        url.replace("{{question}}", st.session_state["q"]), v)
+        url.replace("{{question}}", st.session_state["asked"]), v)
 st.session_state.setdefault("lang", "en")
-st.session_state.setdefault("q", os.environ["FB_TEST_Q"])
+st.session_state.setdefault("asked", os.environ["FB_TEST_Q"])
 try:
     app.main()
 finally:

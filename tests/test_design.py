@@ -140,7 +140,7 @@ app.ask = lambda q: {{"id": "D-test", "chunks": [], "meta": {{}},
 import quiz_app
 quiz_app.render_quiz = lambda lang: None
 if os.environ.get("DESIGN_TEST_Q"):
-    st.session_state.setdefault("q", os.environ["DESIGN_TEST_Q"])
+    st.session_state.setdefault("asked", os.environ["DESIGN_TEST_Q"])
 app.main()
 """
 
@@ -200,7 +200,7 @@ ui_parts._real_texts = real
 ui_parts.chunk_texts = lambda: {{cid: ([EVIL], EVIL + " " * 500 + EVIL)}}
 import quiz_app
 quiz_app.render_quiz = lambda lang: None
-st.session_state.setdefault("q", EVIL)
+st.session_state.setdefault("asked", EVIL)
 app.main()
 ui_parts.chunk_texts = real
 """

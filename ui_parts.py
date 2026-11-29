@@ -468,8 +468,8 @@ _TYPER_JS = r"""(function () {
   var W = window, D = document, ME = W.__bfaTypingVersion;
   var i = 0, g = [], k = 0, phase = 'hold', ver = null, state = '';
   var found = false, mq = W.matchMedia('(prefers-reduced-motion: reduce)');
-  var box = function () {
-    return D.querySelector('.st-key-qcard input[type="text"]'); };
+  var box = function () {   // Home's box, or the one under an answer
+    return D.querySelector('.st-key-ask input[type="text"]'); };
   var tag = function () { return D.querySelector('.st-key-qcard .bfa-extag'); };
   var cfg = function () { return W.__bfaTypingCfg || {examples: []}; };
   var log = function (m) { W.console.info('[Field Assistant] typed example: ' + m); };

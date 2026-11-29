@@ -63,7 +63,7 @@ app.ask = ask
 import quiz_app
 quiz_app.render_quiz = lambda lang: None
 st.session_state.setdefault("lang", "en")
-st.session_state.setdefault("q", {q!r})
+st.session_state.setdefault("asked", {q!r})
 app.main()
 """
 

@@ -55,6 +55,8 @@ def ask(q):
     n = open(LOG, encoding="utf-8").read().count("x")
     if MODE in ("midflight", "search_midflight") and n == 1:
         if MODE == "search_midflight":
+            # Ask pressed again while the spinner turns: the same text
+            st.session_state["q"] = "a question"
             app.submitted()
         get_script_run_ctx().script_requests.request_rerun(RerunData())
     if MODE == "error":
@@ -68,7 +70,7 @@ import quiz_app
 quiz_app.render_quiz = lambda lang: None
 st.session_state.setdefault("lang", "en")
 if MODE != "card":
-    st.session_state.setdefault("q", "a question")
+    st.session_state.setdefault("asked", "a question")
 app.main()
 """
 
@@ -111,6 +113,10 @@ def _run(mode, template=PAGE, then=None):
 
 
 def _search_again(at):
+    """Ask again with the same question: the box empties on every send
+    (2026-11-29), so "Edit question" puts it back first."""
+    at.button(key="edit_q").click().run()
+    assert at.text_input(key="q").value == "a question"
     at.button(key="ask_submit").click().run()
 
 

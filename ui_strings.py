@@ -137,6 +137,8 @@ STRINGS = {
     "q_label_rest": {"en": "in Bangla, English or Banglish",
                      "bn": "বাংলা, ইংরেজি বা বাংলিশে"},
     "example_tag": {"en": "Example in Banglish", "bn": "বাংলিশে উদাহরণ"},
+    # beside "You asked": the question back in the emptied box
+    "edit_question": {"en": "Edit question", "bn": "প্রশ্নটি বদলান"},
     # the typed example's language (ui_deco.typing_examples)
     "example_tag_bangla": {"en": "Example in Bangla", "bn": "বাংলায় উদাহরণ"},
     "example_tag_english": {"en": "Example in English",

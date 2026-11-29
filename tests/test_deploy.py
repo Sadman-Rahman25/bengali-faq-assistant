@@ -127,7 +127,7 @@ generate.answer_one = answer_one
 import quiz_app
 quiz_app.render_quiz = lambda lang: None
 st.session_state.setdefault("lang", os.environ["DEPLOY_TEST_LANG"])
-st.session_state.setdefault("q", "test question")
+st.session_state.setdefault("asked", "test question")
 app.main()
 """
 

@@ -244,7 +244,7 @@ if state == "ask_status":
     kind = "status_" + lang
 app.ask = ds.stub_ask(kind)
 if state.startswith("ask_") and state != "ask_start":
-    st.session_state.setdefault("q", ds.question(kind))
+    st.session_state.setdefault("asked", ds.question(kind))
 elif state == "faq_pills":
     st.session_state.setdefault("tabs", app.t("tab_faq", lang))
 elif state in ("faq_open", "faq_status"):

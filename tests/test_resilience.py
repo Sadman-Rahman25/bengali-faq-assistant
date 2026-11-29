@@ -73,7 +73,7 @@ app.DEMO_META = app.OUT / "m.jsonl"
 import quiz_app
 quiz_app.render_quiz = lambda lang: None
 st.session_state.setdefault("lang", "en")
-st.session_state.setdefault("q", "a question")
+st.session_state.setdefault("asked", "a question")
 app.main()
 """
 

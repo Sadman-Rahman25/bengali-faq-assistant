@@ -579,6 +579,15 @@ header[data-testid="stHeader"] { display: none; }
 .st-key-answer_view > [data-testid="stHorizontalBlock"] { gap: 40px; }
 .bfa-asked { display: flex; flex-direction: column; align-items: flex-start;
     gap: 12px; }
+/* "You asked: ..." and, beside it, "Edit question" (a small link) */
+.st-key-asked_row { align-items: flex-start !important;
+    flex-wrap: nowrap !important; }
+.st-key-asked_row > :first-child { flex: 1 1 auto !important; min-width: 0; }
+.st-key-asked_row > :last-child { flex: none !important; width: auto !important; }
+[data-testid="stMain"] .st-key-edit_q [data-testid="stBaseButton-tertiary"] {
+    min-height: 32px; }
+[data-testid="stMain"] .st-key-edit_q [data-testid="stBaseButton-tertiary"] p {
+    font-size: var(--small) !important; white-space: nowrap; }
 .bfa-asked-q { font-size: 17px !important; color: var(--muted); margin: 0 !important; }
 .bfa-asked-q .k { font-weight: 600; }
 .bfa-asked-q .bfa-quote { color: var(--ink); font-weight: 600; }

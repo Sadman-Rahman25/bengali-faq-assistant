@@ -53,7 +53,7 @@ app.ask = lambda q: RESULT
 import quiz_app
 quiz_app.render_quiz = lambda lang: None
 st.session_state.setdefault("lang", {lang!r})
-st.session_state.setdefault("q", RESULT["meta"].get("question_bn") or "q")
+st.session_state.setdefault("asked", RESULT["meta"].get("question_bn") or "q")
 app.main()
 """
 
