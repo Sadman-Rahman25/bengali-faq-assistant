@@ -66,3 +66,12 @@ def isolated_modules():
 def _isolate_project_modules():
     with isolated_modules():
         yield
+
+
+@pytest.fixture(autouse=True)
+def _own_answer_cache(tmp_path, monkeypatch):
+    """Each test its own, empty answer cache (answer_cache.py): a stubbed
+    answer saved by one test must never answer the next test's question --
+    nor reach the real app's out/answer_cache/."""
+    monkeypatch.setenv("BFA_ANSWER_CACHE_DIR", str(tmp_path / "answer_cache"))
+    yield

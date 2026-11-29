@@ -1220,6 +1220,11 @@ def _groq_complete(system, user, cache_system, key, state,
                     "paced_seconds": round(paced, 2),
                     "tpm_remaining": h.get("x-ratelimit-remaining-tokens"),
                     "rpd_remaining": h.get("x-ratelimit-remaining-requests"),
+                    # Groq's own limits and when they refill, kept so the
+                    # day's window can be read off the log (2026-11-29)
+                    "rpd_limit": h.get("x-ratelimit-limit-requests"),
+                    "rpd_reset": h.get("x-ratelimit-reset-requests"),
+                    "tpm_limit": h.get("x-ratelimit-limit-tokens"),
                 }
             except ReplyTruncated:
                 # NOT A PROVIDER FAILURE. complete_guarded() retries it once

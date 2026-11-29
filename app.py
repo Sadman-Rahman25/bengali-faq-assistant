@@ -47,6 +47,7 @@ import generate
 import embed
 import deploy_data
 import faq
+import answer_cache
 import faqmatch
 import forbidden_store
 import retrieve
@@ -714,6 +715,11 @@ def ask(question):
         hit, match_why = faq_match(question, qv, ix)
         if hit:
             return reviewed_answer(qid, question, hit)
+        # THE ANSWER CACHE (answer_cache.py), after the reviewed FAQ -- an
+        # approved answer always wins -- and before any model call
+        cached = answer_cache.get(question, current_lang(), _cache_version())
+        if cached is not None:
+            return reused_answer(qid, question, cached)
         chunks = ix.search(question, k=K, qv=qv)
     except embed.EmbeddingUnavailable as exc:
         # THE HOSTED EMBEDDER IS DOWN OR THE DAY'S QUOTA IS SPENT.
@@ -881,12 +887,30 @@ def ask(question):
         with path.open("a", encoding="utf-8", newline="\n") as fh:
             fh.write(json.dumps(rec, ensure_ascii=False) + "\n")
 
-    return {"id": qid, "answer": answer, "meta": meta, "chunks": chunks,
-            "guard": guard, "budget": budget_msg,
-            "gold_id": (gold or {}).get("id")}
+    result = {"id": qid, "answer": answer, "meta": meta, "chunks": chunks,
+              "guard": guard, "budget": budget_msg,
+              "gold_id": (gold or {}).get("id")}
+    answer_cache.put(question, current_lang(), _cache_version(), result)
+    return result
 
 
 _TIMED_OUT = re.compile(r"DEADLINE_EXCEEDED|'status': 504|timed? ?out", re.I)
+
+
+def _cache_version():
+    """What an answer depends on besides the question, as one hash: the
+    prompt, the model, the index, the registry's tables, the forbidden
+    figures. A change to any voids every cached answer (answer_cache.get),
+    so a figure forbidden today is never served from last week. -> str"""
+    import hashlib
+    import forbidden_store
+    h = hashlib.sha256()
+    for part in (generate.SYSTEM_PROMPT, MODEL, str(INDEX_DIR)):
+        h.update(part.encode("utf-8") + b"\x1f")
+    for f in (sorted(Path("data/registry").glob("*.csv"))
+              + [Path(FORBIDDEN_NUMBERS), Path(forbidden_store.HASHED)]):
+        h.update((f.read_bytes() if f.exists() else b"-") + b"\x1f")
+    return h.hexdigest()[:16]
 
 
 def fallback_answer(row, why):
@@ -1008,6 +1032,24 @@ def reviewed_answer(qid, question, hit):
     with DEMO_META.open("a", encoding="utf-8", newline="\n") as fh:
         fh.write(json.dumps(meta, ensure_ascii=False) + "\n")
     return {"id": qid, "faq": hit, "chunks": [], "meta": meta}
+
+
+def reused_answer(qid, question, cached):
+    """A saved model answer given again (answer_cache.py). The page shows it
+    exactly as it was first given; only the developer log says it was
+    reused, and which answer it reuses -- no tokens, no model call."""
+    meta = {"id": qid, "run_id": qid, "source": "demo",
+            "question_bn": question, "answered": True,
+            "answer_source": "answer cache", "reused_from": cached.get("id"),
+            "cached_at": datetime.fromtimestamp(
+                cached["cached"], timezone.utc).isoformat(timespec="seconds"),
+            "lang": current_lang(), "provider": None, "model": None,
+            "pinned_model": MODEL, "prompt_tokens": None,
+            "output_tokens": None}
+    OUT.mkdir(parents=True, exist_ok=True)
+    with DEMO_META.open("a", encoding="utf-8", newline="\n") as fh:
+        fh.write(json.dumps(meta, ensure_ascii=False) + "\n")
+    return dict(cached, id=qid)
 
 
 def open_in_faq(fid, lang):
@@ -1350,19 +1392,18 @@ def ask_controls(lang, followup=False):
     locked design: "Your question in Bangla, English or Banglish" and its
     example tag); the widget keeps its label for a screen reader."""
     with st.container(key="ask"):
-        # The placeholder is BANGLISH, not Bengali, and not because Bengali
-        # would not fit. A Bengali example would put a bare product name in
-        # this file for Convention 2 to trip over, and it would advertise
-        # only the input a keyboard-equipped officer can type. Banglish is
-        # the harder half -- embed.expand_banglish exists for it -- so it is
-        # the half worth showing on an empty page.
+        # The placeholder is the first typed example (2026-11-29): a
+        # question that reaches a reviewed FAQ answer, read from
+        # data/faq/typing_examples.csv -- data, so no product name is typed
+        # in this file (Convention 2).
         # A FORM, so the question is submitted once -- by Enter or by
         # the button -- rather than on every keystroke's rerun.
         with st.form("ask", border=False, clear_on_submit=False):
             st.text_input(
                 t("followup_label" if followup else "input_label", lang),
                 key="q", max_chars=MAX_QUESTION_CHARS,
-                placeholder=t("input_placeholder", lang),
+                # the first typed example, whole, until the script types
+                placeholder=ui_parts.typing_examples(lang)[0]["text"],
                 # no browser autofill: the box starts empty, the typed
                 # example only ever its placeholder
                 autocomplete="off",

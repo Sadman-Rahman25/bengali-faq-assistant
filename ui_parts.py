@@ -480,21 +480,26 @@ def checked_cards(lang):
                           type="tertiary")
 
 
+TYPING_EXAMPLES = Path("data/faq/typing_examples.csv")
+
+
 def typing_examples(lang):
-    """The examples typed into the empty question box, as officers ask:
-    Banglish (the box's own placeholder, first), Bangla, English, Banglish
-    and a reviewed FAQ question in Bangla -- each with its tag. -> [dict]"""
-    rows = {r["id"]: r for r in _faq_rows()}
-    said = [(t("input_placeholder", lang), "banglish"),
-            (t("talk_ex_bangla", lang), "bangla"),
-            (t("talk_ex_english", lang), "english"),
-            (t("talk_ex_banglish", lang), "banglish"),
-            (rows["F-32"]["question_bn"] if "F-32" in rows else "", "bangla")]
+    """The examples typed into the empty question box, each with its tag:
+    questions that reach a reviewed FAQ answer (2026-11-29), so trying one
+    shows a checked answer and spends no model call. From
+    data/faq/typing_examples.csv, whose `expect` column
+    tests/test_typing_examples.py checks against the matcher. -> [dict]"""
+    import csv
     tag = {"banglish": t("example_tag", lang),
            "bangla": t("example_tag_bangla", lang),
            "english": t("example_tag_english", lang)}
-    return [{"text": s, "tag": tag[k], "lang": "bn" if k == "bangla" else "en"}
-            for s, k in said if s]
+    with TYPING_EXAMPLES.open(encoding="utf-8") as fh:
+        rows = [r for r in csv.DictReader(fh) if r["text"].strip()]
+    # the interface's own language first: the box's placeholder is the
+    # first example, and English mode shows no Bengali until it types one
+    rows.sort(key=lambda r: (r["kind"] == "english") == (lang == "bn"))
+    return [{"text": r["text"], "tag": tag[r["kind"]],
+             "lang": "bn" if r["kind"] == "bangla" else "en"} for r in rows]
 
 
 _TYPER_JS = r"""(function () {
@@ -652,7 +657,7 @@ def ask_start(lang):
             f'<b>{esc(t("q_label_main", lang))}</b> '
             f'{esc(t("q_label_rest", lang))}</p>'
             f'<span class="bfa-extag" aria-hidden="true">'
-            f'{esc(t("example_tag", lang))}</span></div>',
+            f'{esc(typing_examples(lang)[0]["tag"])}</span></div>',
             unsafe_allow_html=True)
         app.ask_controls(lang)
     typing_example(lang)
