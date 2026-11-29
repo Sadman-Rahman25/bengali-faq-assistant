@@ -30,6 +30,8 @@ not move when an evaluation changes GROQ_PREFERENCE or BFA_INDEX_DIR.
 Run:
   streamlit run app.py
   BFA_DEV=1 streamlit run app.py     # with the developer diagnostics
+  BFA_GEMINI_FALLBACK=1 streamlit run app.py   # Gemini answers when Groq
+                                               # refuses (off by default)
 """
 
 import html
@@ -191,9 +193,11 @@ DEMO_CORPUS_REASON = (
     "decision is still pending and this override does not settle it"
 )
 
-# THE FALLBACK (2026-11-29). When Groq refuses for its rate or its day's
-# quota -- or the token ledger says today's budget is spent -- the same
-# question goes to Gemini, if a GEMINI_API_KEY is set (the embedder's key).
+# THE FALLBACK (2026-11-29), OFF UNLESS BFA_GEMINI_FALLBACK=1. Switched on,
+# when Groq refuses for its rate or its day's quota -- or the token ledger
+# says today's budget is spent -- the same question goes to Gemini, if a
+# GEMINI_API_KEY is set (the embedder's key). Off by default: it sends the
+# manual's text to a second free tier, and its one live check timed out.
 # Only these models, in this order: the two measured CLEAN on the rule-4
 # trap (generate.py's notes: gemini-3.5-flash 3/3, gemini-flash-latest 1/1),
 # never the two that leaked figures (gemini-2.5-flash, -3-flash-preview).
@@ -889,7 +893,11 @@ def fallback_answer(row, why):
     """The question to FALLBACK_PROVIDER, its models in order, after Groq
     refused for its rate or quota. -> (answer, meta), or (None, [what was
     tried]) when there is no key or every model refused too. Never raises:
-    the caller shows the plain "live answers are paused" card."""
+    the caller shows the plain "live answers are paused" card. Off unless
+    BFA_GEMINI_FALLBACK=1, read here rather than at import, as each call
+    finds it."""
+    if os.environ.get("BFA_GEMINI_FALLBACK", "").strip() != "1":
+        return None, ["fallback off (BFA_GEMINI_FALLBACK is not 1)"]
     try:
         generate.load_key(FALLBACK_PROVIDER)
     except generate.ProviderError:          # MissingKey: no fallback here

@@ -1,5 +1,8 @@
 """When Groq refuses for its rate or its day's quota (2026-11-29).
 
+The Gemini fallback is OFF unless BFA_GEMINI_FALLBACK=1: off, a Groq limit
+shows the paused sentence at once. Switched on:
+
   - Groq 429 (or the token ledger saying today's budget is spent): the same
     question goes to Gemini (app.FALLBACK_MODELS, in order; a model the key
     cannot list is skipped) and its answer is shown, the switch recorded in
@@ -46,6 +49,11 @@ sys.path.insert(0, {root!r}); os.chdir({root!r})
 import app, generate
 import streamlit as st
 CASE, LOG = os.environ["FB_CASE"], os.environ["FB_LOG"]
+# the fallback is off unless switched on; every case but "off" turns it on
+if CASE == "off":
+    os.environ.pop("BFA_GEMINI_FALLBACK", None)
+else:
+    os.environ["BFA_GEMINI_FALLBACK"] = "1"
 if CASE == "nokey":
     # no key in the environment, and none read back from .env
     import dotenv
@@ -191,6 +199,16 @@ def test_no_gemini_key_says_live_answers_are_paused():
     md, calls, _rows = _page("nokey")
     assert app.t("limit_reached", "en") in md
     assert [c["provider"] for c in calls] == ["groq"], calls
+
+
+def test_off_by_default_a_groq_limit_says_live_answers_are_paused():
+    # BFA_GEMINI_FALLBACK unset: no Gemini call at all, the paused sentence
+    import app
+    md, calls, _rows = _page("off")
+    assert [c["provider"] for c in calls] == ["groq"], calls
+    for both in ("en", "bn"):
+        assert app.t("limit_reached", both) in md
+    assert ANSWER not in md and "429" not in md
 
 
 def test_another_groq_failure_does_not_fall_back():
