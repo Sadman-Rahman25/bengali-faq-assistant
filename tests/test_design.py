@@ -410,6 +410,34 @@ def test_canary_fires():
     assert canary(), "a test passes with what it guards against broken"
 
 
+APP_TAB_ROW = '.st-key-tabs > div > [role="tablist"]'
+
+
+def _pinned_tablists(css):
+    """Every selector that pins a tab row (position: fixed)."""
+    out = []
+    css = re.sub(r"/\*.*?\*/", "", css, flags=re.S)
+    for m in re.finditer(r"([^{}]+)\{([^{}]*)\}", css):
+        if re.search(r"position:\s*fixed", m.group(2)):
+            out += [s.strip() for s in m.group(1).split(",")
+                    if "tablist" in s]
+    return out
+
+
+def test_only_the_app_tab_row_is_pinned():
+    """At phone width the app's own tab row is the bottom nav. An answer's
+    clause tabs, nested inside it, were caught by ".st-key-tabs
+    [role=tablist]" and pinned over the nav as pills (found 2026-11-29 on
+    a three-clause answer at 390px). Only the app's row may be fixed."""
+    css = (ROOT / "assets/theme.css").read_text(encoding="utf-8")
+    pinned = _pinned_tablists(css)
+    assert pinned and all(s == APP_TAB_ROW for s in pinned), pinned
+    # CONVENTION 3: the broad selector it replaced fails this test
+    old = ("@media (max-width: 640px) { .st-key-tabs > div > [role=\"tablist\"]"
+           ", .st-key-tabs [role=\"tablist\"] { position: fixed !important; } }")
+    assert any(s != APP_TAB_ROW for s in _pinned_tablists(old))
+
+
 def main():
     setup_module(None)
     sys.stdout.reconfigure(encoding="utf-8")

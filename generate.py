@@ -88,8 +88,15 @@ SYSTEM_PROMPT = """You answer questions about BRAC microfinance operation manual
 6. If the question is ambiguous across manuals or programmes, answer for each
    of them when there are up to three, and ask which one is meant only when
    there are more than three. Never answer for just one.
-7. Answer in the language of the question, but keep role names, product names
-   and clause citations in BENGALI exactly as the context spells them.
+7. Answer in the language of the question, and in that language only. A
+   Bengali answer is Bengali throughout, with Bengali digits (০-৯) and no
+   English words: লোন or ঋণ, not "loan"; সর্বনিম্ন, not "minimum"; keep role
+   names and product names in Bengali exactly as the context spells them. An
+   English answer is English throughout, with Western digits (0-9); give a
+   product's English name with its Bengali name in brackets, e.g. "Progoti
+   General Loan (প্রগতি সাধারণ লোন)", and a role in English with the
+   context's abbreviation, e.g. "Branch Manager (BM)". Clause citations stay
+   as manual_id §clause.
 8. If the context gives different figures for different branch types,
    products or programmes: when there are up to three cases, give the figure
    for every one of them and say which is which -- even when the question
@@ -98,12 +105,38 @@ SYSTEM_PROMPT = """You answer questions about BRAC microfinance operation manual
 9. Every figure must name the programme it belongs to, as the "heading:" of
    the context it came from names it; where that heading names no
    programme, name the manual. Never give a figure without one.
+10. Money is in taka only: "টাকা" after the figure in a Bengali answer, "Tk"
+   before it in an English answer. Never ₹, Rs, $ or INR.
+11. No arrows or symbols: never →, =>, ~, <, >, ≤ or ≥, and no markdown
+   headings (#). Write a sentence or a "label: value" line: "৫ লক্ষ টাকার
+   কম", "below Tk 5 lakh".
+12. When a figure depends on another (a minimum that depends on the loan
+   amount, a premium that depends on the term), show the tiers as a
+   two-column markdown table with a header row in the answer's language:
+   "| ঋণের পরিমাণ | সর্বনিম্ন নিয়মিত সঞ্চয় |" in a Bengali answer,
+   "| Loan amount | Minimum regular savings |" in an English one, then
+   "|---|---|" and one row per tier.
+13. Copy every figure exactly as the context gives it, and write amounts as
+   people say them: "২৫ হাজার", never "০.২৫ লক্ষ"; "Tk 25,000", never
+   "0.25 lakh". Use the context's own word, লক্ষ or লাখ.
 
 End your reply with a line:
 CITATIONS: <manual_id> §<clause>; <manual_id> §<clause>
 If you cannot answer, write CITATIONS: none
 """
 
+# Rules 7 and 10-13 (2026-11-29) -- prevent: an answer a reader cannot use
+#   as it stands. Seen on the page that day, D-20261129T032320593400Z: "Loan
+#   ₹0.25 – ৩ লক্ষ → minimum ₹৫০০ per month" -- rupees, an arrow, a decimal
+#   lakh and two languages in one line. Rule 7 used to say only "keep role
+#   names, product names and citations in Bengali", so an English answer
+#   glossed every label in Bengali and a Bengali one in English. The rules
+#   ask; answer_clean.clean (run in answer_one) enforces, and checks every
+#   figure against the context. Rule 12's example has no row: a figure in
+#   the prompt is a figure the model can repeat (rule 4's notes). It names
+#   the header in BOTH languages: with only the Bengali one, an English
+#   question was answered wholly in Bengali (X-02, 2026-11-29).
+#
 # Rule 1 -- prevents: fluent invention. The whole failure mode this project
 #   is built around. An officer cannot tell an invented premium from a quoted
 #   one, and nothing in the pipeline throws.
@@ -1482,16 +1515,19 @@ def status_block(question, reg):
 
 
 def language_block(question, lang):
-    """Banglish is Bengali in Latin letters; rule 7 cannot tell which
-    language that is, so the officer's interface says (faqmatch.answer_lang).
-    Only for Banglish: any other question's own script already says it.
-    -> str or ''"""
+    """The answer's language, said outright whenever the app knows it
+    (faqmatch.answer_lang). Banglish is Bengali in Latin letters, and rule 7
+    cannot tell which language that is; and a script is not enough either:
+    an English question naming "Shosso Nirapotta Bima" was answered wholly
+    in Bengali (answer sweep L-03, 2026-11-29). -> str or ''"""
     import faqmatch
-    if lang not in ("bn", "en") or not faqmatch.is_banglish(question):
+    if lang not in ("bn", "en"):
         return ""
-    return ("--- ANSWER LANGUAGE\nThe question is Bengali written in Latin "
-            "letters. Answer in " + ("Bengali script." if lang == "bn"
-                                     else "English."))
+    head = ("--- ANSWER LANGUAGE\nThe question is Bengali written in Latin "
+            "letters. " if faqmatch.is_banglish(question)
+            else "--- ANSWER LANGUAGE\n")
+    return head + "Answer in " + ("Bengali script." if lang == "bn"
+                                  else "English.")
 
 
 def build_user_prompt(question, chunks, glossary=False, extra=""):
@@ -1547,6 +1583,10 @@ _CITE_MARK = re.compile(r"[*_`>\-•\s]*\bCITATIONS[*_`]*\s*:[*_`\s]*", re.I)
 # A field officer has no notion of a retrieval context; what they can act
 # on is whether the manual answers the question.
 ABSTAIN_TEXT = "এই প্রশ্নের উত্তর ম্যানুয়ালে পাওয়া যায়নি।"
+# ...and the same sentence when the answer is to be English: an English
+# question below the floor got the Bengali one (answer sweep M-144,
+# 2026-11-29). gold_eval.ABSTAIN_EN reads it as a refusal.
+ABSTAIN_TEXT_EN = "The manual does not contain an answer to this question."
 ABSTAIN_REASON = "retrieval score below floor; no model call made"
 
 
@@ -1851,6 +1891,35 @@ def programme_label(answer, cites, chunks, question="", lang=None):
     return (answer or "").rstrip() + "\n" + label
 
 
+def context_text(chunks):
+    """What the model was shown, as answer_clean and answer_audit read it:
+    each chunk's heading and text, and its manual's printed Bengali title --
+    "দাবি ২০২৫" in an answer is the manual's name, not a figure (the sweep's
+    L-03 and L-11 lost a line to it, 2026-11-29). Not the English title: its
+    Latin words would pass "Dabi" in a Bengali answer."""
+    import faq
+    titles = faq._manuals_bn()
+    return "\n".join(" > ".join(c.get("heading_path") or []) + "\n"
+                     + (c.get("display_text") or "") + "\n"
+                     + titles.get(c.get("manual_id"), "") for c in chunks)
+
+
+def clean_answer(answer, cites, chunks, question, lang=None):
+    """answer_clean.clean on a model's answer, in its language, against the
+    context it was given. -> (answer, meta): the text as given is kept as
+    raw_answer when the clean-up changed it."""
+    import answer_clean
+    import faqmatch
+    lang = lang or faqmatch.answer_lang(question, "bn")
+    clauses = context_text(chunks)
+    out, changes = answer_clean.clean(answer, lang, clauses,
+                                      cites[0] if cites else "")
+    meta = {"answer_lang": lang, "clean_changes": changes}
+    if out != answer:
+        meta["raw_answer"] = answer
+    return out, meta
+
+
 def answer_one(row, floor, system=SYSTEM_PROMPT, glossary=False,
                registry_rules=True):
     """-> (answer_record, meta_record). Abstains before calling the model when
@@ -1896,7 +1965,7 @@ def answer_one(row, floor, system=SYSTEM_PROMPT, glossary=False,
 
     abstained = not chunks or top < floor
     if abstained:
-        answer, cites = ABSTAIN_TEXT, []
+        answer, cites = (ABSTAIN_TEXT_EN if lang == "en" else ABSTAIN_TEXT), []
         meta = dict(floor_fired=True, abstain_reason=ABSTAIN_REASON,
                     model=None, provider=None, retries=0,
                     prompt_tokens=None, output_tokens=None)
@@ -1907,6 +1976,10 @@ def answer_one(row, floor, system=SYSTEM_PROMPT, glossary=False,
         text, mmeta = complete_guarded(system, user)
         answer, cites = split_citations(text)
         meta = dict(floor_fired=False, **mmeta)
+        # THE MODEL'S OWN TEXT ONLY: the registry's notes and the programme
+        # line added below are reviewed sentences and pass untouched.
+        answer, cmeta = clean_answer(answer, cites, chunks, question, lang)
+        meta.update(cmeta)
 
     if registry_rules:
         import registry as _registry
@@ -2308,12 +2381,12 @@ def canary_selftest(verbose=True):
         if verbose:
             print(f"  canary forbidden_overbroad  NOT BUILDABLE: {e}")
 
-    n_rules = sum(1 for i in range(1, 10)
+    n_rules = sum(1 for i in range(1, 14)
                   if f"\n{i}. " in SYSTEM_PROMPT)
-    ok2 = n_rules == 9
+    ok2 = n_rules == 13
     ok &= ok2
     if verbose:
-        print(f"  canary prompt_rules         {n_rules} of 9 numbered rules "
+        print(f"  canary prompt_rules         {n_rules} of 13 numbered rules "
               f"present  [{'PASS' if ok2 else 'FAIL'}]")
 
     real = []

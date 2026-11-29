@@ -58,6 +58,30 @@ def test_canary_fires():
     assert canary()
 
 
+def test_tiers_are_a_table_and_steps_count_in_bengali():
+    """2026-11-29: tiered figures (answer prompt rule 12) as a two-column
+    table, header from the "|---|" row, cells escaped, one HTML block; a
+    Bangla answer's numbered steps count ১, ২, ৩ (CSS counter, class bn)."""
+    import ui_parts
+    text = ("নিয়মিত সঞ্চয়:\n| ঋণের পরিমাণ | সর্বনিম্ন নিয়মিত সঞ্চয় |\n|---|---|\n"
+            "| ২৫ হাজার থেকে ৩ লক্ষ টাকা | ৫০০ টাকা |\n"
+            "| ১০ লক্ষ টাকার বেশি <b> | ২,০০০ টাকা |\nশেষ কথা।\n"
+            "১. প্রথম ধাপ\n২. দ্বিতীয় ধাপ")
+    html = ui_parts.answer_html(text)
+    assert '<table class="bfa-table"><thead><tr><th>ঋণের পরিমাণ</th>' in html
+    assert "<td>২৫ হাজার থেকে ৩ লক্ষ টাকা</td><td>৫০০ টাকা</td>" in html
+    assert "&lt;b&gt;" in html and "<b>" not in html          # escaped
+    assert "|" not in html and "---" not in html
+    assert '<ol class="bfa-steps bn">' in html
+    assert "<p>শেষ কথা।</p>" in html
+    assert _outside_html(html) == [], _outside_html(html)
+    # a lone pipe line is text, not a table
+    assert "<table" not in ui_parts.answer_html("ক | খ |")
+    # a lone bullet is a list, never a raw "- " (F-48's last line)
+    one = ui_parts.answer_html("কথা।\n- একটি মাত্র কথা")
+    assert '<ul class="bfa-facts"><li>একটি মাত্র কথা</li></ul>' in one, one
+
+
 if __name__ == "__main__":
     from console import utf8_stdio
     utf8_stdio()

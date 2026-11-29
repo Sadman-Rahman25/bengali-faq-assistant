@@ -86,6 +86,12 @@ STATUS_FAQ = "F-02"
 STATUS_GEN_ID = "D-20261126T100950903346Z"    # the model, Banglish question
 STATUS_FAQ_ID = "D-20261126T060723765215Z"    # matched F-02, English
 REFUSAL_ID = "D-20261026T173215689544Z"     # the model's own refusal, no product
+# The regular-savings answer after the 2026-11-29 clean-up, from the answer
+# sweep: in Bangla its tiers as a table (a Banglish question, Bangla
+# interface); in English the same question the old answer was given
+# ("Progoti genarel loan?"), its tiers as a table.
+SAVINGS_BN_ID = "D-20261129T035806656880Z"
+SAVINGS_EN_ID = "D-20261129T035547799117Z"
 
 STATES = {
     "ask_start": {},
@@ -103,11 +109,14 @@ EXTRA = {   # 1280px, light, English and Bangla: the other answer kinds
     "ask_products": {"kind": "products"},
     "ask_multi": {"kind": "multi"},
     "ask_refusal": {"kind": "refusal"},
+    "ask_savings": {},    # the regular-savings answer: tiers as a table
+    "ask_steps": {},      # a reviewed answer's numbered steps (১, ২, ৩)
 }
 # Whether the "clauses were read" note must show (app.model_refused).
 NOTE = {"ask_products": False, "ask_refusal": True}
 DEMO_IDS = {"multi": MULTI_ID, "refusal": REFUSAL_ID,
-            "status_bn": STATUS_GEN_ID}
+            "status_bn": STATUS_GEN_ID, "savings_bn": SAVINGS_BN_ID,
+            "savings_en": SAVINGS_EN_ID}
 SIZES = {"1280": (1280, 900), "390": (390, 844), "360": (360, 800),
          "1440": (1440, 900), "1920": (1920, 1080), "2560": (2560, 1440),
          # between phone and desktop: a tablet upright, and on its side
@@ -170,10 +179,10 @@ def _logged_question(rid):
 def question(kind):
     if kind == "status_en":
         return _logged_question(STATUS_FAQ_ID)
-    if kind == "checked":
+    if kind.startswith("checked"):           # checked: English; checked_bn
         import faq
         row = next(r for r in faq.load() if r["id"] == CHECKED_FAQ)
-        return row["question_en"]
+        return row["question_bn" if kind == "checked_bn" else "question_en"]
     if kind == "products":
         return PRODUCTS_Q
     return _demo(DEMO_IDS.get(kind, MANUAL_ID))[1]["question_bn"]
@@ -188,12 +197,13 @@ def stub_ask(kind):
             return {"id": STATUS_FAQ_ID, "chunks": [], "meta": {},
                     "faq": {"id": row["id"], "score": 0.95, "lang": "en",
                             "row": row, "view": faq.view(row, "en")}}
-        if kind == "checked":
+        if kind.startswith("checked"):
             import faq
             row = next(r for r in faq.load() if r["id"] == CHECKED_FAQ)
+            lg = "bn" if kind == "checked_bn" else "en"
             return {"id": "D-screens", "chunks": [], "meta": {},
-                    "faq": {"id": row["id"], "score": 0.95, "lang": "en",
-                            "row": row, "view": faq.view(row, "en")}}
+                    "faq": {"id": row["id"], "score": 0.95, "lang": lg,
+                            "row": row, "view": faq.view(row, lg)}}
         if kind == "products":
             import registry
             text, cites, rmeta = registry.apply_rules(
@@ -240,8 +250,10 @@ lang = qp.get("lang", "en")
 st.session_state.setdefault("lang", lang)
 st.session_state.setdefault("theme", qp.get("theme", "light"))
 state, kind = qp.get("state", "ask_start"), qp.get("kind", "manual")
-if state == "ask_status":
-    kind = "status_" + lang
+if state in ("ask_status", "ask_savings"):
+    kind = state[4:] + "_" + lang
+elif state == "ask_steps":
+    kind = "checked_bn" if lang == "bn" else "checked"
 app.ask = ds.stub_ask(kind)
 if state.startswith("ask_") and state != "ask_start":
     st.session_state.setdefault("asked", ds.question(kind))

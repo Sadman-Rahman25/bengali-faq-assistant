@@ -640,7 +640,21 @@ header[data-testid="stHeader"] { display: none; }
     column-gap: 16px; padding-left: 0; }
 .bfa-facts li.kv::before { content: none; }
 .bfa-facts .k { font-weight: 400; font-size: .88em; color: var(--muted); }
-.bfa-facts .v { font-weight: 600; }
+.bfa-facts .v { font-weight: 600; font-variant-numeric: tabular-nums; }
+/* TIERS (ui_parts.answer_html, 2026-11-29): a small two-column table,
+   hairlines as the facts rows have; the digits line up. */
+[data-testid="stMarkdownContainer"] table.bfa-table {
+    border-collapse: collapse; border: 0; width: 100%; margin: 6px 0 14px;
+    font-size: inherit; line-height: var(--leading); color: var(--ink);
+    font-variant-numeric: tabular-nums; }
+.bfa-table th, .bfa-table td { text-align: left !important;
+    vertical-align: top; padding: 9px 20px 9px 0 !important; border: 0 !important;
+    border-bottom: 1px solid var(--line) !important; background: none !important;
+    font-size: inherit; }
+.bfa-table th { font-weight: 400; font-size: .82em; color: var(--muted);
+    border-bottom-color: var(--ink) !important; }
+.bfa-table td:last-child, .bfa-table th:last-child { padding-right: 0 !important; }
+.bfa-table td:last-child { font-weight: 600; }
 .bfa-chips { margin-top: 14px; display: flex; flex-wrap: wrap; gap: 6px; }
 .bfa-chip { display: inline-block; background: var(--tint); color: var(--accent);
     font-size: var(--small); font-weight: 600; line-height: 1.5;
@@ -1147,10 +1161,10 @@ details:not([open]) [data-testid="stExpanderDetails"] { display: none; }
    the cards stack. */
 @media (max-width: 900px) {
   .bfa-top { height: var(--head-h); background: var(--top-bg); }
-  .st-key-tabs [role="tablist"] {
+  .st-key-tabs > div > [role="tablist"] {
       padding-left: var(--g) !important; padding-right: var(--g) !important;
       min-height: 52px; }
-  .st-key-tabs [data-testid="stTab"] { min-height: 52px; }
+  .st-key-tabs > div > [role="tablist"] [data-testid="stTab"] { min-height: 52px; }
   /* the tiles and the cards stack; the chip row and the heading row
      are rows of their own and keep wrapping */
   .st-key-tiles [data-testid="stHorizontalBlock"]:not(.st-key-topic_chips),
@@ -1173,30 +1187,32 @@ details:not([open]) [data-testid="stExpanderDetails"] { display: none; }
   .st-key-prefs button[role="radio"]:last-child p::after { content: "EN"; font-size: 14px; }
   [data-testid="stMain"] [class*="st-key-theme_to_"] button {
       width: 44px; height: 44px; min-height: 44px !important; }
-  /* THE NAV: a bottom tab bar with icons; the open page in a pink pill. */
-  .st-key-tabs > div > [role="tablist"], .st-key-tabs [role="tablist"] {
+  /* THE NAV: a bottom tab bar with icons; the open page in a pink pill.
+     THE APP'S OWN TAB ROW ONLY (2026-11-29): ".st-key-tabs [role=tablist]"
+     also caught an answer's clause tabs, pinned them over the nav as pills. */
+  .st-key-tabs > div > [role="tablist"] {
       position: fixed !important; left: 0; right: 0; bottom: 0; z-index: 50;
       min-height: 0; padding: 6px 8px calc(6px + env(safe-area-inset-bottom)) !important;
       background: var(--bg) !important; border-top: 1px solid var(--line) !important;
       box-shadow: var(--shadow-item); gap: 4px; align-items: stretch;
       flex-wrap: nowrap !important; overflow: visible; }
-  .st-key-tabs [data-testid="stTab"] { flex: 1 1 0; min-height: 56px; padding: 6px 4px;
+  .st-key-tabs > div > [role="tablist"] [data-testid="stTab"] { flex: 1 1 0; min-height: 56px; padding: 6px 4px;
       border-radius: 16px; flex-direction: column; justify-content: center; gap: 3px; }
-  .st-key-tabs [data-testid="stTab"]::before { content: ""; width: 22px; height: 22px;
+  .st-key-tabs > div > [role="tablist"] [data-testid="stTab"]::before { content: ""; width: 22px; height: 22px;
       flex: none; background: var(--muted);
       -webkit-mask: var(--i-ask) center / contain no-repeat;
       mask: var(--i-ask) center / contain no-repeat; }
-  .st-key-tabs [data-testid="stTab"]:nth-child(2)::before {
+  .st-key-tabs > div > [role="tablist"] [data-testid="stTab"]:nth-child(2)::before {
       -webkit-mask-image: var(--i-faq); mask-image: var(--i-faq); }
-  .st-key-tabs [data-testid="stTab"]:nth-child(3)::before {
+  .st-key-tabs > div > [role="tablist"] [data-testid="stTab"]:nth-child(3)::before {
       -webkit-mask-image: var(--i-quiz); mask-image: var(--i-quiz); }
-  .st-key-tabs [data-testid="stTab"] p { font-size: 12px; font-weight: 600;
+  .st-key-tabs > div > [role="tablist"] [data-testid="stTab"] p { font-size: 12px; font-weight: 600;
       line-height: 1.2; text-align: center; white-space: normal;
       color: var(--muted) !important; opacity: 1; }
-  .st-key-tabs [data-testid="stTab"][aria-selected="true"] { background: var(--nav); }
-  .st-key-tabs [data-testid="stTab"][aria-selected="true"]::before { background: var(--nav-ink); }
-  .st-key-tabs [data-testid="stTab"][aria-selected="true"] p { color: var(--nav-ink) !important; }
-  .st-key-tabs [data-testid="stTab"][aria-selected="true"]::after { display: none; }
+  .st-key-tabs > div > [role="tablist"] [data-testid="stTab"][aria-selected="true"] { background: var(--nav); }
+  .st-key-tabs > div > [role="tablist"] [data-testid="stTab"][aria-selected="true"]::before { background: var(--nav-ink); }
+  .st-key-tabs > div > [role="tablist"] [data-testid="stTab"][aria-selected="true"] p { color: var(--nav-ink) !important; }
+  .st-key-tabs > div > [role="tablist"] [data-testid="stTab"][aria-selected="true"]::after { display: none; }
   [data-testid="stTabsScrollLeft"], [data-testid="stTabsScrollRight"] { display: none !important; }
   [data-testid="stMain"] { padding-bottom: 76px; }
   /* THE HERO: smaller; the art under the line, full width. */

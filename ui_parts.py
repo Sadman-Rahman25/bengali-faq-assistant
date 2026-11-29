@@ -134,6 +134,9 @@ _BULLET = re.compile(r"^\s*[-•*·▪●]\s+")
 # "label: value" on a bullet (the label may be **bold**): a row.
 _KV = re.compile(r"^\*{0,2}([^:*]{1,40}?):\*{0,2}\s+(\S.*)$")
 _BOLD = re.compile(r"\*\*(.+?)\*\*")
+# a markdown table: "| a | b |" rows, "|---|---|" under the header
+_TABLE_ROW = re.compile(r"^\s*\|.*\|\s*$")
+_TABLE_RULE = re.compile(r"^\s*\|?\s*:?-{2,}:?\s*(?:\|\s*:?-{2,}:?\s*)*\|?\s*$")
 
 
 def _inline(s):
@@ -144,7 +147,8 @@ def _inline(s):
 
 
 def answer_html(text, cls="bfa-answer"):
-    """An answer as paragraphs, numbered steps and bullet lists. -> html
+    """An answer as paragraphs, numbered steps, bullet lists and tables
+    (markdown pipe rows: tiers, rule 12 of the answer prompt). -> html
 
     NUMBERED CIRCLES ONLY WHERE THE SOURCE NUMBERS ITS LINES (two or more
     "1." / "১." lines): a procedure. Bulleted lines are a plain list -- a
@@ -163,7 +167,26 @@ def answer_html(text, cls="bfa-answer"):
     # quotes one Bengali term still counts 1, 2, 3.
     bengali = (len(re.findall("[ঀ-৿]", text or ""))
                > len(re.findall("[A-Za-z]", text or "")))
-    out, para, items, kind = [], [], [], None
+    out, para, items, kind, table = [], [], [], None, []
+
+    def flush_table():
+        # TIERS AS A TABLE (2026-11-29): "| ঋণের পরিমাণ | ... |", a "|---|"
+        # row under the header. A lone pipe line is just text.
+        if len(table) < 2:
+            para.extend(table)
+        else:
+            cells = [[c.strip() for c in r.strip().strip("|").split("|")]
+                     for r in table if not _TABLE_RULE.match(r)]
+            head = cells.pop(0) if _TABLE_RULE.match(table[1]) else None
+            html = '<table class="bfa-table">'
+            if head:
+                html += "<thead><tr>" + "".join(
+                    f"<th>{_inline(c)}</th>" for c in head) + "</tr></thead>"
+            html += "<tbody>" + "".join(
+                "<tr>" + "".join(f"<td>{_inline(c)}</td>" for c in r)
+                + "</tr>" for r in cells) + "</tbody></table>"
+            out.append(html)
+        table.clear()
 
     def flush_para():
         if para:
@@ -188,8 +211,19 @@ def answer_html(text, cls="bfa-answer"):
         return f"<li>{_inline(body)}"
 
     for ln in lines:
+        if _TABLE_ROW.match(ln):
+            flush_para()
+            flush_list()
+            table.append(ln)
+            continue
+        if table:
+            flush_table()
+            flush_para()
+        # steps need two numbered lines (one "১." can be a sentence); a lone
+        # bullet is still a bullet -- its "- " showed raw (F-48, 2026-11-29)
         k = next((k for k, rx in kinds.items()
-                  if counts[k] >= 2 and rx.match(ln)), None)
+                  if counts[k] >= (2 if k == "steps" else 1)
+                  and rx.match(ln)), None)
         if k:
             flush_para()
             if k != kind:
@@ -205,6 +239,8 @@ def answer_html(text, cls="bfa-answer"):
         else:
             flush_list()
             para.append(ln)
+    if table:
+        flush_table()
     flush_para()
     flush_list()
     return f'<div class="{cls}">' + "".join(out) + "</div>"
@@ -923,7 +959,8 @@ def manual_panel(result, status, lang):
             st.markdown(f'<p class="bfa-note">{esc(t(key, lang))}</p>',
                         unsafe_allow_html=True)
             return
-        plain = [_clause_label(cid, lang) or str(i + 1)
+        num = lambda i: _app().n(i + 1, lang)    # ১, ২, ৩ in Bangla
+        plain = [_clause_label(cid, lang) or num(i)
                  for i, cid in enumerate(ids)]
         # Twins in two manuals carry one clause number: each tab then names
         # its programme ("Dabi §6.3", "Progoti §6.3"), or its place.
@@ -933,10 +970,10 @@ def manual_panel(result, status, lang):
             prog = MANUAL_PROGRAMME.get((rows.get(cid) or {}).get("manual_id"))
             if plain.count(lab) > 1:
                 lab = (f"{t(f'prog_{prog}', lang)} {lab}" if prog
-                       else f"{lab} · {i + 1}")
+                       else f"{lab} · {num(i)}")
             labels.append(lab)
         # Two pieces of one clause in one manual: number them.
-        labels = [f"{lab} · {i + 1}" if labels.count(lab) > 1 else lab
+        labels = [f"{lab} · {num(i)}" if labels.count(lab) > 1 else lab
                   for i, lab in enumerate(labels)]
         if len(ids) == 1:
             st.markdown(page_card_html(ids[0], lang), unsafe_allow_html=True)

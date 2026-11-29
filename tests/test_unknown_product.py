@@ -88,6 +88,21 @@ def test_goat_refusal_lists_the_livestock_insurances():
         "goat refusal lists no insurances"
 
 
+def test_a_programme_named_in_latin_is_not_unknown():
+    # "Dabi আর Progoti লোনের ..." was refused as an unknown product (answer
+    # sweep L-07, 2026-11-29); a made-up Latin name still is. Names read
+    # from productmatch, not typed (Convention 2).
+    import productmatch as pm
+    reg = _reg()
+    latin = [a.strip() for a in pm.PROGRAMME_NAMES["progoti"][1].split(";")
+             if a.strip().isascii()][0]
+    dabi = [a.strip() for a in pm.PROGRAMME_NAMES["dabi"][1].split(";")
+            if a.strip().isascii()][0]
+    q = f"{dabi} আর {latin} লোনের সার্ভিস চার্জে পার্থক্য কী?"
+    assert not registry.unknown_product_name(q, reg), q
+    assert registry.unknown_product_name("Nilkomol লোন কী?", reg)
+
+
 def test_the_listed_name_refuses_only_as_a_product():
     # the §9.2.2 report itself is a fair question; only "<name> লোন" refuses
     reg = _reg()

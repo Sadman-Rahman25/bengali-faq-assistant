@@ -363,8 +363,9 @@ def manifest(path=MANIFEST):
             doc.get("manuals") or {})
 
 
-def cite_display(cite, chunks):
-    """One model-written citation, rendered as the manual prints it. -> str
+def cite_display(cite, chunks, lang="bn"):
+    """One model-written citation, rendered as the manual prints it -- in
+    English, as faq.cite_text writes it, when `lang` is "en". -> str
 
     The model writes its own CITATIONS line -- "progoti §1.1.2" -- built
     from the corpus tag and the FOLDED clause it was shown. Both are the
@@ -389,12 +390,14 @@ def cite_display(cite, chunks):
         # digit-bounded: 1.1.2 must not match inside 1.1.20
         if not re.search(r"(?<!\d)" + re.escape(r["clause"]) + r"(?!\d)", c):
             continue
+        if lang == "en":
+            return faq.cite_text(f'{r["manual_id"]} §{r["clause"]}', "en")
         return (f'{manuals.get(r["manual_id"], r["manual_id"])} '
                 f'§{r["clause_display"]}')
     return cite
 
 
-def display_answer(text, chunks):
+def display_answer(text, chunks, lang="bn"):
     """The answer with every raw citation -- "dabi_2025 §2.1.2", "【progoti
     §1.1.2】" -- shown the way the chips show it. -> str
 
@@ -402,7 +405,9 @@ def display_answer(text, chunks):
     inline, and those reached the page as corpus tags. Each is resolved
     through cite_display(), the chips' own renderer. One that matches no
     retrieved chunk still gets the manual's printed title and Bengali
-    numerals (faq.cite_text): an answer must never show a corpus tag. The
+    numerals (faq.cite_text): an answer must never show a corpus tag. In an
+    English answer (`lang` "en") both are English (2026-11-29): one
+    language per answer. The
     chip keeps the raw form in that case, because the chip is where the
     "this citation matched nothing" signal belongs, not the prose.
     """
@@ -420,10 +425,11 @@ def display_answer(text, chunks):
 
     def show(m):
         raw = f"{m.group(1)} §{m.group(2)}"
-        out = cite_display(raw, chunks)
-        return out if out != raw else faq.cite_text(raw, "bn", manuals)
+        out = cite_display(raw, chunks, lang)
+        return out if out != raw else faq.cite_text(raw, lang, manuals)
     text = cited.sub(show, text)
-    return bare.sub(lambda m: manuals.get(m.group(1), m.group(1)), text)
+    names = faq.MANUAL_EN if lang == "en" else manuals
+    return bare.sub(lambda m: names.get(m.group(1), m.group(1)), text)
 
 
 @st.cache_data(show_spinner=False)
@@ -1496,13 +1502,15 @@ def render_ask(lang):
         if note:
             body.append(ui_parts.status_box_html(note))
         shown = display_answer(ui_parts.without_note(answer["answer"], note),
-                               result.get("chunks") or [])
+                               result.get("chunks") or [],
+                               meta.get("answer_lang") or "bn")
         body.append(ui_parts.answer_html(shown))
         if answer.get("citations"):
+            # one chip per clause: the model may cite one clause thrice
             chips = "".join(
-                f'<span class="bfa-chip">'
-                f'{esc(cite_display(c, result["chunks"]))}</span>'
-                for c in answer["citations"])
+                f'<span class="bfa-chip">{esc(c)}</span>'
+                for c in dict.fromkeys(cite_display(c, result["chunks"], lang)
+                                       for c in answer["citations"]))
             body.append(f'<div class="bfa-chips">{chips}</div>')
 
         # 1. THE FLOOR. No model call was made. Say which, and say why.

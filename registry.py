@@ -990,6 +990,8 @@ def _unknown_phrase(question, reg):
         qual = m.group(1)
         if any(canon_pattern(w) == qual for w in _NOT_A_NAME):
             continue
+        if qual.lower() in _latin_names(reg):
+            continue          # "Progoti লোন": a known name, in Latin letters
         words, stopped_on = _describing(q, m.start(2))
         if not words or _products_for(words, m.group(2)):
             continue
@@ -1013,6 +1015,25 @@ def _unknown_phrase(question, reg):
                 continue      # words the manual uses: vocabulary, not a name
         return qual, name, m.group(2)
     return None
+
+
+def _latin_names(reg):
+    """Every programme's and product's own name in Latin letters, lower case:
+    productmatch's programme aliases and the first word of each product's
+    English and Banglish names. A question written half in each script --
+    "Dabi আর Progoti লোনের সার্ভিস চার্জে পার্থক্য কী?" -- used to be refused
+    as naming an unknown product: the manuals spell প্রগতি only in Bengali,
+    so _name_like took Progoti for a name they lack (answer sweep L-07,
+    2026-11-29). -> set"""
+    import productmatch as pm
+    out = {a.strip().lower() for _bn, al in pm.PROGRAMME_NAMES.values()
+           for a in al.split(";") if a.strip().isascii() and a.strip()}
+    for p in reg.products:
+        for col in ("name_en", "name_banglish"):
+            first = (p.get(col) or "").split()[:1]
+            if first and first[0].isascii():
+                out.add(first[0].lower())
+    return out
 
 
 def _listed_not_product(words, reg):

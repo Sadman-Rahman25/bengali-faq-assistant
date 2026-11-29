@@ -117,7 +117,7 @@ def _row():
                         "heading_path": ["২.১ ঋণ সেবা",
                                          f"২.১.২ ইন্ডিভিজুয়াল সেবা "
                                          f"({progoti} কর্মসূচি)"],
-                        "display_text": "…"}]}
+                        "display_text": "সঞ্চয় ৪% জমা দিতে হয়।"}]}
 
 
 def test_answer_one_labels_the_programme():
@@ -134,6 +134,21 @@ def test_no_label_when_the_answer_names_the_programme():
     with _Stub([(named, _meta())]):
         ans, meta = G.answer_one(_row(), 0.0, registry_rules=False)
     assert meta["programme_label"] is False, ans
+
+
+def test_the_floor_refuses_in_the_answer_s_language():
+    # an English question below the floor got the Bengali sentence (answer
+    # sweep M-144, 2026-11-29); no model call either way
+    row = dict(_row(), chunks=[dict(_row()["chunks"][0], fused_score=0.1)])
+    with _Stub([]) as s:
+        en, _m = G.answer_one(dict(row, answer_lang="en"), 0.5,
+                              registry_rules=False)
+        bn, _m = G.answer_one(dict(row, answer_lang="bn"), 0.5,
+                              registry_rules=False)
+    assert en["answer"] == G.ABSTAIN_TEXT_EN and bn["answer"] == G.ABSTAIN_TEXT
+    assert not s.calls
+    from gold_eval import is_abstention
+    assert is_abstention(G.ABSTAIN_TEXT_EN)
 
 
 def test_a_refused_loop_gets_no_label():

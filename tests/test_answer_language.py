@@ -104,15 +104,21 @@ def test_the_model_is_told_for_banglish():
         seen.append(u) or "x\nCITATIONS: none",
         {"model": "stub", "finish_reason": "stop"})
     try:
-        for q, lang, want in ((banglish, "en", "Answer in English."),
-                              (banglish, "bn", "Answer in Bengali script."),
-                              (english, "bn", None)):
+        # 2026-11-29: said for every question whose language the app knows
+        # (an English question was answered in Bengali, sweep L-03); the
+        # Latin-letters sentence only for Banglish; nothing when unknown
+        for q, lang, want, latin in (
+                (banglish, "en", "Answer in English.", True),
+                (banglish, "bn", "Answer in Bengali script.", True),
+                (english, "en", "Answer in English.", False),
+                (english, None, None, False)):
             generate.answer_one({"question_id": "T", "question_bn": q,
                                  "chunks": _chunks(), "answer_lang": lang},
                                 0.0, registry_rules=False)
             block = "--- ANSWER LANGUAGE" in seen[-1]
             assert block == bool(want) and (not want or want in seen[-1]), \
                 (q, lang)
+            assert ("Latin letters" in seen[-1]) == latin, (q, lang)
     finally:
         generate.complete_guarded = real
 

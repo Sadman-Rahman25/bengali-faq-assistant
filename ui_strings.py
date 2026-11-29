@@ -452,7 +452,7 @@ STRINGS = {
         "en": ("Answered by {model} · provider {provider} · k={k} · top fused "
                "{top} · {prompt} prompt + {output} output tokens · meta row "
                "{id} in {path}"),
-        "bn": ("উত্তর দিয়েছে {model} · সেবা {provider} · k={k} · সর্বোচ্চ "
+        "bn": ("উত্তর দিয়েছে {model} · সেবা {provider} · খোঁজা অংশ {k}টি · সর্বোচ্চ "
                "স্কোর {top} · {prompt} প্রম্পট + {output} আউটপুট টোকেন · "
                "{path}-এ মেটা সারি {id}")},
     "meta_no_model": {
