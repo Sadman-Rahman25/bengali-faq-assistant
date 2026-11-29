@@ -764,9 +764,9 @@ meta:
         by: Pilot review
         fingerprint: 059bf4b901fb83f9
       Q-042:
-        date: '2026-10-20'
-        by: Pilot review
-        fingerprint: 4e9676f4948c9e9d
+        date: '2026-11-29'
+        by: 'Pilot review: formatting'
+        fingerprint: 68e263e82f88577a
       Q-043:
         date: '2026-10-21'
         by: Pilot review
@@ -1213,7 +1213,7 @@ questions:
   - Tk 75,000
   - Tk 10,000
   explanation: 'আমানত : ১০ হাজার টাকা হতে ২০ দশ লক্ষ টাকা পর্যন্ত'
-  explanation_en: 'Deposit: from Tk 10,000 up to “20 ten lakh” taka (as printed in the manual)'
+  explanation_en: 'Deposit: from Tk 10,000 up to Tk “20 ten lakh” (as printed in the manual)'
   hold: the manual prints the upper limit as “২০ দশ লক্ষ”; kept out of rounds until the figure is confirmed
 - id: Q-018
   kind: role
@@ -1664,7 +1664,7 @@ questions:
     by: Divisional Manager (DM), Dabi.'
 - id: Q-042
   kind: role
-  question_bn: বিমাদাবি Approve/Reject হওয়ার পর শাখায় প্রাপ্ত বিমাদাবির সকল ডকুমেন্টসসহ Approval/Rejection
+  question_bn: বিমাদাবি অনুমোদন বা বাতিল হওয়ার পর শাখায় প্রাপ্ত বিমাদাবির সকল ডকুমেন্টসসহ অনুমোদন/বাতিল
     সংক্রান্ত ই-মেইলের কপি কে সংরক্ষণ করবেন?
   question_en: After an insurance claim is approved or rejected, who keeps a copy of the approval/rejection
     email together with all the claim documents received at the branch?

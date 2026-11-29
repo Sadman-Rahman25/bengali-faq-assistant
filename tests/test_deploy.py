@@ -155,12 +155,16 @@ def _page(case, lang, dev=False):
 
 def test_a_rate_limit_is_one_plain_sentence_in_both_languages():
     import app
+    # the embedder's limit has its own sentence: matching a checked answer
+    # needs the embedder too, so it points to the FAQ tab (2026-11-29)
+    key = {"groq": "limit_reached", "budget": "limit_reached",
+           "gemini": "limit_embedder"}
     for case in ("groq", "gemini", "budget"):
         for lang in ("en", "bn"):
             for dev in (False, True):
                 md = _page(case, lang, dev)
                 for both in ("en", "bn"):
-                    assert app.t("limit_reached", both) in md, (case, lang)
+                    assert app.t(key[case], both) in md, (case, lang)
                 for raw in ("429", "RESOURCE_EXHAUSTED", "RateLimitError",
                             "REFUSING"):
                     assert raw not in md, (case, lang, dev, raw)

@@ -393,11 +393,18 @@ STRINGS = {
     # actionable; a 429 is not. Formerly EMBEDDER_DOWN_BN.
     # A PROVIDER'S RATE LIMIT (app.rate_limited) or the day's token budget.
     # Shown in both languages at once, never with the provider's text.
+    # The model's limit, and the fallback's too (app.FALLBACK_MODELS): the
+    # reviewed answers still match, so they still work (2026-11-29)
     "limit_reached": {
-        "en": ("No answer. The service has reached its daily limit. Please "
-               "try again later."),
-        "bn": ("উত্তর নেই। সেবাটি আজকের সীমায় পৌঁছে গেছে। পরে আবার চেষ্টা "
-               "করুন।")},
+        "en": "Live answers are paused for now; checked FAQ answers still work.",
+        "bn": ("লাইভ উত্তর আপাতত বন্ধ আছে; যাচাই করা উত্তরগুলো আগের মতোই "
+               "পাওয়া যাবে।")},
+    # The EMBEDDER's limit: matching a reviewed answer needs it too, so the
+    # FAQ tab is where the checked answers are
+    "limit_embedder": {
+        "en": "Answers are paused for now. The checked answers are on the FAQ tab.",
+        "bn": ("উত্তর আপাতত বন্ধ আছে। যাচাই করা উত্তরগুলো প্রশ্নোত্তর ট্যাবে "
+               "পাওয়া যাবে।")},
     "embedder_down": {
         "en": ("The service cannot be used at the moment. Please try again "
                "in a little while."),

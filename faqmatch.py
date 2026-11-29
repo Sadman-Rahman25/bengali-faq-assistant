@@ -54,6 +54,7 @@ English is not approved.
 """
 import argparse
 import csv
+import functools
 import hashlib
 import io
 import re
@@ -284,13 +285,52 @@ def match(question, qv, model, rows=None, threshold=THRESHOLD):
 # questions and none of the 12 English ones).
 _BANGLISH = set(_STOP_BANGLISH.split()) | set("""koto kivabe kibhabe keno kobe
 kothay kon ke kara kader er ar na korbo korte kori korle lage lagbe dite dibe
-pabo pabe jonno""".split())
+pabo pabe jonno somporke jante chai bolen bolun kemon ajke""".split())
 
 
 def is_banglish(question):
+    """Bengali in Latin letters: an asking or grammar word in Banglish, or
+    -- a terse question with no English one -- a product's or programme's
+    Banglish name. "Progoti genarel loan?" has no asking word at all and was
+    taken for English, so the Bangla interface answered it in English
+    (answer sweep X-01, 2026-11-29). "What is the Progoti loan?" stays
+    English: it has English words of its own."""
     q = question or ""
-    return not _BN.search(q) and any(
-        w.lower() in _BANGLISH for w in re.findall(r"[A-Za-z]+", q))
+    if _BN.search(q):
+        return False
+    words = [w.lower() for w in re.findall(r"[A-Za-z]+", q)]
+    if any(w in _BANGLISH for w in words):
+        return True
+    return (not any(w in _STOP_EN.split() for w in words)
+            and any(w in _banglish_names() for w in words))
+
+
+# English words inside the Banglish names (Wash Loan, Money Plant ...):
+# a question made of them alone is English
+_NOT_BANGLISH = set("""loan loans service charge premium approve tk wash
+migration remittance agribusiness refinance rescheduled money plant fire
+safety insurance general""".split())
+
+
+@functools.lru_cache(maxsize=1)
+def _banglish_names():
+    """The products' and programmes' names as officers type them in Latin
+    letters -- registry.products.csv name_banglish, productmatch's one-word
+    programme names (Dabi, Progoti) -- and embed's Banglish words, less the
+    English among them. Read from the owners, never typed (CONVENTIONS rule
+    2). -> set"""
+    import embed
+    import productmatch as pm
+    import registry
+    words = set(embed.BANGLISH)
+    for _bn, aliases in pm.PROGRAMME_NAMES.values():
+        words |= {a.strip().lower() for a in aliases.split(";")
+                  if a.strip().isascii() and a.strip().isalpha()
+                  and not a.strip().isupper()}
+    for p in registry.load().products:
+        words |= {w.lower() for w in re.findall(r"[A-Za-z]+",
+                                                p.get("name_banglish") or "")}
+    return words - _NOT_BANGLISH - set(_STOP_EN.split())
 
 
 def answer_lang(question, ui_lang):

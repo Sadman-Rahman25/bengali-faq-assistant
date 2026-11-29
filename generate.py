@@ -119,6 +119,9 @@ SYSTEM_PROMPT = """You answer questions about BRAC microfinance operation manual
 13. Copy every figure exactly as the context gives it, and write amounts as
    people say them: "২৫ হাজার", never "০.২৫ লক্ষ"; "Tk 25,000", never
    "0.25 lakh". Use the context's own word, লক্ষ or লাখ.
+14. Give each savings the name the context gives it. The compulsory
+   general savings (বাধ্যতামূলক সাধারণ সঞ্চয়) is not the regular savings
+   (নিয়মিত সঞ্চয়): never call one by the other's name, in either language.
 
 End your reply with a line:
 CITATIONS: <manual_id> §<clause>; <manual_id> §<clause>
@@ -136,6 +139,10 @@ If you cannot answer, write CITATIONS: none
 #   the prompt is a figure the model can repeat (rule 4's notes). It names
 #   the header in BOTH languages: with only the Bengali one, an English
 #   question was answered wholly in Bengali (X-02, 2026-11-29).
+# Rule 14 (2026-11-29) -- prevents: one savings sold under another's name.
+#   X-01's English answer called the 2% বাধ্যতামূলক সাধারণ সঞ্চয়
+#   "mandatory regular savings", beside a table of the real regular savings
+#   (নিয়মিত সঞ্চয়) -- two different deposits under one name.
 #
 # Rule 1 -- prevents: fluent invention. The whole failure mode this project
 #   is built around. An officer cannot tell an invented premium from a quoted
@@ -981,7 +988,12 @@ def _gemini_models(key):
     """Listed models that support generateContent, Lite excluded, in
     preference order first and then whatever else the key can see."""
     from google import genai
-    client = genai.Client(api_key=key)
+    from google.genai import types
+    # the app's request bound (configure timeout_s), as Groq honours it: as
+    # the web path's fallback this answers an officer who is waiting
+    t = _STATE.get("timeout_s")
+    client = genai.Client(api_key=key, http_options=(
+        types.HttpOptions(timeout=int(t * 1000)) if t else None))
     listed = []
     for m in client.models.list():
         acts = getattr(m, "supported_actions", None) or []
@@ -1024,7 +1036,8 @@ def _gemini_complete(system, user, cache_system, key, state):
     if not models:
         raise ProviderError("no listed model supports generateContent")
 
-    retries = 0
+    retries, waited = 0, 0.0
+    budget = _STATE.get("wait_budget_s")
     tried = []
     for model in models:
         for attempt in range(MAX_ATTEMPTS):
@@ -1051,9 +1064,15 @@ def _gemini_complete(system, user, cache_system, key, state):
                 }
             except Exception as e:                       # noqa: BLE001
                 st = _status_of(e)
-                if _retryable(e, st) and attempt < MAX_ATTEMPTS - 1:
+                nap = _sleep_for(attempt)
+                # a day's quota is not retried, and the wait stays within
+                # the caller's budget (configure wait_budget_s), as on Groq
+                if (_retryable(e, st) and not _daily_limit(e)
+                        and attempt < MAX_ATTEMPTS - 1
+                        and (budget is None or waited + nap <= budget)):
                     retries += 1
-                    time.sleep(_sleep_for(attempt))
+                    time.sleep(nap)
+                    waited += nap
                     continue
                 tried.append({"model": model, "status": st,
                               "error": type(e).__name__, "detail": str(e)[:160]})
@@ -1321,7 +1340,7 @@ def configure(provider, pin_model=None, timeout_s=None, wait_budget_s=None):
     timeout_s bounds each request; wait_budget_s bounds the seconds one call
     may spend waiting out rate limits. Both None for a batch run, which can
     afford to wait; the app sets both, because a field officer cannot
-    (BUG-13). Groq honours them; other backends ignore them.
+    (BUG-13). Groq and Gemini honour them; the others ignore them.
     """
     if provider not in _BACKENDS:
         raise ProviderError(f"unknown provider {provider!r}; "
@@ -2381,12 +2400,12 @@ def canary_selftest(verbose=True):
         if verbose:
             print(f"  canary forbidden_overbroad  NOT BUILDABLE: {e}")
 
-    n_rules = sum(1 for i in range(1, 14)
+    n_rules = sum(1 for i in range(1, 15)
                   if f"\n{i}. " in SYSTEM_PROMPT)
-    ok2 = n_rules == 13
+    ok2 = n_rules == 14
     ok &= ok2
     if verbose:
-        print(f"  canary prompt_rules         {n_rules} of 13 numbered rules "
+        print(f"  canary prompt_rules         {n_rules} of 14 numbered rules "
               f"present  [{'PASS' if ok2 else 'FAIL'}]")
 
     real = []

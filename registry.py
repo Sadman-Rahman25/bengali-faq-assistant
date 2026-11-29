@@ -167,6 +167,27 @@ def _states_status(sentence):
             or bool(_availability(sentence)))
 
 
+def _without_claims(answer, products, reg):
+    """The answer without each sentence that names one of `products` and
+    says it can be given, taken or had now (claims_available). Only those:
+    "প্রগতি সাধারণ লোন চালু আছে" beside a suspended product stays. A list
+    item keeps its marker. -> str"""
+    from gold_eval import _LIST_ITEM
+    lines = []
+    for line in (answer or "").split("\n"):
+        m = _LIST_ITEM.match(line)
+        mark, body = (m.group(0), line[m.end():]) if m else ("", line)
+        said = [s for s in _SENTENCE_END.split(body.strip()) if s.strip()]
+        kept = [s for s in said if not (
+            claims_available(s)
+            and any(p in products for p in reg.products_named(s)))]
+        if len(kept) == len(said):
+            lines.append(line)
+        elif kept:
+            lines.append(mark + " ".join(kept))
+    return "\n".join(lines)
+
+
 def said_once(answer):
     """The model's answer about a product with a status note, without the
     sentences its note already says: the status, said again (the system
@@ -1242,6 +1263,23 @@ def apply_rules(question, answer, citations=(), chunks=(), reg=None,
 
     # -- rule 1: the status sentence leads
     named = reg.products_named(question)
+    # ...for a SUSPENDED product the ANSWER names too (2026-11-29): asked
+    # about Progoti's regular savings, the model listed গতি লোন's beside the
+    # others, as if it could be given (answer sweep X-02). Its status line,
+    # or its note, leads; a sentence saying it can be had now goes.
+    in_answer = [] if abstained or not answer else [
+        p for p in reg.products_named(answer)
+        if p["status"] == "suspended" and p not in named]
+    if in_answer:
+        meta["suspended_in_answer"] = [p["product_id"] for p in in_answer]
+        # suspended first, as products_named orders them: the answer STARTS
+        # with what cannot be given
+        named = sorted(named + in_answer, key=lambda p: p["status"] != "suspended")
+        kept = _without_claims(answer, in_answer, reg)
+        if kept != answer:
+            meta["rules_fired"].append("1:status_contradicted")
+            meta["claims_dropped_original"] = answer
+            answer = kept
     if named:
         meta["rules_fired"].append("1:product_status")
         meta["products"] = [p["product_id"] for p in named]
@@ -1251,10 +1289,18 @@ def apply_rules(question, answer, citations=(), chunks=(), reg=None,
         # its status line as well, nor by the model (said_once).
         noted = [p for p in named if (p.get("status_note_bn") or "").strip()]
         rlang = reply_lang(question, "" if abstained else answer, lang)
-        parts += [status_line(p, rlang) for p in named
-                  if p["status_line_bn"] and p not in noted]
-        parts += status_notes(question, named, "" if abstained else answer,
-                              lang)
+        # each product's note, or else its line, in `named` order: the
+        # suspended first, so the answer starts with what cannot be given
+        for p in named:
+            if p in noted:
+                parts += status_notes(question, [p],
+                                      "" if abstained else answer, lang)
+            elif p["status_line_bn"]:
+                parts.append(status_line(p, rlang))
+        # a line that leads is not said again below it, word for word
+        for line in parts:
+            if line and answer and line in answer:
+                answer = answer.replace(line, "", 1).strip()
         # THE MODEL MUST NOT CONTRADICT A STATUS NOTE. The manuals still list
         # a suspended product as active, so a model reading them can say it
         # "can be given now" under the note that says it cannot. said_once

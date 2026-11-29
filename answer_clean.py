@@ -75,7 +75,11 @@ _LATIN_NUM = re.compile(r"(?:[A-Za-z_][A-Za-z_]*-?)[0-9][0-9]*")
 # from the changelog (D-20261126T054500489557Z).
 SPELLING = (("স্বাধীণ", "স্বাধীন"),  # noqa: C2 spelling fix, never a matcher
             ("ফরম(?!া)", "ফর্ম"),
-            ("গবাদিপ্রাণী", "গবাদিপ্রাণি"))  # noqa: C2 spelling fix, never a matcher
+            ("গবাদিপ্রাণী", "গবাদিপ্রাণি"),  # noqa: C2 spelling fix, never a matcher
+            # the model's misspellings of product names (answer sweep,
+            # 2026-11-29: L-03, and "sadhin" taken from a Banglish question)
+            ("প্রোগতি", "প্রগতি"),  # noqa: C2 spelling fix, never a matcher
+            ("সদহিন", "স্বাধীন"))  # noqa: C2 spelling fix, never a matcher
 
 # isolated English words in a Bangla line (the model's usual slips)
 GLOSSARY_BN = (
@@ -376,11 +380,23 @@ def values(text):
             for v in vs}
 
 
+# ONE AMOUNT IN TWO PARTS, as natural() writes it: "১ লক্ষ ৫০ হাজার",
+# "1 lakh 50,000" -- the clause's ১.৫ লক্ষ, not ১ লক্ষ and ৫০ হাজার apart
+_COMPOUND = re.compile(
+    r"(?P<a>%s)\s*(?:লক্ষ|লাখ|lakh)\s+(?:(?P<k>%s)\s*(?:হাজার|thousand)"
+    r"|(?P<n>[0-9]{1,2},[0-9]{3}))(?![0-9০-৯]|,[0-9])" % (NUM, NUM), re.IGNORECASE)
+
+
 def figures(line):
     """[(figure text, {acceptable values})] in one answer line."""
     line = _LIST_MARK.sub(" ", _LATIN_NUM.sub(" ", _CLAUSE_NO.sub(
         " ", _CITE.sub(" ", line))))
     out = []
+    for m in _COMPOUND.finditer(line):
+        v = _num(m.group("a")) * 1e5 + (_num(m.group("k")) * 1e3
+                                         if m.group("k") else _num(m.group("n")))
+        out.append((m.group(0), {round(v, 6)}))
+    line = _COMPOUND.sub(" ", line)
     rx = re.compile(r"(?P<a>%s)(?:\s*(?P<am>%s))?(?:(?P<sep>\s*(?:%s)\s*)"
                     r"(?P<b>%s)(?:\s*(?P<bm>%s))?)?" % (NUM, MULT, _DASH, NUM,
                                                         MULT), re.IGNORECASE)

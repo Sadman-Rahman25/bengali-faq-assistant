@@ -426,7 +426,8 @@ def fixture(args):
         cite = (r["citations"] or [""])[0]
         out = ac.clean(raw, r["lang"], clauses, cite)[0]
         rec = {"id": f'{r["id"]}/{r["variant"]}', "lang": r["lang"],
-               "ui_lang": r["ui_lang"], "raw": raw, "cite": cite,
+               "ui_lang": r["ui_lang"], "question": r["question"],
+               "raw": raw, "cite": cite,
                "clauses": clauses, "shown": shown,
                "meta": r["meta"], "relevant": _relevant(r)}
         rec["known"] = sorted({c for c, _d in answer_audit.problems(

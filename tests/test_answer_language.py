@@ -123,6 +123,34 @@ def test_the_model_is_told_for_banglish():
         generate.complete_guarded = real
 
 
+def test_a_terse_banglish_question_follows_the_interface():
+    """"Progoti genarel loan?" has no Banglish asking word and was read as
+    English: the Bangla interface answered it in English (answer sweep
+    X-01, 2026-11-29). A product's Banglish name with no English word of
+    its own makes it Banglish; an English sentence naming it stays English.
+    The name is read from productmatch, not typed (Convention 2)."""
+    import csv
+    import faqmatch
+    import productmatch as pm
+    prog = [a.strip() for a in pm.PROGRAMME_NAMES["progoti"][1].split(";")
+            if a.strip().isascii()][0]
+    terse = f"{prog} genarel loan?"
+    assert faqmatch.is_banglish(terse)
+    assert (faqmatch.answer_lang(terse, "bn"),
+            faqmatch.answer_lang(terse, "en")) == ("bn", "en")
+    english = f"What is the {prog} loan?"
+    assert not faqmatch.is_banglish(english)
+    assert faqmatch.answer_lang(english, "bn") == "en"
+    assert not faqmatch.is_banglish("Regular savings minimum?")
+    # no English test question turns Banglish, no Banglish one stops being
+    with open(ROOT / "data/faq/match_tests.csv", encoding="utf-8") as fh:
+        rows = list(csv.DictReader(fh))
+    assert not [r["query"] for r in rows if r["kind"] == "english"
+                and faqmatch.is_banglish(r["query"])]
+    assert not [r["query"] for r in rows if r["kind"] == "banglish"
+                and not faqmatch.is_banglish(r["query"])]
+
+
 def _plain_product():
     """An active product with no status note: its status line shows."""
     import registry

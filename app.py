@@ -191,6 +191,30 @@ DEMO_CORPUS_REASON = (
     "decision is still pending and this override does not settle it"
 )
 
+# THE FALLBACK (2026-11-29). When Groq refuses for its rate or its day's
+# quota -- or the token ledger says today's budget is spent -- the same
+# question goes to Gemini, if a GEMINI_API_KEY is set (the embedder's key).
+# Only these models, in this order: the two measured CLEAN on the rule-4
+# trap (generate.py's notes: gemini-3.5-flash 3/3, gemini-flash-latest 1/1),
+# never the two that leaked figures (gemini-2.5-flash, -3-flash-preview).
+# A model the key cannot list is skipped. Cerebras has no backend: its key
+# answered 402 payment_required, no free tier (generate.py's notes).
+# With no key, or Gemini refusing too, the page says live answers are
+# paused and the checked answers still work (limit_reached).
+FALLBACK_PROVIDER = "gemini"
+FALLBACK_MODELS = ("gemini-3.5-flash", "gemini-flash-latest")
+# ITS OWN REQUEST BOUND. At the page's 20s both models ran out of time on a
+# real question (504 DEADLINE_EXCEEDED, 2026-11-29): Gemini thinks before it
+# answers. 45s is a guess, not a measurement. A timeout ends the fallback:
+# a second model would make the officer wait as long again.
+FALLBACK_TIMEOUT_S = 45
+FALLBACK_CORPUS_REASON = (
+    "streamlit demo fallback: when groq is rate-limited, real Dabi/Progoti "
+    "manual chunks are sent to the gemini free tier, which may use inputs "
+    "for training; the data-protection decision is still pending and this "
+    "override does not settle it"
+)
+
 OUT = Path("out")
 DEMO_RETRIEVED = OUT / "demo_retrieved.jsonl"   # the context of the last query
 DEMO_ANSWERS = OUT / "demo_answers.jsonl"
@@ -801,21 +825,31 @@ def ask(question):
         notes = []
         ok, budget_msg = generate.tpd_preflight(
             PROVIDER, MODEL, [row], out=notes.append)
-        if not ok:
-            return {"id": qid, "chunks": chunks, "error": budget_msg,
-                    "budget": budget_msg, "limit": True}
     else:
+        ok = True
         budget_msg = (f"no provider call: top fused {top:.4f} is below the "
                       f"floor of {FLOOR}, so nothing counts against today's "
                       f"budget")
 
-    generate.configure(PROVIDER, MODEL, timeout_s=EXTERNAL_TIMEOUT_S,
-                       wait_budget_s=RATE_LIMIT_WAIT_S)
-    try:
-        answer, meta = generate.answer_one(row, FLOOR, glossary=GLOSSARY)
-    except generate.ProviderError as e:
-        return {"id": qid, "chunks": chunks, "error": str(e),
-                "limit": rate_limited(e)}
+    answer = None
+    if ok:
+        generate.configure(PROVIDER, MODEL, timeout_s=EXTERNAL_TIMEOUT_S,
+                           wait_budget_s=RATE_LIMIT_WAIT_S)
+        try:
+            answer, meta = generate.answer_one(row, FLOOR, glossary=GLOSSARY)
+        except generate.ProviderError as e:
+            if not rate_limited(e):
+                return {"id": qid, "chunks": chunks, "error": str(e)}
+            budget_msg = str(e)
+    if answer is None:
+        # Groq refused for its rate or its quota: the fallback, or the page
+        # says live answers are paused (limit_reached)
+        answer, meta = fallback_answer(row, budget_msg)
+        if answer is None:
+            return {"id": qid, "chunks": chunks, "error": budget_msg,
+                    "budget": budget_msg, "limit": True,
+                    "fallback_tried": meta}
+        guard = meta.pop("fallback_guard")
 
     if POST_FILTER and gold is not None:
         answer, fmeta = generate.post_filter(answer, gold, fb)
@@ -846,6 +880,43 @@ def ask(question):
     return {"id": qid, "answer": answer, "meta": meta, "chunks": chunks,
             "guard": guard, "budget": budget_msg,
             "gold_id": (gold or {}).get("id")}
+
+
+_TIMED_OUT = re.compile(r"DEADLINE_EXCEEDED|'status': 504|timed? ?out", re.I)
+
+
+def fallback_answer(row, why):
+    """The question to FALLBACK_PROVIDER, its models in order, after Groq
+    refused for its rate or quota. -> (answer, meta), or (None, [what was
+    tried]) when there is no key or every model refused too. Never raises:
+    the caller shows the plain "live answers are paused" card."""
+    try:
+        generate.load_key(FALLBACK_PROVIDER)
+    except generate.ProviderError:          # MissingKey: no fallback here
+        return None, ["no %s key" % FALLBACK_PROVIDER]
+    try:
+        guard = generate.check_corpus_guard(DEMO_RETRIEVED, FALLBACK_PROVIDER,
+                                            FALLBACK_CORPUS_REASON)
+    except generate.ProviderError as e:
+        return None, [str(e)[:200]]
+    tried = []
+    for model in FALLBACK_MODELS:
+        generate.configure(FALLBACK_PROVIDER, model,
+                           timeout_s=FALLBACK_TIMEOUT_S,
+                           wait_budget_s=RATE_LIMIT_WAIT_S)
+        try:
+            answer, meta = generate.answer_one(row, FLOOR, glossary=GLOSSARY)
+        except generate.ProviderError as e:
+            tried.append(f"{model}: {str(e)[:160]}")
+            if _TIMED_OUT.search(str(e)):
+                break
+            continue
+        meta["fallback"] = {"from": f"{PROVIDER}:{MODEL}",
+                            "to": f"{FALLBACK_PROVIDER}:{model}",
+                            "why": (why or "")[:200], "tried": tried}
+        meta["fallback_guard"] = guard
+        return answer, meta
+    return None, tried
 
 
 def crashed(question, exc):
@@ -1394,10 +1465,12 @@ def render_ask(lang):
         # the other one. Not an abstention: nothing was decided about the
         # question.
         other = "bn" if lang == "en" else "en"
+        key = ("limit_embedder" if result.get("infra") == "embedder"
+               else "limit_reached")
         body.append(
-            f'<div class="bfa-answer-en"><b>{esc(t("limit_reached", lang))}'
+            f'<div class="bfa-answer-en"><b>{esc(t(key, lang))}'
             f'</b></div><div class="bfa-answer-en">'
-            f'{esc(t("limit_reached", other))}</div>')
+            f'{esc(t(key, other))}</div>')
     elif result.get("infra") == "embedder":
         # THE HOSTED EMBEDDER IS DOWN OR THE DAY'S QUOTA IS SPENT. One
         # sentence the reader can act on -- "try again in a while" -- and the

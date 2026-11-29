@@ -40,8 +40,11 @@ def test_answers_stay_inside_their_block_and_keep_breaks():
     for a in answers:
         markup = ui_parts.answer_html(a)
         assert not _outside_html(markup), a[:60]
-        units = sum(markup.count(tag) for tag in ("<br>", "<p>", "<li"))
-        lines = sum(1 for ln in a.splitlines() if ln.strip())
+        # a table row is a unit too; its "|---|" rule is no line of text
+        units = sum(markup.count(tag) for tag in ("<br>", "<p>", "<li",
+                                                  "<tr"))
+        lines = sum(1 for ln in a.splitlines() if ln.strip()
+                    and not ui_parts._TABLE_RULE.match(ln))
         assert units >= lines, (a[:60], units, lines)
 
 

@@ -90,7 +90,9 @@ def test_decimal_lakh():
     assert clean("০.২৫–৩ লক্ষ টাকা", "bn") == "২৫ হাজার থেকে ৩ লক্ষ টাকা"
     assert clean("from 0.25 lakh to 3 lakh", "en") == "from 25,000 to 3 lakh"
     assert clean("Tk 25 thousand – 3 lakh", "en") == "Tk 25,000–3 lakh"
-    big = CLAUSE + " ১ লক্ষ ৫০ হাজার"
+    # the clause says ১.৫ লক্ষ only: "১ লক্ষ ৫০ হাজার" is one figure, its
+    # value, not ১ লক্ষ and ৫০ হাজার (each absent) taking the line with it
+    big = CLAUSE + " লোন ১.৫ লক্ষ হলে"
     assert clean("১.৫ লক্ষ টাকা", "bn", big) == "১ লক্ষ ৫০ হাজার টাকা"
     assert clean("Tk 1.5 lakh", "en", big) == "Tk 1 lakh 50,000"
     lakh = CLAUSE.replace("লক্ষ", "লাখ")
@@ -124,8 +126,17 @@ def test_known_misspellings():
     # the words from the table itself, not typed (CONVENTIONS rule 2)
     for wrong, right in ac.SPELLING:
         w = wrong.split("(")[0]
-        assert clean(f"ম্যানুয়ালে {w}ে লেখা", "bn") == f"ম্যানুয়ালে {right}ে লেখা"
+        assert clean(f"ম্যানুয়ালে {w} লেখা", "bn") == f"ম্যানুয়ালে {right} লেখা"
     assert clean("ফরমালিটি নয়", "bn") == "ফরমালিটি নয়"
+    # product names as the model misspelt them (answer sweep, 2026-11-29),
+    # each to the name productmatch and the registry hold
+    import productmatch as pm
+    import registry
+    prog = pm.PROGRAMME_NAMES["progoti"][0]
+    sadhin = next(p["name_bn"] for p in registry.load().products
+                  if p["product_id"] == "shadhin_loan").split()[0]
+    assert clean("প্রোগতি লোনের কিস্তি", "bn") == f"{prog} লোনের কিস্তি"
+    assert clean("সদহিন ঋণের কিস্তি", "bn") == f"{sadhin} ঋণের কিস্তি"
 
 
 def test_a_wrong_language_line_stays_whole():

@@ -1113,6 +1113,11 @@ def status_note(question, answer, row=None, lang_used=None):
     if row is not None:
         named += [p for p in noted_products(row["question_bn"])
                   if p not in named]
+    else:
+        # a live answer naming a suspended product leads with its note
+        # (registry rule 1, 2026-11-29): the box shows it there too
+        named += [p for p in noted_products(answer)
+                  if p not in named and p["status"] == "suspended"]
     if not named:
         return ""
     if lang_used:
