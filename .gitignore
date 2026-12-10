@@ -13,6 +13,8 @@ data/raw/
 # ...except blank forms the app offers for download (e.g. the travelling
 # bill in the FAQ). A form carries no manual text.
 !assets/forms/*.pdf
+# ...and the editable Word forms that replaced them (2026-12-10).
+!assets/forms/*.docx
 
 # generated artefacts: all regenerable from data/raw + the scripts, and they
 # change on every pipeline run. ~15MB if tracked.
