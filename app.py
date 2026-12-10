@@ -1895,14 +1895,28 @@ def render_faq(lang):
                        total=n(len(rows), lang)))
             st.markdown(f'<p class="bfa-count" aria-live="polite">'
                         f'{esc(shown)}</p>', unsafe_allow_html=True)
-            for cat in faq.CATEGORIES:
-                items = [(r, v) for r, v in views if r["category"] == cat]
-                if not items:
-                    continue
+            # THE HEADING NAMES THE PILL THAT IS ON (2026-12-10). It used
+            # to be the first topic in the list, so Forms showed
+            # "Procedures" and All, Dabi and Progoti showed "Loans".
+            # All, Dabi and Progoti span several topics: under the pill's
+            # heading, each topic gets a small subheading. A topic pill or
+            # Forms is one flat list under its own name.
+            if views:
                 st.markdown(f'<h2 class="bfa-h2 bfa-sec sm faq">'
-                            f'{esc(t(f"faq_cat_{cat}", lang))}</h2>',
-                            unsafe_allow_html=True)
-                for r, v in items:
+                            f'{esc(ui_parts.faq_list_heading(pick, lang))}'
+                            '</h2>', unsafe_allow_html=True)
+            if pick in ("all", None, *ui_parts.PROGRAMMES):
+                for cat in faq.CATEGORIES:
+                    items = [(r, v) for r, v in views if r["category"] == cat]
+                    if not items:
+                        continue
+                    st.markdown(f'<h3 class="bfa-faq-topic">'
+                                f'{esc(t(f"faq_cat_{cat}", lang))}</h3>',
+                                unsafe_allow_html=True)
+                    for r, v in items:
+                        render_faq_item(v, lang, r)
+            else:
+                for r, v in views:
                     render_faq_item(v, lang, r)
         ui_parts.faq_end(lang)
 

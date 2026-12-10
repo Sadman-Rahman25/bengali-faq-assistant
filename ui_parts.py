@@ -1039,6 +1039,14 @@ def faq_band_html(n, lang, pick=None):
                  app.faq_photo_html(lang))
 
 
+def faq_list_heading(pick, lang):
+    """The heading over the FAQ list: the pill that is on, without its
+    count -- "All questions", "Dabi", "Loans", "Forms". -> str"""
+    if pick in (None, "all"):
+        return t("faq_list_all", lang)
+    return faq_filter_label(pick, lang)
+
+
 def faq_filters(rows):
     """The filter pills' option keys: All, the programmes, the topics the
     reviewed answers actually have, and Forms where an answer carries

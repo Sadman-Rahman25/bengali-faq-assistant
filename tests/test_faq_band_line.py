@@ -41,3 +41,15 @@ def test_no_topic_pill_says_1_questions():
     for key in topics:
         text = _line(ui_parts.faq_band_html(1, "en", key))
         assert "1 questions" not in text, (key, text)
+
+
+@pytest.mark.parametrize("lang", ["en", "bn"])
+def test_the_list_heading_is_the_pill_that_is_on(lang):
+    # It used to be the first topic in the list: Forms showed "Procedures",
+    # and All, Dabi and Progoti showed "Loans" (reported 2026-12-10).
+    for key in ui_parts.faq_filters(ROWS):
+        head = ui_parts.faq_list_heading(key, lang)
+        if key == "all":
+            assert head == ui_parts.t("faq_list_all", lang)
+        else:
+            assert head == ui_parts.faq_filter_label(key, lang), (key, head)
