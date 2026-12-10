@@ -607,7 +607,7 @@ F-48,procedure,ট্রাভেলিং বিল (ভ্রমণ বিল)
 ৬. সামনের পাতায় যাতায়াতের সাব-টোটাল, পেছনের পাতার অন্যান্য খরচ এবং মোট বিল লিখুন; মোট টাকা কথায়ও লিখুন।
 ৭. আবেদনকারী হিসেবে স্বাক্ষর ও তারিখ দিন।
 ৮. অনুমোদনকারী কর্মকর্তা নাম, পদবি ও পিনসহ স্বাক্ষর করবেন। ম্যানুয়াল অনুযায়ী ভ্রমণ বিল অনুমোদন করেন সংশ্লিষ্ট তত্ত্বাবধায়ক।
-- ভ্রমণ বিল অনুমোদনের অনলাইন পদ্ধতি ই-অনুমোদন এখন পাইলট পর্যায়ে আছে; বর্তমানে কাজটি ম্যানুয়াল পদ্ধতিতে করা হয়।",dabi_2025 §9.1.5,approved,Pilot review: formatting,2026-11-29,"New. Steps 1-7 from the form (your text). Step 8 adds the approver and the E-Approval pilot from dabi/progoti §9.1.5 -- the manuals' only mention of travel bills. No rate, limit or deadline exists in either manual. Needs your review. Reviewer's edit 2026-10-26: step ৪ ""কোথা থেকে"" → ""কোথায় থেকে"" (single space).",f36ece8953924a212db77cd1f0e71ec4f246677fa8dda0ca4106acdffb6cf201,assets/forms/travelling_bill.docx,How is a travelling bill filled in?,"Travel or transport costs must be claimed on BRAC's set Travelling Bill form. The form can be downloaded from the button above.
+- ভ্রমণ বিল অনুমোদনের অনলাইন পদ্ধতি ই-অনুমোদন এখন পাইলট পর্যায়ে আছে; বর্তমানে কাজটি ম্যানুয়াল পদ্ধতিতে করা হয়।",dabi_2025 §9.1.5,approved,Pilot review,2026-12-10,"New. Steps 1-7 from the form (your text). Step 8 adds the approver and the E-Approval pilot from dabi/progoti §9.1.5 -- the manuals' only mention of travel bills. No rate, limit or deadline exists in either manual. Needs your review. Reviewer's edit 2026-10-26: step ৪ ""কোথা থেকে"" → ""কোথায় থেকে"" (single space).",19ec09a227a9f811b99e3fe40d5f4f5d8875a7a6ad7bca31fd87e07c09267eab,assets/forms/travelling_bill.docx,How is a travelling bill filled in?,"Travel or transport costs must be claimed on BRAC's set Travelling Bill form. The form can be downloaded from the button above.
 1. At the top of the form, write the name of the office/area/centre/project.
 2. Write your name, PIN, designation and mobile number.
 3. In the boxes on the right, write the project code, budget code and amount — up to three codes; the total below.
@@ -616,4 +616,4 @@ F-48,procedure,ট্রাভেলিং বিল (ভ্রমণ বিল)
 6. On the front page, write the travel sub-total, the other expenses from the back page and the total bill; also write the total amount in words.
 7. Sign and date as the applicant.
 8. The approving officer will sign with their name, designation and PIN. According to the manual, travel bills are approved by the relevant supervisor.
-- The online route for approving travel bills, E-Approval, is now being piloted; at present the work is done manually.",approved,Pilot review: formatting,2026-11-29,21232b32c860fad0ac3dcb729678a1b1edb0046e98e6b6218854546aa7d01489
+- The online route for approving travel bills, E-Approval, is now being piloted; at present the work is done manually.",approved,Pilot review,2026-12-10,3a52077f357ecb542c2798a58b81c08bc7438e589e7b2d476b70d6f9dc573232
