@@ -146,6 +146,16 @@ header[data-testid="stHeader"] { display: none; }
     gap: 10px !important; padding-right: var(--edge);
     pointer-events: none; }
 .st-key-prefs > * { pointer-events: auto; }
+/* The theme's colour roles (app.theme_switch): a <style> applies wherever
+   it sits, so its container takes no room. */
+.st-key-theme_roles { display: none !important; }
+/* The theme button is a fragment (app.theme_switch): a block of its own
+   inside the row. It is only as wide as the button, and has no gap, so the
+   row looks as it did. */
+.st-key-prefs > [data-testid="stLayoutWrapper"] {
+    flex: 0 0 auto !important; width: auto !important; }
+.st-key-prefs > [data-testid="stLayoutWrapper"] > [data-testid="stVerticalBlock"] {
+    gap: 0 !important; width: auto !important; }
 /* THE LANGUAGE: one pill, no border -- glass on the band; the chosen
    language a white segment in the band's colour. Bangla first. */
 .st-key-prefs [role="radiogroup"] { gap: 0 !important; padding: 3px;
@@ -1183,8 +1193,6 @@ details:not([open]) [data-testid="stExpanderDetails"] { display: none; }
   .st-key-prefs { top: 0; height: var(--head-h) !important;
       padding: 0 var(--g) !important; justify-content: flex-end !important; }
   .st-key-prefs button[role="radio"] { min-height: 38px !important; padding: 0 12px !important; }
-  .st-key-prefs button[role="radio"]:last-child p { font-size: 0 !important; }
-  .st-key-prefs button[role="radio"]:last-child p::after { content: "EN"; font-size: 14px; }
   [data-testid="stMain"] [class*="st-key-theme_to_"] button {
       width: 44px; height: 44px; min-height: 44px !important; }
   /* THE NAV: a bottom tab bar with icons; the open page in a pink pill.

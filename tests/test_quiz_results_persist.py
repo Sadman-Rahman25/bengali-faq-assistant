@@ -113,7 +113,7 @@ def test_score_and_answers_survive_tab_language_and_theme():
     at.run()
     _check(at, "en", q2, picks, "after the Ask tab and back")
 
-    at.button_group(key="lang").set_value("bn").run()
+    at.button_group(key="lang_w").set_value("bn").run()
     _check(at, "bn", q2, picks, "after the switch to Bangla")
 
     at.button(key="theme_to_dark").click().run()

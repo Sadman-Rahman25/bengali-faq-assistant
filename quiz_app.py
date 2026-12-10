@@ -353,8 +353,8 @@ def main():
                        layout="wide", initial_sidebar_state="collapsed")
     app.render_prefs(lang)
     lang, theme = app.current_lang(), app.current_theme()
-    st.markdown(app.ui_theme.page_style(theme, lang, "band"),
-                unsafe_allow_html=True)
+    # the theme's roles are drawn by render_prefs (app.theme_switch)
+    st.markdown(app.ui_theme.static_style(), unsafe_allow_html=True)
     st.markdown(app.ui_parts.top_html(lang), unsafe_allow_html=True)
     render_quiz(lang)
 

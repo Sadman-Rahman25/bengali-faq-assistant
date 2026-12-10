@@ -1203,11 +1203,15 @@ def render_prefs(lang):
     A reload starts a new Streamlit session anyway, so session_state is
     exactly "for the session".
 
-    THE LANGUAGE SWITCH keeps key="lang": its labels ("English", "বাংলা")
-    are the same in both languages, so its stored label never goes stale.
+    THE LANGUAGE SWITCH reads BN / EN on the English page and বং / ইং on
+    the Bangla one (2026-12-09). Those labels change with the language, so
+    it is a keep_choice widget: the choice is "lang", the widget "lang_w".
     Bangla first (the mockup). required=True, because a segmented control
     otherwise deselects on a second click and leaves the page with no
     language at all.
+
+    THE THEME BUTTON IS A FRAGMENT (theme_switch, 2026-12-09); the language
+    switch is not, because a language change needs the whole page.
 
     THE THEME is one round button that switches to the other theme. The
     choice is stored as its key ("light", "dark") in st.session_state
@@ -1218,14 +1222,37 @@ def render_prefs(lang):
     st.session_state.setdefault("lang", ui_strings.DEFAULT_LANG)
     with st.container(key="prefs", horizontal=True,
                       horizontal_alignment="right", gap="small"):
+        # keep_choice: the labels are translated (BN/EN, বং/ইং), and
+        # Streamlit stores a choice by its label, so the choice lives in
+        # "lang" as its key and the widget is "lang_w".
         st.segmented_control(
             t("lang_label", lang), ("bn", "en"),
             format_func=lambda v: t(f"lang_{v}", lang),
-            required=True, key="lang", persist_state="session",
+            required=True,
+            key=keep_choice("lang", ui_strings.DEFAULT_LANG, ("bn", "en")),
+            on_change=choice_changed, args=("lang",),
             label_visibility="collapsed")
-        to = "dark" if current_theme() == "light" else "light"
-        st.button(t(f"theme_to_{to}", lang), key=f"theme_to_{to}",
-                  on_click=_set_theme, args=(to,))
+        theme_switch(lang)
+
+
+@st.fragment
+def theme_switch(lang):
+    """The theme button and the theme's colour roles: a FRAGMENT, so a
+    theme click reruns only this (2026-12-09). Nothing else on the page
+    depends on the theme in Python -- every colour is a CSS role -- so the
+    whole-page rerun a click used to cost (the tabs, 48 FAQ answers, the
+    quiz) bought nothing but lag. Inside the switches' row; theme.css keeps
+    the fragment's own block the size of the button."""
+    to = "dark" if current_theme() == "light" else "light"
+    st.button(t(f"theme_to_{to}", lang), key=f"theme_to_{to}",
+              on_click=_set_theme, args=(to,))
+    # The roles, drawn here so that the fragment that flips the theme also
+    # redraws the colours (ui_theme.theme_style). Their own container,
+    # hidden: a <style> applies wherever it sits.
+    with st.container(key="theme_roles"):
+        st.markdown(ui_theme.theme_style(current_theme(), lang,
+                                         ui_parts.view()),
+                    unsafe_allow_html=True)
 
 
 def _set_theme(theme):
@@ -1269,8 +1296,10 @@ def main():
                        layout="wide", initial_sidebar_state="collapsed")
     # DIRECTION B (ui_theme, assets/theme.css): the band or the white bar,
     # by the open tab and whether a question has been asked.
-    st.markdown(ui_theme.page_style(theme, lang, ui_parts.view()),
-                unsafe_allow_html=True)
+    # Two blocks: this one never changes; the theme's roles are drawn by
+    # theme_switch(), inside the fragment, so a theme click reruns only it.
+    # See ui_theme.theme_style.
+    st.markdown(ui_theme.static_style(), unsafe_allow_html=True)
     st.markdown(ui_parts.top_html(lang), unsafe_allow_html=True)
 
     # Corpus and evaluation figures: developer information only.
@@ -1826,8 +1855,13 @@ def render_faq(lang):
             return
         # DIRECTION B: the band (heading, count, photo), then a floating
         # search card with the filter pills, the list, and a way back to Ask.
-        st.markdown(ui_parts.faq_band_html(len(rows), lang),
-                    unsafe_allow_html=True)
+        # The pill's choice is already stored (choice_changed runs before
+        # the rerun), so the band can name the programme it shows.
+        pick = st.session_state.get("faq_filter")
+        prog = pick if pick in ui_parts.PROGRAMMES else None
+        st.markdown(ui_parts.faq_band_html(
+            sum(ui_parts.faq_keep(r, prog) for r in rows) if prog
+            else len(rows), lang, prog), unsafe_allow_html=True)
         with st.container(key="faq_search"):
             query = st.text_input(
                 t("faq_search_label", lang), key="faq_q",

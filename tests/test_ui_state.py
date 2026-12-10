@@ -71,7 +71,7 @@ def _app(d):
 
 
 def _switch(at, lang):
-    at.button_group(key="lang").set_value(lang).run()
+    at.button_group(key="lang_w").set_value(lang).run()
     assert not at.exception, at.exception
 
 

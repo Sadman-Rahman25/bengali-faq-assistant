@@ -51,8 +51,12 @@ STRINGS = {
 
     # ------------------------------------------------------------ switches
     "lang_label": {"en": "Language", "bn": "ভাষা"},
-    "lang_en": {"en": "English", "bn": "English"},
-    "lang_bn": {"en": "বাংলা", "bn": "বাংলা"},
+    # SHORT, IN THE PAGE'S OWN LANGUAGE (2026-12-09, asked for): BN / EN
+    # on the English page, বং / ইং on the Bangla one. The labels now differ
+    # by language, so the switch holds its choice by key (app.keep_choice),
+    # not by label.
+    "lang_en": {"en": "EN", "bn": "ইং"},
+    "lang_bn": {"en": "BN", "bn": "বং"},
     "theme_to_dark": {"en": "Switch to dark theme", "bn": "ডার্ক থিমে যান"},
     "theme_to_light": {"en": "Switch to light theme",
                        "bn": "লাইট থিমে যান"},
@@ -525,6 +529,11 @@ STRINGS = {
                "against the Dabi and Progoti manuals."),
         "bn": ("{n}টি উত্তর, প্রতিটি একজন মানুষ অপারেশন ম্যানুয়ালের সাথে "
                "মিলিয়ে দেখেছেন।")},
+    "faq_intro_prog": {
+        "en": ("The {n} questions about {prog}, each checked against the "
+               "{prog} manual."),
+        "bn": ("{prog} নিয়ে {n}টি উত্তর, প্রতিটি একজন মানুষ {prog} "
+               "ম্যানুয়ালের সাথে মিলিয়ে দেখেছেন।")},
     "faq_empty": {"en": "No reviewed answers yet.",
                   "bn": "এখনো কোনো যাচাই করা উত্তর নেই।"},
     "faq_cat_loan": {"en": "Loans", "bn": "ঋণ"},

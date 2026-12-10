@@ -81,7 +81,18 @@ def canary():
     return hit
 
 
+def _have(commit):
+    return subprocess.run(["git", "cat-file", "-e", commit + "^{commit}"],
+                          cwd=str(ROOT), capture_output=True).returncode == 0
+
+
 def test_canary_fires():
+    """Needs c45f294 in the history: a shallow clone, or a copy without
+    .git, does not have it. Skipped there -- it cannot fire, and that is not
+    a defect in the check (2026-12-10)."""
+    if not _have("c45f294"):
+        import pytest
+        pytest.skip("c45f294 is not in this checkout's history")
     assert canary()
 
 

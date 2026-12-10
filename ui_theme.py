@@ -285,16 +285,20 @@ def contrast(a, b):
     return (max(la, lb) + 0.05) / (min(la, lb) + 0.05)
 
 
-def root_vars(theme, lang, view="band"):
+def root_vars(theme, lang, view="band", lotus=True):
     """The :root block binding theme.css's roles to one theme, one
-    interface language and one header view. -> str"""
+    interface language and one header view. -> str
+
+    lotus=False leaves out --lotus, the one role that is the same in every
+    theme and language (a 3 KB image): static_style() carries it instead."""
     fonts = FONTS[FONT_SET]
     roles = dict(THEMES[theme])
     roles.update(VIEWS[view])
     roles.update(TYPE[lang])
     roles["font-head"] = fonts["head"]
     roles["font-text"] = fonts["text"]
-    roles["lotus"] = _lotus_mask()
+    if lotus:
+        roles["lotus"] = _lotus_mask()
     body = " ".join(f"--{k}: {v};" for k, v in roles.items())
     # color-scheme: the scrollbars, autofill and caret follow the theme.
     scheme = "dark" if theme == "dark" else "light"
@@ -311,6 +315,35 @@ def css():
     """assets/theme.css as it is on disk now. Read on every run (it is
     small), so a change shows on the next rerun without a restart."""
     return CSS_PATH.read_text(encoding="utf-8")
+
+
+def theme_style(theme, lang, view):
+    """THE PART OF THE STYLE THAT A SWITCH CHANGES: the roles bound to one
+    theme and language, about 3 KB. -> str
+
+    WHY THE STYLE IS TWO BLOCKS (2026-12-09). It was one <style> of ~96 KB:
+    the font @import, these roles and all of theme.css. A theme or language
+    switch changed a few hundred bytes of it, but Streamlit replaced the
+    whole element, so the browser dropped and re-parsed 96 KB of CSS,
+    re-ran the @import and restyled every element on every switch -- the
+    lag officers saw on the light/dark and BN/EN switches. Now this block
+    changes and static_style() never does: Streamlit sends an unchanged
+    element as unchanged, and the browser keeps the parsed stylesheet and
+    the loaded fonts. Drawn AFTER static_style() (inside app.theme_switch),
+    where root_vars used to come first; the order cannot matter, because no
+    custom property is defined in both blocks
+    (tests/test_style_split.py checks every theme, language and view)."""
+    return f"<style>{root_vars(theme, lang, view, lotus=False)}</style>"
+
+
+def static_style():
+    """THE PART THAT NEVER CHANGES within a deployment: the font @import,
+    the lotus and theme.css. Byte-identical across themes and languages, so
+    a switch leaves it alone. -> str"""
+    imp = FONTS[FONT_SET]["import"]
+    head = f"@import url('{imp}');\n" if imp else ""
+    return (f"<style>{head}:root {{ --lotus: {_lotus_mask()}; }}\n"
+            f"{css()}</style>")
 
 
 def page_style(theme, lang, view):

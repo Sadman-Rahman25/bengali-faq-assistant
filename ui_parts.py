@@ -1010,12 +1010,22 @@ def related(result, lang):
 
 
 # ------------------------------------------------------------------ FAQ
-def faq_band_html(n, lang):
+def faq_band_html(n, lang, prog=None):
     """The FAQ's hero: the heading and the count; the framed photo, tilted
-    -3 degrees; stars and the stitch rising behind the photo."""
+    -3 degrees; stars and the stitch rising behind the photo.
+
+    WITH A PROGRAMME PICKED (the Dabi or Progoti pill), the line names that
+    programme and counts its answers. It used to say "the 48 questions ...
+    the Dabi and Progoti manuals" whichever pill was on, so clicking Dabi
+    or Progoti changed the list but not the words above it (reported
+    2026-12-09)."""
     app = _app()
-    return _hero("faq", "tab_faq", esc(t("faq_heading", lang)),
-                 t("faq_intro", lang, n=app.n(n, lang)),
+    if prog in PROGRAMMES:
+        line = t("faq_intro_prog", lang, n=app.n(n, lang),
+                 prog=t(f"prog_{prog}", lang))
+    else:
+        line = t("faq_intro", lang, n=app.n(n, lang))
+    return _hero("faq", "tab_faq", esc(t("faq_heading", lang)), line,
                  app.faq_photo_html(lang))
 
 
