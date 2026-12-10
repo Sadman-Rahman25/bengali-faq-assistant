@@ -534,6 +534,18 @@ STRINGS = {
                "{prog} manual."),
         "bn": ("{prog} নিয়ে {n}টি উত্তর, প্রতিটি একজন মানুষ {prog} "
                "ম্যানুয়ালের সাথে মিলিয়ে দেখেছেন।")},
+    # A topic pill (Loans ... Forms): the topic and its count (2026-12-10).
+    # {topic} is the pill's own word, lower-cased in English.
+    "faq_intro_topic": {
+        "en": ("The {n} questions about {topic}, each checked against the "
+               "Dabi and Progoti manuals."),
+        "bn": ("{topic} নিয়ে {n}টি উত্তর, প্রতিটি একজন মানুষ অপারেশন "
+               "ম্যানুয়ালের সাথে মিলিয়ে দেখেছেন।")},
+    "faq_intro_topic_one": {
+        "en": ("The one question about {topic}, checked against the Dabi "
+               "and Progoti manuals."),
+        "bn": ("{topic} নিয়ে {n}টি উত্তর, একজন মানুষ অপারেশন ম্যানুয়ালের "
+               "সাথে মিলিয়ে দেখেছেন।")},
     "faq_empty": {"en": "No reviewed answers yet.",
                   "bn": "এখনো কোনো যাচাই করা উত্তর নেই।"},
     "faq_cat_loan": {"en": "Loans", "bn": "ঋণ"},

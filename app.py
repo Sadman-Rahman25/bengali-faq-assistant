@@ -1856,12 +1856,14 @@ def render_faq(lang):
         # DIRECTION B: the band (heading, count, photo), then a floating
         # search card with the filter pills, the list, and a way back to Ask.
         # The pill's choice is already stored (choice_changed runs before
-        # the rerun), so the band can name the programme it shows.
+        # the rerun), so the band can name what it shows: a programme or a
+        # topic, with that pill's count (the same faq_keep as the list).
         pick = st.session_state.get("faq_filter")
-        prog = pick if pick in ui_parts.PROGRAMMES else None
+        if pick not in ui_parts.faq_filters(rows):
+            pick = "all"
         st.markdown(ui_parts.faq_band_html(
-            sum(ui_parts.faq_keep(r, prog) for r in rows) if prog
-            else len(rows), lang, prog), unsafe_allow_html=True)
+            sum(ui_parts.faq_keep(r, pick) for r in rows), lang, pick),
+            unsafe_allow_html=True)
         with st.container(key="faq_search"):
             query = st.text_input(
                 t("faq_search_label", lang), key="faq_q",

@@ -1010,7 +1010,7 @@ def related(result, lang):
 
 
 # ------------------------------------------------------------------ FAQ
-def faq_band_html(n, lang, prog=None):
+def faq_band_html(n, lang, pick=None):
     """The FAQ's hero: the heading and the count; the framed photo, tilted
     -3 degrees; stars and the stitch rising behind the photo.
 
@@ -1018,11 +1018,21 @@ def faq_band_html(n, lang, prog=None):
     programme and counts its answers. It used to say "the 48 questions ...
     the Dabi and Progoti manuals" whichever pill was on, so clicking Dabi
     or Progoti changed the list but not the words above it (reported
-    2026-12-09)."""
+    2026-12-09).
+
+    WITH A TOPIC PICKED (Loans ... Forms), the line names the topic and
+    its count the same way; it stayed on the general line before
+    (reported 2026-12-10). One answer reads as one, not "1 questions"."""
     app = _app()
-    if prog in PROGRAMMES:
+    if pick in PROGRAMMES:
         line = t("faq_intro_prog", lang, n=app.n(n, lang),
-                 prog=t(f"prog_{prog}", lang))
+                 prog=t(f"prog_{pick}", lang))
+    elif pick and pick != "all":
+        topic = faq_filter_label(pick, lang)
+        if lang == "en":
+            topic = topic.lower()
+        key = "faq_intro_topic_one" if n == 1 else "faq_intro_topic"
+        line = t(key, lang, n=app.n(n, lang), topic=topic)
     else:
         line = t("faq_intro", lang, n=app.n(n, lang))
     return _hero("faq", "tab_faq", esc(t("faq_heading", lang)), line,
