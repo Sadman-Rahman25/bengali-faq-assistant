@@ -106,6 +106,23 @@ header[data-testid="stHeader"] { display: none; }
     font-size: 18px; line-height: 1.2; color: var(--top-ink);
     letter-spacing: var(--track-2); white-space: nowrap; }
 
+/* THE LOGO GOES HOME (app.py go_home, 2026-12-13): an invisible button
+   over the logo and the app's name opens the Ask page. Only as wide as the
+   brand's room, so the first tab stays clickable; a keyboard focus ring
+   shows where it is. */
+.st-key-go_home { position: absolute !important; z-index: 8; top: 0;
+    left: var(--edge); width: calc(var(--brand-w) - 24px);
+    height: var(--head-h); margin: 0 !important; }
+.st-key-go_home > *, .st-key-go_home [data-testid="stButton"],
+.st-key-go_home [data-testid="stTooltipHoverTarget"] {
+    width: 100% !important; height: 100% !important; }
+.st-key-go_home button { width: 100% !important; height: 100% !important; min-height: 0 !important;
+    padding: 0 !important; border: 0 !important; background: transparent !important;
+    color: transparent !important; cursor: pointer; }
+.st-key-go_home button p { opacity: 0; }
+.st-key-go_home button:focus-visible { outline: 2px solid var(--top-ink) !important;
+    outline-offset: -4px; border-radius: 10px; }
+
 /* ------------------------------------------------------- the top: nav */
 .st-key-tabs { gap: 0 !important; }
 .st-key-tabs > div > [role="tablist"], .st-key-tabs [role="tablist"] {
@@ -1196,6 +1213,7 @@ details:not([open]) [data-testid="stExpanderDetails"] { display: none; }
   /* THE HEADER: the logo, the short language pill and the theme button. */
   .bfa-logo { width: 68px; margin-right: 0; }
   .bfa-divider, .bfa-appname { display: none; }
+  .st-key-go_home { width: 84px; }
   /* in the logo row, at the top */
   .st-key-prefs { top: 0; height: var(--head-h) !important;
       padding: 0 var(--g) !important; justify-content: flex-end !important; }

@@ -1301,6 +1301,14 @@ def main():
     # See ui_theme.theme_style.
     st.markdown(ui_theme.static_style(), unsafe_allow_html=True)
     st.markdown(ui_parts.top_html(lang), unsafe_allow_html=True)
+    # THE LOGO GOES HOME (2026-12-13): a click on the BRAC logo or the
+    # app's name opens the Ask page, as a logo does on any site. A button
+    # laid over them (theme.css .st-key-go_home), not a link: a link would
+    # reload the page and start a new session, losing the language and
+    # theme. Its label is what a screen reader announces.
+    st.button(f'{t("logo_alt", lang)} {t("title", lang)}', key="go_home",
+              on_click=ui_parts.goto, args=("tab_ask", lang),
+              type="tertiary")
 
     # Corpus and evaluation figures: developer information only.
     cards = stat_cards() if DEV else []

@@ -90,7 +90,11 @@ TAG_JS = r"""() => {
   const els = Array.from(document.querySelectorAll(
       'button, a[data-testid^="stBaseLinkButton"], [role="tab"], '
       + '[data-testid="stExpander"] summary'))
-    .filter(e => e.checkVisibility() && e.getBoundingClientRect().width > 0);
+    .filter(e => e.checkVisibility() && e.getBoundingClientRect().width > 0)
+    // The logo's home button (app.py go_home) is laid invisibly over the
+    // logo and the app's name: its label is for screen readers only, and
+    // what a person sees there is the logo and the name, not this text.
+    .filter(e => !e.closest('.st-key-go_home'));
   return els.map((e, i) => {
     e.setAttribute('data-bc', i);
     const id = e.getAttribute('data-testid') || e.getAttribute('role')
